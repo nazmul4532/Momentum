@@ -80,13 +80,14 @@ function trackingPanel(p) {
  ${p.tracks.length<16?`<form id="newTrack"><label>Quick add<input required maxlength="64" name="title" placeholder="Read for 10 minutes"></label><button class="primary">Add habit</button></form>`:""}`;
 }
 function buddyPanel(p) {
-  return `${reportPreferences(p)}<label>${buddyName()} · Personality<select id="companionTone">${tones.map((t) => `<option ${p.tone === t ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+  return `<label>${buddyName()} · Personality<select id="companionTone">${tones.map((t) => `<option ${p.tone === t ? "selected" : ""}>${t}</option>`).join("")}</select></label>
 <p>${{ Warm: "Encouraging and friendly.", Playful: "Cat jokes and lighthearted encouragement.", Direct: "Brief answers and practical next steps.", Calm: "Gentle, patient and low pressure." }[p.tone]}</p>
 <label class="inlineChoice"><input type="checkbox" id="useNotes" ${p.enabled ? "checked" : ""}>Use saved memories</label>
 <small>${buddyName()} uses memories you save. Turning this off keeps them for later. Avoid sensitive details.</small>
 ${p.notes.map((text, i) => `<div class="memoryRow"><span>${esc(text)}</span><button class="link" data-forget="${i}">Forget</button></div>`).join("")}
 ${p.enabled && p.notes.length < 12 ? `<form id="newMemory"><label>New memory · ${p.notes.length}/12<textarea name="memory" maxlength="160" required placeholder="I prefer short explanations with examples."></textarea></label><button class="primary">Save memory</button></form>` : ""}
-<small>Forgetting or disabling memory clears chat and previews. Older backups may retain notes.</small>`;
+<small>Forgetting or disabling memory clears chat and previews. Older backups may retain notes.</small>
+${reportPreferences(p)}`;
 }
 // Only explicit choices are saved. Closing the welcome step keeps existing settings.
 function welcomePrivacy() {
@@ -189,16 +190,13 @@ function openPersonal(page) {
     d = el("personalPanel");
   if (!d.open || d.dataset.page !== page) d.scrollTop = 0;
   d.dataset.page = page;
-  d.innerHTML = `<div class="modal-head"><h2 id="personalTitle">My Momentum</h2><button class="close" data-close aria-label="Close">×</button></div><div class="personalLinks">${Object.entries(
-    { goals: "Check-in", buddy: buddyName(), reminders: "Reminders" },
-  )
-    .map(
-      ([id, title]) =>
-        `<button class="secondary" aria-pressed="${page === id}" data-personal="${id}">${title}</button>`,
-    )
-    .join(
-      "",
-    )}</div>${{ goals: trackingPanel, buddy: buddyPanel, reminders: reminderPanel }[page](p)}<small id="personalStatus" role="status"></small>`;
+  const title = { goals: "Daily check-in", buddy: buddyName() + " · Settings", reminders: "Reminders" }[page];
+  const content = { goals: trackingPanel, buddy: buddyPanel, reminders: reminderPanel }[page];
+  const privacyOpen = page === "buddy" && d.open && d.querySelector("#companionTone") && d.querySelector(".reportPrefs[open]");
+  d.innerHTML = `<div class="modal-head"><h2 id="personalTitle">${title}</h2>
+    <button class="close" data-close aria-label="Close">×</button></div>
+    ${content(p)}<small id="personalStatus" role="status"></small>`;
+  if (privacyOpen) d.querySelector(".reportPrefs").open = true;
   if (!d.open) d.showModal();
 }
 function clearCompanion() {
