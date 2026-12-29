@@ -214,6 +214,7 @@ function openProfile(first = false, inventory = null) {
  <small id="gearHint" aria-live="polite"></small>
  ${multi("focuses", "Workout interests", focusOptions, p.focuses)}
  <small id="focusHint" aria-live="polite"></small>
+ ${first && !state.personal?.hideWeight && !Object.keys(state.weights || {}).length ? '<label class="profileNameField">Body weight · kg (optional)<input name="initialKg" type="number" inputmode="decimal" step="0.1" min="0.1" max="999" placeholder="Log a first weigh-in"><small>For your Weight chart. You can add it later.</small></label>' : ""}
  ${toggle("quiet", "No jumping", "Includes cardio days.")}
  ${
    first
@@ -229,6 +230,7 @@ function openProfile(first = false, inventory = null) {
     fields = form.elements;
   const draft = () => {
     const data = new FormData(form);
+    data.delete("initialKg");
     return {
       ...p,
       ...Object.fromEntries(data),
@@ -326,6 +328,10 @@ function openProfile(first = false, inventory = null) {
         return fields.displayName.reportValidity();
       }
       state.profile.name = name;
+    }
+    if (first && fields.initialKg?.value) {
+      state.weights ??= {};
+      state.weights[today()] ??= fields.initialKg.valueAsNumber;
     }
     Object.assign(state.profile, profileOptions({ ...options, dumbbellKg: sizes, setup: true }));
     if (inventory !== null && messages.at(-1)?.inventory) {

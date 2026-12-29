@@ -236,3 +236,11 @@
  #habitBoard{max-width:calc(100vw - 12px);width:calc(100vw - 12px)}
  #habitBoard .habitDays small{font-size:clamp(10px,3vw,12px)}
 }
+
+.dailyShortcuts:has([data-view="weight"]) {grid-template-columns:1.25fr 1fr 1fr}
+@media(max-width:460px){
+  .dailyShortcuts{gap:5px}
+  .dailyShortcuts .checkLink{padding:10px 7px;font-size:13px}
+  .dailyShortcuts .checkLink b::after{display:none}
+  .dailyShortcuts .checkLink span{font-size:11px}
+}
