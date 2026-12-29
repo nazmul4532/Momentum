@@ -71,3 +71,10 @@ except ValueError:
     pass
 else:
     raise AssertionError("Unexpected date accepted")
+
+system, prompt, _ = week_request(dict(start="2026-12-30", minutes=20, strength=3))
+assert json.loads(prompt)["dates"] == [
+    "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02",
+    "2027-01-03", "2027-01-04", "2027-01-05",
+]
+assert "Monday 0" not in system

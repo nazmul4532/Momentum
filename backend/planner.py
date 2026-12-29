@@ -1,6 +1,7 @@
 """Constrained weekly programming. The model chooses allowed blocks for each slot."""
 
 import json
+from datetime import date, timedelta
 
 BLOCKS = {
     "strength": [
@@ -40,10 +41,14 @@ def week_request(data):
         )
         for n in range(7)
     ]
+    dates = None
     slots = data.get("slots")
+    if slots is None and data.get("start"):
+        start = date.fromisoformat(str(data["start"]))
+        if start > date.max - timedelta(days=6):
+            raise ValueError("Invalid week start")
+        dates = [(start + timedelta(days=i)).isoformat() for i in range(7)]
     if slots is not None:
-        from datetime import date
-
         if not isinstance(slots, list) or not 1 <= len(slots) <= 21:
             raise ValueError("Invalid schedule length")
         dates = []
@@ -97,7 +102,7 @@ def week_request(data):
         "additionalProperties": False,
     }
     system = (
-        "Plan one week of beginner home workouts, Monday 0 to Sunday 6. "
+        "Plan one week of beginner home workouts, in chronological order, day 0 through day 6. "
         "Choose one of the permitted blocks per day. Foundation uses dumbbells, supported uses a chair "
         "and light dumbbells, bodyweight requires no weights. Bike means stationary cycling, mix means "
         "walking and cycling. Lowimpact means marching and side steps. Mat trains on the floor. Standing avoids floor work. Freehand uses bodyweight only. Lightweights is full-body dumbbell strength. Legday, armday, and coreday are focused lower-body, dumbbell arm and abdominal sessions respectively. Use focused sessions only when requested. Stability uses supported movement. Dumbbells combines squats, rows, floor press, hip hinge and arm work. Gentle uses low-load chair and floor movements. Use the training memory to adapt the week. Prefer gentle if recent effort was hard. Alternate activities when possible and respect the preference. "
@@ -113,7 +118,7 @@ def week_request(data):
     prompt = json.dumps(
         dict(
             allowed=allowed,
-            dates=dates if slots else None,
+            dates=dates,
             targetMinutes=minutes,
             preference=str(data.get("preference", ""))[:600],
             previousWeek=str(data.get("recent", ""))[:1800],
