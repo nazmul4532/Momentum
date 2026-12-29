@@ -1,0 +1,220 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+import { generateKeyPair, SignJWT } from "jose";
+import { digest, verifyIdentity } from "./google.js";
+import { makeWorker } from "./worker.js";
+
+const origin = "https://beta.example";
+const ok = { limit: async () => ({ success: true }) };
+function harness() {
+  const db = new DatabaseSync(":memory:");
+  db.exec(readFileSync(new URL("schema.sql", import.meta.url), "utf8"));
+  const env = {
+    BETA_ENABLED: "yes",
+    ORIGIN: origin,
+    GOOGLE_CLIENT_ID: "test",
+    GOOGLE_CLIENT_SECRET: "synthetic",
+    LOGIN_LIMIT: ok,
+    ASK_LIMIT: ok,
+    AI_ENABLED: "yes",
+    DB: {
+      prepare(sql) {
+        const s = db.prepare(sql);
+        return {
+          bind(...args) {
+            return {
+              first: async () => s.get(...args),
+              run: async () => s.run(...args),
+            };
+          },
+        };
+      },
+      batch: async (rows) => Promise.all(rows.map((row) => row.run())),
+    },
+    AI: {
+      run: async (_model, data) => ({ response: data.messages[1].content }),
+    },
+  };
+  const worker = makeWorker(async (_env, code) => digest("synthetic:" + code));
+  function request(path, cookies = "", body, headers = {}) {
+    const opts = { headers: { Cookie: cookies, ...headers } };
+    if (body !== undefined) {
+      opts.method = "POST";
+      opts.body = body;
+      opts.headers = {
+        Origin: origin,
+        "Content-Type": "application/x-www-form-urlencoded",
+        "Content-Length": String(Buffer.byteLength(body)),
+        ...opts.headers,
+      };
+    }
+    return worker.fetch(new Request(origin + path, opts), env);
+  }
+  async function start() {
+    const r = await request("/beta/login", "", "");
+    assert.equal(r.status, 303);
+    const params = new URL(r.headers.get("Location")).searchParams;
+    assert.equal(params.get("scope"), "openid");
+    assert.equal(params.get("code_challenge_method"), "S256");
+    assert.equal(params.get("redirect_uri"), origin + "/beta/callback");
+    const cookie = r.headers.get("Set-Cookie").split(";")[0];
+    assert.equal(
+      params.get("code_challenge"),
+      await digest(cookie.split("=")[1].split(".")[0]),
+    );
+    return {
+      path: "/beta/callback?state=" + params.get("state") + "&code=",
+      cookie,
+    };
+  }
+  async function login(id) {
+    const { path, cookie } = await start();
+    const response = await request(path + id, cookie);
+    assert.equal(response.headers.get("Location"), "/beta");
+    const line = response.headers.getSetCookie()[1];
+    assert.match(line, /Secure; Path=\/; HttpOnly; SameSite=Lax/);
+    return line.split(";")[0];
+  }
+  const ask = (id, text = "test") =>
+    request("/beta/ask", id, "question=" + encodeURIComponent(text));
+  return { db, env, worker, request, start, login, ask };
+}
+
+test("signed synthetic Google token checks issuer, audience, age, nonce and subject", async () => {
+  assert.notEqual(await digest("a"), await digest("b"));
+  assert.equal((await digest("a")).length, 43);
+  const keys = await generateKeyPair("RS256");
+  const token = (overrides) =>
+    new SignJWT({
+      sub: "id",
+      nonce: "once",
+      iss: "https://accounts.google.com",
+      aud: "test",
+      ...overrides,
+    })
+      .setIssuedAt()
+      .setExpirationTime("2m")
+      .setProtectedHeader({ alg: "RS256" })
+      .sign(keys.privateKey);
+  assert.equal(
+    await verifyIdentity(await token({}), "test", "once", keys.publicKey),
+    await digest("google:id"),
+  );
+  for (const diff of [
+    { aud: "other" },
+    { iss: "wrong" },
+    { nonce: "wrong" },
+    { sub: "" },
+    { azp: "other" },
+  ])
+    await assert.rejects(
+      verifyIdentity(await token(diff), "test", "once", keys.publicKey),
+    );
+});
+
+test("session bound flow, single use, expiry and account-scoped logout", async () => {
+  const { request, login, start, db, ask } = harness();
+  const a = await start(),
+    b = await start();
+  const callback = (c) => request(a.path + "one", c);
+  assert.equal(
+    (await callback(b.cookie)).headers.get("Location"),
+    "/beta?retry=1",
+  );
+  assert.equal((await callback(a.cookie)).headers.get("Location"), "/beta");
+  assert.equal(
+    (await callback(a.cookie)).headers.get("Location"),
+    "/beta?retry=1",
+  );
+  const first = await login("one"),
+    second = await login("two"),
+    same = await login("one");
+  assert.equal(
+    (
+      await request("/beta/logout", first, "", {
+        Origin: "https://elsewhere.example",
+      })
+    ).status,
+    403,
+  );
+  assert.equal((await request("/beta/logout", first, "")).status, 303);
+  for (const id of [first, same, ""]) assert.equal((await ask(id)).status, 303);
+  assert.equal((await ask(second)).status, 200);
+  db.exec("UPDATE sessions SET expires=0");
+  assert.equal((await ask(second)).status, 303);
+});
+test("disabled bindings, payload constraints, provider outages, escaped text and retention", async () => {
+  const { db, env, ask, request, login, worker } = harness();
+  const sid = await login("a");
+  assert.equal((await ask(sid, "x".repeat(481))).status, 400);
+  assert.equal(
+    (await request("/beta/ask", sid, "question=q&data=p")).status,
+    400,
+  );
+  assert.equal(
+    (
+      await request("/beta/ask", sid, "question=q", {
+        "Content-Length": "7000",
+      })
+    ).status,
+    413,
+  );
+  const response = await ask(sid, "<em>example</em>");
+  assert.equal(response.headers.get("Cache-Control"), "private, no-store");
+  assert.match(await response.text(), /&lt;em&gt;example/);
+  env.AI.run = async () => {
+    throw Error("test");
+  };
+  assert.equal((await ask(sid)).status, 503);
+  env.AI_ENABLED = "no";
+  assert.equal((await ask(sid)).status, 503);
+  assert.equal(db.prepare("SELECT used FROM budgets").get().used, 2);
+  db.exec("UPDATE budgets SET day=0;UPDATE sessions SET expires=0");
+  await worker.scheduled({}, env);
+  for (const table of ["budgets", "sessions"])
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM " + table).get().n, 0);
+  env.LOGIN_LIMIT = { limit: async () => ({ success: false }) };
+  assert.equal((await request("/beta/login", "", "")).status, 429);
+  env.BETA_ENABLED = "no";
+  assert.equal((await request("/beta")).status, 503);
+  assert.equal((await request("/api/models")).status, 404);
+});
+test("concurrent per-account and global caps, no reset on re-login", async () => {
+  const { login, ask, env, db } = harness();
+  const id = await login("a");
+  const attempts = await Promise.all(Array.from({ length: 7 }, () => ask(id)));
+  assert.equal(attempts.filter((r) => r.status === 200).length, 5);
+  assert.equal((await ask(await login("a"))).status, 429);
+  const all = await Promise.all(
+    Array.from({ length: 12 }, (_, n) => login("user" + n)),
+  );
+  const responses = await Promise.all(
+    all.flatMap((v) => Array.from({ length: 5 }, () => ask(v))),
+  );
+  assert.equal(responses.filter((r) => r.status === 200).length, 45);
+  assert.equal(db.prepare("SELECT SUM(used) n FROM budgets").get().n, 50);
+  env.ASK_LIMIT = { limit: async () => ({ success: false }) };
+  assert.equal((await ask(id)).status, 429);
+});
+test("expired sign-in flow and disabled guest entry never create a session", async () => {
+  const { db, start, request, env } = harness();
+  const { path, cookie } = await start();
+  db.exec("UPDATE flows SET expires=0");
+  const r = await request(path + "expired", cookie);
+  assert.equal(r.headers.get("Location"), "/beta?retry=1");
+  assert.equal(r.headers.get("Referrer-Policy"), "no-referrer");
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sessions").get().n, 0);
+  assert.equal(
+    (await request("/beta")).headers.get("Referrer-Policy"),
+    "same-origin",
+  );
+  env.ASSETS = {
+    fetch: async () => new Response("<span>Guest preview</span>"),
+  };
+  assert.match(await (await request("/")).text(), /Coach beta/);
+  env.GOOGLE_CLIENT_SECRET = "";
+  assert.doesNotMatch(await (await request("/")).text(), /Coach beta/);
+  assert.equal((await request("/beta/login", "", "")).status, 503);
+});

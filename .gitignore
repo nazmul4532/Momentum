@@ -61,3 +61,10 @@ Keys/
 
 !/wrangler.staging.jsonc
 .wrangler/
+
+/cloud/.dev.vars*
+/cloud/.wrangler/
+!/cloud/package.json
+!/cloud/package-lock.json
+/cloud/wrangler.local.*
+!/cloud/schema.sql

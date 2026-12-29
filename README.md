@@ -1,6 +1,8 @@
 # Momentum guest preview
 
-Local public-staging branch. The guest build is separate from Personal and has no account store, AI endpoint, background sync or private network connection. All workout state resets on reload. Use the preview only on this machine.
+See the [optional beta Worker](cloud/README.md) for isolated sign-in and hosted Coach tests. Both features default off.
+
+The guest build is separate from Personal and has no account store, AI endpoint, background sync or private network connection. All workout state resets on reload. Use the preview only on this machine.
 
 For a quick inspection open the generated guest-build/index.html in Chrome. The static-only wrangler.staging.jsonc configuration points to guest-build with public and preview routes disabled. It has no bindings to databases, credentials or workers. It has not been deployed.
 

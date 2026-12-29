@@ -1,0 +1,312 @@
+import { random, digest, loginUrl, exchange } from "./google.js";
+import { page } from "./pages.js";
+
+const session = "__Host-momentum",
+  flow = "__Host-neko-login";
+const cookie = (name, value, seconds) =>
+  name +
+  "=" +
+  value +
+  "; Max-Age=" +
+  seconds +
+  "; Secure; Path=/; HttpOnly; SameSite=Lax";
+function readCookie(req, name) {
+  const matches = (req.headers.get("Cookie") || "")
+    .split(";")
+    .map((s) => s.trim())
+    .filter((s) => s.startsWith(name + "="));
+  return matches.length === 1 ? matches[0].slice(name.length + 1) : "";
+}
+const valid = (s) => /^[A-Za-z0-9_-]{43}$/.test(s || "");
+const now = () => Math.floor(Date.now() / 1000);
+function reply(status, body = "", cookies = [], location) {
+  const headers = new Headers({
+    "Content-Type": "text/html; charset=utf-8",
+    "Cache-Control": "private, no-store",
+    "Referrer-Policy": location ? "no-referrer" : "same-origin",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Permissions-Policy": "camera=(),microphone=(),geolocation=()",
+    "Content-Security-Policy":
+      "default-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://accounts.google.com",
+  });
+  for (const c of cookies) headers.append("Set-Cookie", c);
+  if (location) headers.set("Location", location);
+  return new Response(body, { status, headers });
+}
+const redirect = (location, cookies) => reply(303, "", cookies, location);
+const limited = () =>
+  reply(
+    429,
+    'Too many requests. Please try later. <a href="/">Guest workouts</a>',
+  );
+const unavailable = () =>
+  reply(503, 'Beta unavailable. <a href="/">Guest workouts</a>');
+const ready = (env) =>
+  !!(
+    env.BETA_ENABLED === "yes" &&
+    env.ORIGIN &&
+    env.DB &&
+    env.LOGIN_LIMIT &&
+    env.GOOGLE_CLIENT_ID &&
+    env.GOOGLE_CLIENT_SECRET
+  );
+const aiOn = (env) => !!(env.AI_ENABLED === "yes" && env.AI && env.ASK_LIMIT);
+
+async function beta(req, env, url, identify) {
+  if (!ready(env)) return unavailable();
+  if (!env.ORIGIN?.startsWith("https://") || url.origin !== env.ORIGIN)
+    return reply(403);
+  if (
+    ![
+      "/beta",
+      "/beta/login",
+      "/beta/callback",
+      "/beta/ask",
+      "/beta/logout",
+    ].includes(url.pathname)
+  )
+    return reply(404);
+  const path = url.pathname;
+  if (req.method === "POST") {
+    if (
+      req.headers.get("Origin") !== env.ORIGIN ||
+      (req.headers.has("Sec-Fetch-Site") &&
+        req.headers.get("Sec-Fetch-Site") !== "same-origin")
+    )
+      return reply(403);
+    if (
+      !/^application\/x-www-form-urlencoded(?:;|$)/i.test(
+        req.headers.get("Content-Type") || "",
+      )
+    )
+      return reply(415);
+  } else if (req.method !== "GET") return reply(405);
+  if (path === "/beta/login" || path === "/beta/callback") {
+    const key = await digest(
+      "edge:" + (req.headers.get("CF-Connecting-IP") || "unknown"),
+    );
+    if (!(await env.LOGIN_LIMIT.limit({ key })).success) return limited();
+    if (path === "/beta/login" && req.method === "POST") {
+      const state = random(),
+        verifier = random(),
+        nonce = random();
+      await env.DB.prepare("INSERT INTO flows(id,expires) VALUES(?,?)")
+        .bind(await digest(state + "." + verifier + "." + nonce), now() + 300)
+        .run();
+      return redirect(loginUrl(env, state, nonce, await digest(verifier)), [
+        cookie(flow, verifier + "." + nonce, 300),
+      ]);
+    }
+    if (path !== "/beta/callback" || req.method !== "GET") return reply(405);
+    const failed = () => redirect("/beta?retry=1", [cookie(flow, "", 0)]);
+    const [verifier, nonce] = readCookie(req, flow).split(".");
+    const state = url.searchParams.get("state"),
+      code = url.searchParams.get("code");
+    if (
+      !valid(verifier) ||
+      !valid(nonce) ||
+      !valid(state) ||
+      !code ||
+      code.length > 4096 ||
+      url.searchParams.getAll("code").length !== 1 ||
+      url.searchParams.getAll("state").length !== 1
+    )
+      return failed();
+    const consumed = await env.DB.prepare(
+      "DELETE FROM flows WHERE id=? AND expires>? RETURNING id",
+    )
+      .bind(await digest(state + "." + verifier + "." + nonce), now())
+      .first();
+    if (!consumed) return failed();
+    let subject;
+    try {
+      subject = await identify(env, code, verifier, nonce);
+    } catch {
+      return failed();
+    }
+    if (!valid(subject)) return failed();
+    const token = random();
+    await env.DB.prepare(
+      "INSERT INTO sessions(id,subject,expires) VALUES(?,?,?)",
+    )
+      .bind(await digest(token), subject, now() + 28800)
+      .run();
+    return redirect("/beta", [
+      cookie(flow, "", 0),
+      cookie(session, token, 28800),
+    ]);
+  }
+  const token = readCookie(req, session);
+  const user =
+    valid(token) &&
+    (await env.DB.prepare(
+      "SELECT subject FROM sessions WHERE id=? AND expires>?",
+    )
+      .bind(await digest(token), now())
+      .first());
+  if (path === "/beta" && req.method === "GET")
+    return reply(
+      200,
+      page(
+        !!user,
+        aiOn(env),
+        url.searchParams.has("retry")
+          ? "Sign-in could not be verified. Please try again."
+          : "",
+      ),
+    );
+  if (req.method !== "POST") return reply(405);
+  if (!user) return redirect("/beta", [cookie(session, "", 0)]);
+  if (path === "/beta/logout") {
+    await env.DB.prepare("DELETE FROM sessions WHERE subject=?")
+      .bind(user.subject)
+      .run();
+    return redirect("/beta", [cookie(session, "", 0), cookie(flow, "", 0)]);
+  }
+  if (path !== "/beta/ask") return reply(404);
+  if (!aiOn(env)) return reply(503, page(true, false));
+  if (!(await env.ASK_LIMIT.limit({ key: user.subject })).success)
+    return limited();
+  const size = req.headers.get("Content-Length");
+  if (size !== null && (!/^\d{1,4}$/.test(size) || Number(size) > 6000))
+    return reply(413);
+  if (!req.body) return reply(400);
+  const buffer = new Uint8Array(6000);
+  let length = 0;
+  const reader = req.body.getReader();
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (value.length > buffer.length - length) {
+      await reader.cancel();
+      return reply(413);
+    }
+    buffer.set(value, length);
+    length += value.length;
+  }
+  const body = new URLSearchParams(
+    new TextDecoder().decode(buffer.subarray(0, length)),
+  );
+  const question = body.get("question")?.trim();
+  if (
+    !question ||
+    question.length > 480 ||
+    Array.from(body.keys()).join() !== "question"
+  )
+    return reply(400, page(true, true, "Enter a single short question."));
+  // One atomic D1 statement enforces both ceilings, including concurrent requests.
+  const day = Math.floor(now() / 86400);
+  const slot = await env.DB.prepare(
+    `INSERT INTO budgets(day,subject,used)
+ SELECT ?,?,1 WHERE (SELECT COALESCE(SUM(used),0) FROM budgets WHERE day=?)<50
+ ON CONFLICT(day,subject) DO UPDATE SET used=used+1 WHERE used<5 RETURNING used`,
+  )
+    .bind(day, user.subject, day)
+    .first();
+  if (!slot)
+    return reply(
+      429,
+      page(true, false, "Daily limit reached. Try again tomorrow."),
+    );
+  try {
+    const result = await env.AI.run("@cf/meta/llama-3.2-3b-instruct", {
+      messages: [
+        {
+          role: "system",
+          content:
+            "You are Neko. Give concise general exercise guidance only. Never diagnose or prescribe treatment. Refer health concerns to qualified care. No access to devices, accounts or workout history. Never request personal details.",
+        },
+        { role: "user", content: question },
+      ],
+      max_tokens: 220,
+      temperature: 0.3,
+    });
+    if (typeof result?.response !== "string" || !result.response.trim())
+      throw Error();
+    return reply(200, page(true, true, "", result.response.slice(0, 2000)));
+  } catch {
+    return reply(
+      503,
+      page(
+        true,
+        false,
+        "Coach is unavailable. This attempt counted toward the limit.",
+      ),
+    );
+  }
+}
+
+export function makeWorker(identify = exchange) {
+  return {
+    async fetch(req, env) {
+      try {
+        const url = new URL(req.url);
+        if (url.pathname === "/beta" || url.pathname.startsWith("/beta/"))
+          return await beta(req, env, url, identify);
+        if (
+          ![
+            "/",
+            "/index.html",
+            "/guest.js",
+            "/library.js",
+            "/guest.css",
+            "/buddy.svg",
+          ].includes(url.pathname) ||
+          !["GET", "HEAD"].includes(req.method)
+        )
+          return reply(404);
+        const asset = await env.ASSETS.fetch(req);
+        if (
+          ready(env) &&
+          req.method === "GET" &&
+          url.pathname === "/guest.css" &&
+          asset.ok
+        )
+          return new Response(
+            (await asset.text()) +
+              "\nheader a{color:inherit;display:inline-block;padding:12px 0}",
+            {
+              headers: {
+                "Content-Type": "text/css; charset=utf-8",
+                "Cache-Control": "no-store",
+              },
+            },
+          );
+        if (
+          ready(env) &&
+          req.method === "GET" &&
+          ["/", "/index.html"].includes(url.pathname) &&
+          asset.ok
+        ) {
+          const headers = new Headers(asset.headers);
+          for (const key of ["ETag", "Content-Length", "Content-Encoding"])
+            headers.delete(key);
+          headers.set("Cache-Control", "no-store");
+          return new Response(
+            (await asset.text()).replace(
+              "<span>Guest preview</span>",
+              '<span><a href="/beta">Coach beta</a></span>',
+            ),
+            { headers },
+          );
+        }
+        return asset;
+      } catch {
+        return unavailable();
+      }
+    },
+    async scheduled(_event, env) {
+      if (!env.DB) return;
+      const t = now();
+      await env.DB.batch([
+        env.DB.prepare("DELETE FROM flows WHERE expires<=?").bind(t),
+        env.DB.prepare("DELETE FROM sessions WHERE expires<=?").bind(t),
+        env.DB.prepare("DELETE FROM budgets WHERE day<?").bind(
+          Math.floor(t / 86400),
+        ),
+      ]);
+    },
+  };
+}
+export default makeWorker();
