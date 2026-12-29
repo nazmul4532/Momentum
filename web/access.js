@@ -1,8 +1,8 @@
 ﻿"use strict";
 const redirectKey = "momentum-oidc";
 let deviceStatus = {};
-async function googleStart(action, password, name) {
-  const data = await account("google-" + action, { password, name });
+async function googleStart(action, password) {
+  const data = await account("google-" + action, { password });
   sessionStorage.setItem(
     redirectKey,
     JSON.stringify({
@@ -42,7 +42,7 @@ async function googleReturn() {
   });
   if (result.pending) {
     gate.innerHTML =
-      '<section class="login"><h1>Request sent</h1><p>Show the owner this reference so they can approve your account under Account → Family access within 48 hours.</p><h2></h2><p>Once approved, choose Continue with Google on this PC.</p><button class="primary">Back to sign-in</button></section>';
+      '<section class="login"><h1>Request sent</h1><p>Show the owner this reference so they can approve your account under Account → Family access within 48 hours.</p><h2></h2><p>Once approved, choose Sign in with Google on your phone or PC.</p><button class="primary">Back to sign-in</button></section>';
     gate.querySelector("h2").textContent =
       result.pending.name + " · " + result.pending.ref;
     gate.querySelector("button").onclick = () => location.reload();
@@ -55,43 +55,42 @@ async function googleReturn() {
   return true;
 }
 function signInOptions(form) {
-  const error = form.querySelector(".error");
-  if (deviceStatus.google && location.host === "127.0.0.1:8765") {
+  if (
+    deviceStatus.google &&
+    (location.host === "127.0.0.1:8765" ||
+      (deviceStatus.remote && location.protocol === "https:"))
+  ) {
+    const joining = !!form.elements.code;
     form.insertAdjacentHTML(
       "beforebegin",
-      '<button class="secondary provider">Continue with Google</button><p>For returning Google members</p><details class="handoff"><summary>Join with Google</summary><form id="googleJoin"><label>Choose a Momentum username<input required minlength="3" maxlength="32" autocomplete="off" autocapitalize="none"></label><p>The owner approves your request. No invitation or separate password needed.</p><button class="primary">Request access with Google</button><p class="error" role="alert"></p></form></details>',
+      `<div class="googleOptions">
+        ${joining ? "" : '<button type="button" class="secondary provider" data-google="start">Sign in with Google</button>'}
+        <button type="button" class="${joining ? "secondary" : "link"}" id="googleJoin" data-google="join">Sign up with Google</button>
+        <small>Signup uses your Google name and requires owner approval. No invitation code needed.</small>
+        <p class="error" role="alert"></p>
+      </div>
+      <div class="passwordLogin">${joining ? "Or join with an invitation" : "Or use your Momentum password"}</div>`,
     );
-    form.insertAdjacentHTML(
-      "beforebegin",
-      '<div class="passwordLogin">Or use your Momentum password</div>',
-    );
-    gate.querySelector("#googleJoin").onsubmit = async (e) => {
-      e.preventDefault();
-      const f = e.target;
-      const restore = pendingButton(
-        f.querySelector("button"),
-        "Opening Google…",
-      );
+    const options = gate.querySelector(".googleOptions");
+    options.onclick = async (event) => {
+      const button = event.target.closest("[data-google]");
+      if (!button) return;
+      const restore = pendingButton(button, "Opening Google…");
+      const buttons = options.querySelectorAll("button");
+      buttons.forEach((b) => (b.disabled = true));
       try {
-        await googleStart("join", undefined, f.querySelector("input").value);
+        await googleStart(button.dataset.google);
       } catch (err) {
         restore();
-        f.querySelector(".error").textContent = err.message;
-      }
-    };
-    gate.querySelector(".provider").onclick = async (event) => {
-      const restore = pendingButton(event.currentTarget, "Opening Google…");
-      try {
-        await googleStart("start");
-      } catch (e) {
-        restore();
-        error.textContent = e.message;
+        buttons.forEach((b) => (b.disabled = false));
+        options.querySelector(".error").textContent = err.message;
       }
     };
   }
+  if (form.elements.code) return;
   if (deviceStatus.remote) {
     form.insertAdjacentHTML(
-      "beforebegin",
+      "afterend",
       '<details class="handoff"><summary>Use a phone code from your PC</summary><form><label>Two-minute code<input required autocomplete="one-time-code" maxlength="20" autocapitalize="none" spellcheck="false"></label><button class="primary">Connect this phone</button><p role="alert" class="error"></p></form></details>',
     );
     gate.querySelector(".handoff form").onsubmit = async (e) => {

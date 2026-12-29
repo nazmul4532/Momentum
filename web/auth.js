@@ -102,7 +102,7 @@ function authScreen(action) {
  <button class="primary">${first ? "Create owner account" : login ? "Sign in" : "Create my account"}</button></form>
  ${first ? "" : '<button class="link" id="other">' + (login ? "Have an invitation? Join here" : "Already a member? Sign in") + "</button>"}</section>`;
   const form = document.getElementById("enter");
-  if (login) signInOptions(form);
+  if (!first) signInOptions(form);
   if (!first)
     document.getElementById("other").onclick = () =>
       authScreen(login ? "join" : "login");

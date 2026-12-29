@@ -516,3 +516,20 @@ main {
 #session > .link[data-step="exit"] {
   margin-left: 12px;
 }
+
+.googleOptions {
+  display: grid;
+  gap: 4px;
+}
+.googleOptions button {
+  min-height: 44px;
+  margin: 0;
+  width: 100%;
+}
+.googleOptions small {
+  line-height: 1.45;
+  color: var(--muted);
+}
+.googleOptions .error:empty {
+  display: none;
+}
