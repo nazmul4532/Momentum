@@ -32,8 +32,8 @@ function habitRows(tracks, dates, now) {
       const week = dates.filter((d) => d <= now && track.hits[d]).length;
       return `<article class="habitCard">
     <div class="habitLine"><h3>${name}</h3><button class="link" data-edit-habit="${i}" aria-label="Edit ${name}">Edit</button></div>
-    <div class="habitMeta"><span><b>${week}/7</b> days</span><span><b>${count}</b> days total</span><span>Streak <b>${current}</b></span><span>Best <b>${best}</b></span></div>
-    ${target ? `<div class="habitTarget"><progress aria-label="Target days" max="${target}" value="${Math.min(count, target)}"></progress><span>${count >= target ? "Goal reached" : count + " / " + target + " days"}</span></div>` : ""}
+    <div class="habitMeta"><span><b>${week}/7</b> days</span><span><b>${count}</b> ${count === 1 ? "day" : "days"} total</span><span>Streak <b>${current}</b></span><span>Best <b>${best}</b></span></div>
+    ${target ? `<div class="habitTarget"><progress aria-label="Target days" max="${target}" value="${Math.min(count, target)}"></progress><span>${count >= target ? "Goal reached" : count + " / " + target + (target === 1 ? " day" : " days")}</span></div>` : ""}
     <div class="habitDays">${dates
       .map((day) => {
         const checked = day <= now && !!track.hits[day];
