@@ -291,17 +291,36 @@ async function askCompanion(text) {
         : "")
     ).slice(0, 1000),
   }));
+  const memory = coachingMemory();
+  const day = getDay();
   const general = {
-    companion: coachPreferences(),
     selectedDate: selected,
-    routine: routineText(getDay().plan),
+    today: today(),
+    scheduledRoutine: routineText(day.plan),
+    loggedAsCompleted: day.plan.filter((x) => x.done).map((x) => catalog[x.id].name),
+    style: styleText(state.profile),
+    energyToday: state.personal?.energy?.[today()],
+    goals: state.personal?.tracks?.map((g) => g.name).slice(0, 5),
+    effort: memory.lastRatings,
+    completedDaysIn28: memory.completedDays,
+    recent: memory.recent
+      .slice(0, 2)
+      .map((r) => ({
+        ...r,
+        completed: r.completed.map((id) => catalog[id]?.name || id),
+      })),
+    companion: coachPreferences(),
     preview: proposal
       ? routineText(proposal)
       : currentSchedule()?.rows.map((r) => [r.date, routineText(r.plan)]),
-    style: styleText(state.profile),
-    recent: coachingMemory().recent,
   };
-  const context = JSON.stringify(general).slice(0, 3000);
+  // Keep the current workout intact even if a long preview or memories will not fit.
+  let context = JSON.stringify(general);
+  for (const key of ["preview", "recent", "companion", "goals"]) {
+    if (context.length <= 3000) break;
+    delete general[key];
+    context = JSON.stringify(general);
+  }
   field.value = "";
   messages.push({ role: "user", text, chat: true });
   busy = true;
@@ -331,21 +350,6 @@ async function askCompanion(text) {
       field.value = text;
       paintCoach();
       return sendCoach(text, null, true);
-    }
-    if (
-      response.ok &&
-      interactive &&
-      token === requestVersion &&
-      ["progress", "badges"].includes(answer.lookup)
-    ) {
-      const card = { kind: answer.lookup, items: [], facts };
-      messages.push({
-        role: "assistant",
-        chat: true,
-        card,
-        ...localCardMessage(card),
-      });
-      return;
     }
     if (!response.ok || !answer.reply) throw Error();
     if (token === requestVersion) {
@@ -390,22 +394,16 @@ async function sendCoach(t, feedback = null, routed = false) {
   const base = trainingStyle(),
     exact = exactRoutine(t);
   const mode = $("#coachMode").value;
-  const conversationalEdit =
-    messages.at(-1)?.chat &&
-    /^(make (it|that) (easier|harder|shorter|longer)|more|less|simplify|try again)\b/i.test(
-      t,
-    );
+  // Natural language goes to the companion. Keep exact doses, offline
+  // planning and the explicit Workout mode deterministic.
   if (
     !feedback &&
     !routed &&
     (mode === "chat" ||
       (mode !== "plan" &&
         !exact &&
-        (conversationalEdit ||
-          !wantsWorkout(
-            t,
-            !!(proposal || currentSchedule()) && !messages.at(-1)?.chat,
-          ))))
+        (state.profile.mode === "ai" ||
+          !wantsWorkout(t, !!(proposal || currentSchedule())))))
   )
     return askCompanion(t);
   const safe =

@@ -38,7 +38,11 @@ class Mock(BaseHTTPRequestHandler):
             and data["model"] == "gemma3:1b"
             and data["stream"] is False
         )
-        if data.get("format") == server.CARD_FORMAT:
+        if data.get("format", {}).get("required") == ["tool"]:
+            return self.send(
+                {"message": {"content": json.dumps({"tool": "checklist"})}}
+            )
+        if data.get("format", {}).get("required") == server.CARD_FORMAT["required"]:
             self.send(
                 {
                     "message": {
@@ -160,50 +164,58 @@ try:
     chat["navigation"] = [
         dict(label="Admin", path="Main navigation", description="Manage access")
     ]
-    with patch.object(server, "choose_destination", return_value="Go to Admin"):
+    chat["context"] = "March in place, 15 minutes"
+    chat["navigation"].append(
+        dict(label="Rhythm lab", path="Tools", description="Adjust tempo")
+    )
+    member_auth = {"Authorization": "Bearer " + member}
+
+    def select(kind):
+        return json.dumps(dict(tool=kind))
+
+    with patch.object(server, "local_chat", return_value=select("access")):
         with send_chat(auth) as r:
+            assert json.load(r)["destination"] == "Admin"
+        with send_chat(member_auth) as r:
             result = json.load(r)
-            assert result["destination"] == "Admin" and "reference" in result["reply"]
-        with send_chat({"Authorization": "Bearer " + member}) as r:
-            result = json.load(r)
-            assert "destination" not in result and "owner" in result["reply"]
-    assert "host PC" in server.access_reply("Go to Admin", True, True)["reply"]
-    with patch.object(server, "choose_destination", return_value="workout"):
+            assert "owner" in result["reply"] and "destination" not in result
+    for tool in ["none", "unrecognized", "open Sign out"]:
+        with patch.object(
+            server, "local_chat", side_effect=[select(tool), "Keep it manageable."]
+        ) as call:
+            with send_chat(auth) as r:
+                assert json.load(r) == {"reply": "Keep it manageable."}
+            payload = call.call_args.args[0]
+            assert "format" not in payload
+            assert chat["context"] in payload["messages"][0]["content"]
+            assert payload["messages"][-2]["content"] == "Use sunlight."
+            assert "Rhythm lab" not in payload["messages"][0]["content"]
+    for label in ["Admin", "Rhythm lab", "Sign out"]:
+        with patch.object(
+            server,
+            "local_chat",
+            side_effect=[select("app_help"), json.dumps({"screen": label}), "Here."],
+        ):
+            with send_chat(member_auth) as r:
+                assert json.load(r).get("destination") == (
+                    "Rhythm lab" if label == "Rhythm lab" else None
+                )
+    with patch.object(server, "local_chat", return_value=select("plan_workout")):
         with send_chat(auth) as r:
             assert json.load(r) == {"workout": True}
-    with patch.object(server, "choose_destination", return_value="badges"):
-        with send_chat(auth) as r:
-            assert json.load(r) == {"lookup": "badges"}
     with patch.object(
-        server,
-        "local_chat",
-        return_value=json.dumps(dict(choice="progress", subject="My fitness records")),
-    ):
+        server, "local_chat", side_effect=[select("checklist"), "{", "Plain recovery."]
+    ) as call:
         with send_chat(auth) as r:
-            assert json.load(r) == {"lookup": "progress"}
-        chat["prompt"] = "Could you show me his activity too?"
+            assert json.load(r) == {"reply": "Plain recovery."}
+        assert "format" not in call.call_args.args[0]
+    chat["interactive"] = False
+    with patch.object(server, "local_chat", return_value="Just talking.") as call:
         with send_chat(auth) as r:
-            result = json.load(r)
-            assert "private" in result["reply"] and "lookup" not in result
-    del chat["navigation"]
-
-    menu = {"Rhythm lab": "Adjust metronome tempo", "Audio": "Music volume"}
-    with patch.object(server, "local_chat", return_value='{"choice":"Go to Audio"}'):
-        assert (
-            server.choose_destination("test", menu, "Where is the metronome?", [])
-            == "Go to Rhythm lab"
-        )
-    with patch.object(server, "local_chat", return_value='{"choice":"Go to Sign out"}'):
-        assert server.choose_destination("test", menu, "Sign out", []) == "conversation"
-    with patch.object(server, "local_chat", return_value='{"choice":"private"}'):
-        assert (
-            server.choose_destination("test", menu, "Can I adjust metronome tempo?", [])
-            == "Go to Rhythm lab"
-        )
-        assert (
-            server.choose_destination("test", menu, "Can I see another account?", [])
-            == "private"
-        )
+            assert json.load(r) == {"reply": "Just talking."}
+        call.assert_called_once()
+        assert "format" not in call.call_args.args[0]
+    assert "preview" not in server.CARD_FORMAT["properties"]["kind"]["enum"]
     assert card("progress", [])["reply"] == "example"
     assert card("badges", [])["reply"] == "example"
     assert server.card_result(
@@ -216,7 +228,7 @@ try:
     assert card("flashcards", ["invalid", "question | answer"])["card"]["items"] == [
         "question | answer"
     ]
-    assert card("guides", ["wall"])["reply"] != "example"
+    assert card("guides", ["wall"])["reply"] == "example"
     assert card("badges", ["ignored"])["card"]["items"] == []
     assert len(card("none", [])["followups"]) == 2
     for credentials, role, expected in [({}, "user", 401), (auth, "system", 400)]:
