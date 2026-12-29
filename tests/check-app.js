@@ -298,3 +298,21 @@ run(`(()=>{
  if(html.includes("<family>")||!html.includes("&lt;family&gt;"))throw Error("Profile encoding");
  state.profile.name=old;
 })()`);
+run(`(()=>{
+ const p=profileOptions({setup:true,equipment:["Freehand","Dumbbells","Bike","Treadmill"],focuses:["Core","Arm workout","Leg day","More cycling","More walking"],quiet:true});
+ const check=(v)=>{if(!v)throw Error("Profile multi-selection failed")};
+ check(p.focuses.length===5&&p.equipment.length===4);
+ check(!permittedMove("wall",p)&&!permittedMove("jumpjack",p)&&permittedMove("curl",p));
+ const strength=[0,1,2].map(i=>styleRoutine(buildRoutine("foundation",20),p,20,i));
+ check(strength[0].some(x=>x.id==="air")&&strength[1].some(x=>x.id==="dbbug")&&strength[2].some(x=>x.id==="curl"));
+ const cardio=[0,1].map(i=>styleRoutine(buildRoutine("lowimpact",20),p,20,i)[0].id);
+ check(cardio.join()==="walk,cycle");
+ const old=profileOptions({setup:true,gear:"Freehand only",focus:"Core"});
+ check(old.focuses.join()==="Core"&&old.equipment.join()==="Freehand");
+ const saved=normalizeState({version:1,profile:p,days:{}});
+ check(saved.profile.focuses.join()===p.focuses.join());
+ check(!selectedStyle({...p,equipment:["Freehand"]}).focuses.includes("More cycling"));
+})()`);
+console.log(
+  "PASS: multiple equipment choices, focus rotation and legacy profiles",
+);

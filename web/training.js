@@ -196,7 +196,7 @@ function defaultPlan(s) {
     plan,
     trainingStyle(),
     Math.min(30, Math.max(10, state.profile.goal)),
-    Math.floor(parseDate(s).getDay() / 2),
+    Math.floor((parseDate(s).getDay() - 1) / 2),
   );
 }
 function starterPlan(s) {
@@ -327,7 +327,11 @@ function normalizeState(s) {
       .reverse()
       .map((k) => out.days[k].preference)
       .find((v) => typeof v === "string");
-    if (previous === "Freehand only") out.profile.gear = previous;
+    if (previous === "Freehand only")
+      Object.assign(
+        out.profile,
+        selectedStyle({ ...out.profile, equipment: ["Freehand"] }),
+      );
     if (previous === "No jumping") out.profile.quiet = true;
   }
   return out;

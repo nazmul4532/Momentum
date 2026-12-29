@@ -8,6 +8,85 @@ const focusOptions = [
   "More walking",
   "More cycling",
 ];
+const equipmentOptions = [
+  "Freehand",
+  "Dumbbells",
+  "Chair",
+  "Wall",
+  "Counter",
+  "Fixed step",
+  "Treadmill",
+  "Bike",
+];
+const cardioNeeds = { "More walking": "Treadmill", "More cycling": "Bike" };
+function gearFor(id) {
+  const equipment = catalog[id].equipment;
+  return equipment === "Bodyweight"
+    ? "Freehand"
+    : equipment.startsWith("Dumbbell")
+      ? "Dumbbells"
+      : equipment;
+}
+function selectedStyle(p) {
+  const values = Array.isArray(p.equipment)
+    ? equipmentOptions.filter((x) => p.equipment.includes(x))
+    : [];
+  const equipment = values.length
+    ? values
+    : p.gear === "Freehand only"
+      ? ["Freehand"]
+      : p.gear === "Dumbbells"
+        ? [
+            "Dumbbells",
+            "Chair",
+            "Wall",
+            "Counter",
+            "Fixed step",
+            "Treadmill",
+            "Bike",
+          ]
+        : p.setup
+          ? [...equipmentOptions]
+          : ["Freehand", "Dumbbells"];
+  const gear =
+    equipment.length === 1 && equipment[0] === "Freehand"
+      ? "Freehand only"
+      : equipment.includes("Dumbbells") && !equipment.includes("Freehand")
+        ? "Dumbbells"
+        : "Mixed";
+  const selected = Array.isArray(p.focuses) ? p.focuses : [p.focus];
+  const focuses = focusOptions
+    .slice(1)
+    .filter(
+      (f) =>
+        selected.includes(f) &&
+        (!cardioNeeds[f] || equipment.includes(cardioNeeds[f])),
+    );
+  if (!focuses.length) focuses.push("Balanced variety");
+  return {
+    equipment,
+    gear,
+    focuses,
+    focus: focuses[0],
+    quiet: p.quiet === true,
+  };
+}
+function withFocus(s, focuses) {
+  const equipment = [
+    ...s.equipment,
+    ...focuses.map((f) => cardioNeeds[f]).filter(Boolean),
+  ];
+  return selectedStyle({ ...s, equipment, focuses });
+}
+function styleForSlot(s, strength, slot) {
+  const targets = (s.focuses || [s.focus]).filter(
+    (f) => !!cardioNeeds[f] !== strength,
+  );
+  return {
+    ...s,
+    focus: targets.length ? targets[slot % targets.length] : "Balanced variety",
+  };
+}
 const themes = ["System", "Light", "Dark"];
 function profileOptions(p = {}) {
   const one = (choices, v) => (choices.includes(v) ? v : choices[0]);
@@ -17,9 +96,7 @@ function profileOptions(p = {}) {
       : n;
   return {
     setup: p.setup === true,
-    gear: one(gearOptions, p.gear),
-    focus: one(focusOptions, p.focus),
-    quiet: p.quiet === true,
+    ...selectedStyle(p),
     theme: one(themes, p.theme),
     musicLevel: level("musicLevel", 60),
     cueLevel: level("cueLevel", 75),
@@ -29,10 +106,15 @@ function profileOptions(p = {}) {
   };
 }
 function trainingStyle(p = state.profile) {
-  return { gear: p.gear, focus: p.focus, quiet: p.quiet };
+  return selectedStyle(p);
 }
 function styleText(p) {
-  return [p.gear, p.focus, p.quiet ? "No jumping" : ""]
+  const s = selectedStyle(p);
+  const kit =
+    s.equipment.length === equipmentOptions.length
+      ? "All equipment"
+      : s.equipment.join(" + ");
+  return [kit, s.focuses.join(", "), s.quiet ? "No jumping" : ""]
     .filter(Boolean)
     .join(" · ");
 }
@@ -61,15 +143,18 @@ function openProfile(first = false) {
     p = state.profile;
   const tiles = (name, label, options) =>
     `<fieldset><legend>${label}</legend><div class="choiceGrid">${options.map((v) => `<label><input type="radio" name="${name}" value="${v}" ${p[name] === v ? "checked" : ""}><span>${v}</span></label>`).join("")}</div></fieldset>`;
+  const multi = (name, label, options, chosen) =>
+    `<fieldset><legend>${label}</legend><div class="choiceGrid multiChoice">${options.map((v) => `<label><input type="checkbox" name="${name}" value="${v}" ${chosen.includes(v) ? "checked" : ""}><span>${v}</span></label>`).join("")}</div></fieldset>`;
   const toggle = (name, title, detail) =>
     `<label class="toggleRow"><span><b>${title}</b><small>${detail}</small></span><input type="checkbox" name="${name}" ${p[name] ? "checked" : ""}></label>`;
   const volume = (name, title) =>
     `<label class="soundRow">${title}<output>${p[name]}%</output><input type="range" min="0" max="100" name="${name}" value="${p[name]}"></label>`;
   box.innerHTML = `<form id="preferencesForm"><header><div><small>${first ? "WELCOME TO MOMENTUM" : "MY PROFILE"}</small><h2 id="profileTitle">${first ? "How do you like to train?" : "Make it yours"}</h2></div><button type="button" class="close" aria-label="Close" data-cancel>×</button></header>
- <div class="profileBody"><p>${first ? "Start with a few choices. Change them anytime in Profile." : "Applies to new plans on your devices. Saved workouts stay in place."}</p>
- ${tiles("gear", "Equipment", gearOptions)}
+ <div class="profileBody"><p>${first ? "Select all that fit. You can change these in Profile." : "Applies to new plans on your devices. Saved workouts stay in place."}</p>
+ ${multi("equipment", "Available equipment", equipmentOptions, p.equipment)}
  <small id="gearHint" aria-live="polite"></small>
- ${tiles("focus", "Favorite focus", focusOptions)}
+ ${multi("focuses", "Workout interests", focusOptions, p.focuses)}
+ <small id="focusHint" aria-live="polite"></small>
  ${toggle("quiet", "No jumping", "Keep impact low, even on cardio days.")}
  ${
    first
@@ -86,6 +171,8 @@ function openProfile(first = false) {
   const draft = () => ({
     ...p,
     ...Object.fromEntries(new FormData(form)),
+    equipment: new FormData(form).getAll("equipment"),
+    focuses: new FormData(form).getAll("focuses"),
     quiet: fields.quiet.checked,
     ...(first
       ? {}
@@ -97,44 +184,51 @@ function openProfile(first = false) {
           restSeconds: +fields.restSeconds.value,
         }),
   });
-  function update() {
+  const inputs = (name) =>
+    Array.from(form.querySelectorAll('input[name="' + name + '"]'));
+  const option = (name, v) => inputs(name).find((el) => el.value === v);
+  function update(message = "") {
     const v = draft();
-    el("gearHint").textContent = {
-      "Freehand only": "Bodyweight movements without equipment.",
-      Mixed: "Mix freehand, weights and available cardio equipment.",
-      Dumbbells: "Prioritize dumbbells on strength days.",
-    }[v.gear];
+    el("gearHint").textContent =
+      message || "Bodyweight warm-ups are always available.";
+    el("focusHint").textContent = v.focuses.includes("Balanced variety")
+      ? "Balanced variety lets Coach choose."
+      : "Coach rotates your choices across training days.";
     for (const input of form.querySelectorAll("input[type=range]"))
       input.previousElementSibling.textContent = input.value + "%";
     if (!first) applyProfile(v);
   }
-  form.oninput = (e) => {
-    const before = draft();
-    if (
-      e.target.name === "gear" &&
-      fields.gear.value === "Freehand only" &&
-      ["More cycling", "More walking"].includes(fields.namedItem("focus").value)
-    )
-      fields.namedItem("focus").value = "Balanced variety";
-    if (
-      e.target.name === "focus" &&
-      ["More cycling", "More walking"].includes(
-        fields.namedItem("focus").value,
-      ) &&
-      fields.gear.value === "Freehand only"
-    )
-      fields.gear.value = "Mixed";
-    update();
-    if (
-      before.gear !== fields.gear.value ||
-      before.focus !== fields.namedItem("focus").value
-    )
-      el("gearHint").textContent =
-        "That cardio option uses equipment. Updated to " +
-        fields.gear.value +
-        " · " +
-        fields.namedItem("focus").value +
-        ".";
+  form.oninput = (event) => {
+    const { name, value, checked } = event.target;
+    let message = "";
+    if (name === "focuses") {
+      if (checked && value === "Balanced variety") {
+        inputs(name).forEach((x) => (x.checked = x.value === value));
+      } else if (checked) {
+        option(name, "Balanced variety").checked = false;
+        const needs = cardioNeeds[value];
+        if (needs && !option("equipment", needs).checked) {
+          option("equipment", needs).checked = true;
+          message = needs + " selected for " + value.toLowerCase() + ".";
+        }
+      }
+    }
+    if (name === "equipment" && !checked) {
+      if (!inputs(name).some((x) => x.checked)) {
+        option(name, "Freehand").checked = true;
+        message = "Freehand is the fallback when no equipment is selected.";
+      }
+      for (const [focus, needs] of Object.entries(cardioNeeds)) {
+        if (value === needs && option("focuses", focus).checked) {
+          option("focuses", focus).checked = false;
+          message =
+            focus + " removed because it needs " + needs.toLowerCase() + ".";
+        }
+      }
+    }
+    if (!inputs("focuses").some((x) => x.checked))
+      option("focuses", "Balanced variety").checked = true;
+    update(message);
   };
   form.onclick = (e) => {
     if (e.target.hasAttribute("data-cancel")) box.close();
@@ -175,7 +269,10 @@ function permittedMove(id, s) {
   return (
     !!catalog[id] &&
     (!s.quiet || !jumpIds.has(id)) &&
-    (s.gear !== "Freehand only" || catalog[id].equipment === "Bodyweight")
+    (gearFor(id) === "Freehand" ||
+      (s.equipment
+        ? s.equipment.includes(gearFor(id))
+        : s.gear !== "Freehand only"))
   );
 }
 function requestedStyle(text, base, exact) {
@@ -191,21 +288,26 @@ function requestedStyle(text, base, exact) {
         term +
         ")",
     ).test(q);
-  if (
+  const allowed = new Set(s.equipment);
+  const free =
     avoids("dumb[ -]?bells?|weights?|equipment") ||
-    /can.t use (?:any )?(?:dumbbells|weights)|don.t have (?:any )?dumbbells|no access to (?:a |any )?dumbbells/.test(
+    /can.t use (?:any )?(?:dumbbells|weights)|don.t have (?:any )?dumbbells|no access to (?:a |any )?dumbbells|\bfree[ -]?hand\b|body[ -]?weight (only|workout)|only body[ -]?weight|equipment.free/.test(
       q,
-    ) ||
-    /\bfree[ -]?hand\b|body[ -]?weight (only|workout)|only body[ -]?weight|equipment.free/.test(
-      q,
-    )
-  )
-    s.gear = "Freehand only";
-  else if (
+    );
+  if (free) {
+    allowed.clear();
+    allowed.add("Freehand");
+  } else if (
     /\bdumb[ -]?bells?\b|\bweighted\b/.test(q) ||
-    exact?.plan?.some((x) => catalog[x.id].equipment.startsWith("Dumbbell"))
-  )
-    s.gear = "Dumbbells";
+    exact?.plan?.some((x) => gearFor(x.id) === "Dumbbells")
+  ) {
+    allowed.add("Dumbbells");
+    if (
+      !base.equipment.includes("Dumbbells") ||
+      /only dumb|dumbbells? only/.test(q)
+    )
+      allowed.delete("Freehand");
+  }
   if (
     avoids("jump|hops?|high knees|butt kicks") ||
     /low[ -]impact|jump.free/.test(q)
@@ -218,34 +320,37 @@ function requestedStyle(text, base, exact) {
     exact?.plan?.some((x) => jumpIds.has(x.id))
   )
     s.quiet = false;
-  if (!avoids("cycl|bike") && /\bcycling\b|bike workout/.test(q)) {
-    s.focus = "More cycling";
-    if (s.gear === "Freehand only") s.gear = "Mixed";
-  } else if (
-    !avoids("walk") &&
+  const targets = [];
+  if (!avoids("cycl|bike") && /\bcycling\b|bike workout/.test(q))
+    targets.push("More cycling");
+  if (
+    !avoids("walk|treadmill") &&
     /\bwalking workout|more walking|switch to walking|treadmill/.test(q)
-  ) {
-    s.focus = "More walking";
-    if (s.gear === "Freehand only") s.gear = "Mixed";
-  } else if (/\bleg (workout|day)|more leg/.test(q) && !avoids("leg"))
-    s.focus = "Leg day";
-  else if (/\barm (workout|day)|more arm/.test(q) && !avoids("arm"))
-    s.focus = "Arm workout";
-  else if (/\bcore (workout|day)|more core/.test(q) && !avoids("core"))
-    s.focus = "Core";
-  else if (/full[ -]body|balanced variety/.test(q))
-    s.focus = "Balanced variety";
-  if (
-    s.gear === "Freehand only" &&
-    ["More cycling", "More walking"].includes(s.focus)
   )
-    s.focus = "Balanced variety";
+    targets.push("More walking");
   if (
-    s.gear === "Freehand only" &&
-    exact?.plan?.some((x) => catalog[x.id].equipment !== "Bodyweight")
+    /\blegs? (workout|day)|more legs?|\blegs?\b.*\b(?:and|plus)\b/.test(q) &&
+    !avoids("leg")
   )
-    s.gear = "Mixed";
-  return s;
+    targets.push("Leg day");
+  if (
+    /\barms? (workout|day)|more arms?|\barms?\b.*\b(?:and|plus)\b/.test(q) &&
+    !avoids("arm")
+  )
+    targets.push("Arm workout");
+  if (
+    /\bcore (workout|day)|more core|\b(?:and|plus) core\b/.test(q) &&
+    !avoids("core")
+  )
+    targets.push("Core");
+  if (!targets.length && /full[ -]body|balanced variety/.test(q))
+    targets.push("Balanced variety");
+  for (const x of exact?.plan || []) {
+    const gear = gearFor(x.id);
+    if (gear !== "Freehand") allowed.add(gear);
+  }
+  s.equipment = [...allowed];
+  return targets.length ? withFocus(s, targets) : selectedStyle(s);
 }
 function preferencePrompt(s) {
   const box = el("styleScope");
@@ -330,13 +435,17 @@ function styleRoutine(plan, s, minutes, dayIndex = 0) {
   const strength = plan.some(
     (x) => !x.minutes && catalog[x.id].pattern !== "Cardio",
   );
+  s = styleForSlot(s, strength, dayIndex);
   let block = "";
   if (strength) {
     block =
       { "Leg day": "legday", Core: "coreday", "Arm workout": "armday" }[
         s.focus
       ] || "";
-    if (s.gear === "Dumbbells" && ["Core", "Leg day"].includes(s.focus)) {
+    if (
+      (s.gear === "Dumbbells" || (permittedMove("curl", s) && dayIndex % 2)) &&
+      ["Core", "Leg day"].includes(s.focus)
+    ) {
       const ids =
         s.focus === "Core"
           ? ["bird", "dbbug", "suitmarch", "kneeplank"]
@@ -354,7 +463,7 @@ function styleRoutine(plan, s, minutes, dayIndex = 0) {
           ),
       ];
     }
-    if (s.focus === "Arm workout" && s.gear === "Freehand only")
+    if (s.focus === "Arm workout" && !permittedMove("curl", s))
       return [
         item("marchup", 1, 0, 5),
         item("punches", 1, 20),

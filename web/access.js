@@ -138,9 +138,25 @@ function securityOptions(dialog, warn) {
   area.insertAdjacentHTML(
     "beforeend",
     `<details><summary>${title}</summary><form id="googlePanel" class="setting">
- ${config ? '<p>Create a <a target="_blank" rel="noopener" href="https://console.cloud.google.com/auth/clients">Google OAuth web client</a> with the authorized redirect URI <code>http://127.0.0.1:8765/</code> and download its JSON. Only the client ID and secret are kept, protected by Windows. Then link your own account.</p><label>Web client JSON<input type="file" accept=".json" required></label>' : linked ? "<p>Removing Google signs you out everywhere. Use your Momentum password next time.</p>" : "<p>Choose your own Google account. Momentum stores a digest of the account ID. It requests no email, profile or fitness data from Google.</p>"}
+ ${config ? googleSetupSteps() : linked ? "<p>Removing Google signs you out everywhere. Use your Momentum password next time.</p>" : "<p>Choose your own Google account. Momentum stores a digest of the account ID. It requests no email, profile or fitness data from Google.</p>"}
  <label>Momentum password<input type="password" required autocomplete="current-password"></label><button class="secondary">${title}</button><p role="alert" class="error"></p></form></details>`,
   );
+  if (config)
+    el("copyCallback").onclick = async (e) => {
+      const button = e.currentTarget,
+        uri = el("callbackUri");
+      try {
+        await navigator.clipboard.writeText(uri.textContent);
+        button.textContent = "Copied";
+      } catch {
+        const r = document.createRange();
+        r.selectNodeContents(uri);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(r);
+        button.textContent = "Selected";
+      }
+    };
   el("googlePanel").onsubmit = async (e) => {
     e.preventDefault();
     const form = e.target;
@@ -149,12 +165,14 @@ function securityOptions(dialog, warn) {
     form.querySelector("[type=password]").value = "";
     try {
       if (config) {
-        const { web } = JSON.parse(
-          await form.querySelector("[type=file]").files[0].text(),
+        const web = await readGoogleClient(
+          form.querySelector("[type=file]").files[0],
         );
         await account("google-config", { web, password });
         identity.google = true;
-        profileDialog();
+        await profileDialog();
+        el("googlePanel").closest("details").open = true;
+        el("googlePanel").scrollIntoView({ block: "nearest" });
         notify("Google ready. Choose Link Google.");
       } else if (linked) {
         await account("google-unlink", { password });
@@ -164,4 +182,48 @@ function securityOptions(dialog, warn) {
       form.querySelector(".error").textContent = err.message;
     }
   };
+}
+
+function googleSetupSteps() {
+  return `<div class="oauthSteps"><p>Optional · Keep using your Momentum password if you prefer.</p>
+ <ol>
+ <li>Open <a target="_blank" rel="noopener noreferrer" href="https://console.cloud.google.com/auth/branding">Google Auth Platform</a>. Choose or create a project. If prompted, select <b>Get started</b>, name it Momentum and enter your contact email.</li>
+ <li>For personal Gmail accounts, choose <b>External</b>. In <a target="_blank" rel="noopener noreferrer" href="https://console.cloud.google.com/auth/audience">Audience</a>, add your family’s Google addresses under <b>Test users</b> while testing.</li>
+ <li>Go to <a target="_blank" rel="noopener noreferrer" href="https://console.cloud.google.com/auth/clients">Clients → Create client</a>. Choose <b>Web application</b>. Under <b>Authorized redirect URIs</b>, add this exact address, including the final slash.
+ <div class="callbackRow"><code id="callbackUri">http://127.0.0.1:8765/</code><button class="secondary" type="button" id="copyCallback">Copy</button></div></li>
+ <li>Click <b>Create</b> and download the JSON immediately. Keep it private. Choose it below and confirm with your Momentum password.</li>
+ </ol><p>Setup is done once for the family. Then choose <b>Link Google</b> to connect your own profile. Windows protects the client ID and secret on the PC.</p></div>
+ <label>Web client JSON<input type="file" accept=".json,application/json" required></label>`;
+}
+async function readGoogleClient(file) {
+  if (!file || file.size > 65536)
+    throw Error(
+      "Select the small JSON file downloaded from Google Auth Platform.",
+    );
+  let parsed;
+  try {
+    parsed = JSON.parse(await file.text());
+  } catch {
+    throw Error(
+      "This file is not valid JSON. Download the client JSON from Google again.",
+    );
+  }
+  const client = parsed?.web;
+  if (!client)
+    throw Error(
+      "Choose a Web application OAuth client. A Desktop app or service account file won’t work.",
+    );
+  const { client_id, client_secret, redirect_uris } = client;
+  if (!client_id || !client_secret)
+    throw Error(
+      "Missing client ID or secret. Choose the original downloaded web client JSON.",
+    );
+  const callback = el("callbackUri").textContent;
+  if (!Array.isArray(redirect_uris) || !redirect_uris.includes(callback))
+    throw Error(
+      "Add " +
+        callback +
+        " under Authorized redirect URIs, then download the updated JSON.",
+    );
+  return { client_id, client_secret, redirect_uris: [callback] };
 }

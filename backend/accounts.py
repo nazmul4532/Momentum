@@ -45,6 +45,30 @@ def minimal_journal(state):
         days={},
     )
 
+    for field, options in {
+        "equipment": (
+            "Freehand",
+            "Dumbbells",
+            "Chair",
+            "Wall",
+            "Counter",
+            "Fixed step",
+            "Treadmill",
+            "Bike",
+        ),
+        "focuses": (
+            "Balanced variety",
+            "Leg day",
+            "Core",
+            "Arm workout",
+            "More walking",
+            "More cycling",
+        ),
+    }.items():
+        values = state["profile"].get(field)
+        if isinstance(values, list):
+            result["profile"][field] = [v for v in options if v in values]
+
     def dates(obj):
         if not isinstance(obj, dict):
             raise Failure(400, "Invalid timeline.")

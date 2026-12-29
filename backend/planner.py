@@ -59,6 +59,19 @@ def week_request(data):
                 "legday",
                 "coreday",
             ]
+        equipment = style.get("equipment")
+        if isinstance(equipment, list):
+            if "Dumbbells" not in equipment:
+                blocks["strength"] = ["freehand", "mat", "legday", "coreday"]
+            blocks["cardio"] = ["lowimpact"]
+            if "Treadmill" in equipment:
+                blocks["cardio"].append("walk")
+            else:
+                blocks["easy"] = ["mobility", "rest"]
+            if "Bike" in equipment:
+                blocks["cardio"].append("bike")
+            if "Bike" in equipment and "Treadmill" in equipment:
+                blocks["cardio"].append("mix")
     allowed = {str(n): blocks[kind] for n, kind in enumerate(kinds)}
     schema = {
         "type": "object",

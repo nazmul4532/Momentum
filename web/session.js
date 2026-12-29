@@ -292,9 +292,10 @@ function finishCheck() {
   el("trainingPreference").onchange = (e) => {
     d.preference = e.target.value;
     if (d.preference === "Freehand only") {
-      state.profile.gear = d.preference;
-      if (["More cycling", "More walking"].includes(state.profile.focus))
-        state.profile.focus = "Balanced variety";
+      Object.assign(
+        state.profile,
+        selectedStyle({ ...state.profile, equipment: ["Freehand"] }),
+      );
     }
     if (d.preference === "No jumping") state.profile.quiet = true;
     persist();

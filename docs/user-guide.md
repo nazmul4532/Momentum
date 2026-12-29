@@ -4,6 +4,8 @@
 
 ## Plan your week
 
+In **Profile → Customize**, tick as many equipment and workout interests as you want. Choosing walking or cycling also selects the treadmill or bike. Removing either machine clears its matching interest. Bodyweight warm-ups stay available. **Balanced variety** clears specific interests. In the weekly planner leave **My profile** selected to rotate your choices across strength and cardio slots. A direct override in that menu applies only to the week under review.
+
 A starter plan is available on every date. Select **Plan my week** to choose a week, rough session length, one to three strength days and an equipment preference. With AI enabled, Gemma picks from validated routines using the preceding week and your coach memory. The offline planner can also build the week. Choose Freehand, Dumbbells, Leg day, Arm workout or Core to prioritize a focus on strength days. Review the seven days and select **Use this week** to populate unlogged days. Past dates, logged days and manual edits are preserved. Later weeks use the starter schedule until you generate another week.
 
 - **Dark mode** or **Light mode** remembers your selection. Tap any weekday button to view that date. The calendar button opens a date picker for other weeks. Choose Go to date or Today. The weekly picker shows completed sessions with checkmarks.

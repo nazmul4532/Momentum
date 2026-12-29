@@ -19,7 +19,7 @@ Open Momentum on the host PC. Enter your Momentum username and password, then ch
 
 1. Create your local owner account. Members can request approval through Google or choose a local account with an invitation and password. A Google account alone cannot create an account or access a journal.
 
-2. In [Google Auth Platform](https://console.cloud.google.com/auth/clients), set up your app's branding and audience. If using External in testing, add family accounts as test users. Create a **Web application** OAuth client. Add the exact authorized redirect URI `http://127.0.0.1:8765/` with the trailing slash. Download the client JSON and protect it like a password. Never paste it in chat.
+2. In [Google Auth Platform](https://console.cloud.google.com/auth/clients), set up your app's branding and audience. If using External in testing, add family accounts as test users. Choose **Clients → Create client → Web application**. Add `http://127.0.0.1:8765/` under **Authorized redirect URIs**, including the trailing slash. Download the JSON immediately and keep it private. If Momentum rejects it, check the client type, secret and redirect URI. Never paste the file in chat.
 
 3. In the desktop app choose **Account → Set up Google sign-in**. Select the JSON file and confirm your Momentum password. Keep the downloaded file in secure storage. Only the owner can initialize the client. Existing password users sign in locally to their own Momentum account and choose **Account → Link Google** once. Confirm your password and select your own Google account. On shared PCs use separate browser profiles and sign out of Google as well as Momentum.
 

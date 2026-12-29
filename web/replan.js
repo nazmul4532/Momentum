@@ -140,7 +140,14 @@ async function previewReplan() {
         !/today only/i.test(question)
       )
         routine = [item("cycle", 1, 0, routine[0].minutes)];
-      routine = styleRoutine(routine, style, target, i);
+      const slot = week
+        .slice(0, i)
+        .filter(
+          (day) =>
+            planAt(day).length &&
+            strengthPlan(planAt(day)) === strengthPlan(routine),
+        ).length;
+      routine = styleRoutine(routine, style, target, slot);
       if (planDigest(old) !== planDigest(routine))
         changes.set(k, normalizePlan(adjustRoutine(routine, memory), true));
     }

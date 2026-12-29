@@ -36,13 +36,20 @@ with tempfile.TemporaryDirectory() as folder:
                 unknown="discard",
             )
         },
-        profile=dict(cat="Miso", email="discard"),
+        profile=dict(
+            cat="Miso",
+            email="discard",
+            equipment=["Freehand", "Dumbbells", "discard"],
+            focuses=["Core", "Arm workout", "discard"],
+        ),
         messages=["discard"],
     )
     act("journal", dict(state=state, revision=0), family)
     result = act("journal", t=family)["state"]
     assert (
         "discard" not in str(result)
+        and result["profile"]["equipment"] == ["Freehand", "Dumbbells"]
+        and result["profile"]["focuses"] == ["Core", "Arm workout"]
         and result["days"]["2026-12-01"]["sessions"][0]["start"] == 100
     )
     if os.name == "nt":

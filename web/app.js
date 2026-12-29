@@ -54,6 +54,16 @@ function planName(d) {
     )
   ) {
     if (d.plan.some((x) => catalog[x.id].interval)) return "Cardio & strength";
+    const lifts = d.plan.filter((x) => !x.minutes);
+    if (
+      lifts.length >= 3 &&
+      lifts.every(
+        (x) =>
+          blocks.legday.includes(x.id) ||
+          ["squat", "weightedbridge", "rdl", "dbcalf"].includes(x.id),
+      )
+    )
+      return "Leg day";
     const parts = new Set(
       d.plan
         .map((x) => catalog[x.id].pattern)

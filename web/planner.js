@@ -157,17 +157,9 @@ function openPlanner() {
    .join("")}</select></label>
  <label>Session target<select name="minutes">${[10, 15, 20, 25, 30].map((n) => `<option ${n === Math.min(30, Math.max(10, Math.round(state.profile.goal / 5) * 5)) ? "selected" : ""} value="${n}">${n} minutes</option>`).join("")}</select></label>
  <label>Strength days<select name="strength">${[1, 2, 3].map((n) => `<option ${n === Math.min(state.profile.weekly, 3) ? "selected" : ""}>${n}</option>`).join("")}</select></label>
- <label>Preference<select name="preference"><option>Balanced variety</option><option>More cycling</option><option>More walking</option><option>Bodyweight strength</option><option>Supported strength</option><option>Freehand</option><option>Dumbbells</option><option>Leg day</option><option>Arm workout</option><option>Core</option></select></label>
+ <label>Preference<select name="preference"><option value="profile">My profile · ${esc(styleText(state.profile))}</option><option>Balanced variety</option><option>More cycling</option><option>More walking</option><option>Bodyweight strength</option><option>Supported strength</option><option>Freehand</option><option>Dumbbells</option><option>Leg day</option><option>Arm workout</option><option>Core</option></select></label>
  <p>Changes here apply to this week only. Past dates, saved edits and logged days stay intact.</p>
  <button class="primary" type="submit">${ai ? "Generate with AI" : "Build offline plan"}</button></form><div id="weekResult" role="status"></div>`;
-  dialog.querySelector("[name=preference]").value =
-    state.profile.focus !== "Balanced variety"
-      ? state.profile.focus
-      : state.profile.gear === "Freehand only"
-        ? "Freehand"
-        : state.profile.gear === "Dumbbells"
-          ? "Dumbbells"
-          : "Balanced variety";
   dialog.showModal();
   dialog.querySelector("form").onsubmit = generateWeek;
 }
@@ -192,24 +184,18 @@ async function generateWeek(e) {
         : +values.minutes,
     n = +values.strength,
     pref = values.preference;
-  const style = trainingStyle();
-  if (
-    [
-      "Freehand",
-      "Dumbbells",
-      "Supported strength",
-      "Bodyweight strength",
-      "More cycling",
-      "More walking",
-    ].includes(pref)
-  )
-    style.gear =
-      pref === "Freehand"
-        ? "Freehand only"
-        : pref === "Dumbbells"
-          ? "Dumbbells"
-          : "Mixed";
-  style.focus = focusOptions.includes(pref) ? pref : "Balanced variety";
+  let style = trainingStyle();
+  if (pref !== "profile") {
+    if (pref === "Freehand") style.equipment = ["Freehand"];
+    if (pref === "Dumbbells") style.equipment = ["Dumbbells"];
+    if (pref === "Supported strength")
+      style.equipment = ["Freehand", "Chair", "Wall", "Dumbbells"];
+    if (pref === "Bodyweight strength")
+      style.equipment = ["Freehand", "Chair", "Wall"];
+    style = withFocus(style, [
+      focusOptions.includes(pref) ? pref : "Balanced variety",
+    ]);
+  }
   memory.trainingStyle = style;
   if (["Freehand only", "No jumping"].includes(memory.preference))
     memory.preference = "";
@@ -242,6 +228,7 @@ async function generateWeek(e) {
         method: "POST",
         body: JSON.stringify({
           ...values,
+          preference: pref === "profile" ? styleText(style) : pref,
           minutes,
           model: state.profile.model,
           recent,
@@ -267,12 +254,23 @@ async function generateWeek(e) {
     "Arm workout": ["armday"],
     Core: ["coreday"],
   };
-  let focusIndex = 0;
+  let focusIndex = 0,
+    strengthSlot = 0,
+    cardioSlot = 0;
   const used = new Set();
   const days = keys.map((key, i) => {
     let block = chosen[i];
+    const slot = Object.hasOwn(blocks, block)
+      ? strengthSlot++
+      : ["walk", "bike", "mix", "stroll", "lowimpact"].includes(block)
+        ? cardioSlot++
+        : 0;
     if (Object.hasOwn(blocks, block)) {
-      if (pref === "Balanced variety" && !memory.scaleBack && used.has(block)) {
+      if (
+        ["Balanced variety", "profile"].includes(pref) &&
+        !memory.scaleBack &&
+        used.has(block)
+      ) {
         block =
           Object.keys(blocks).find(
             (b) => !used.has(b) && !["armday", "coreday", "legday"].includes(b),
@@ -297,7 +295,7 @@ async function generateWeek(e) {
       plan: lockedDay(key)
         ? getDay(key).plan
         : adjustRoutine(
-            styleRoutine(buildRoutine(block, minutes), style, minutes, i),
+            styleRoutine(buildRoutine(block, minutes), style, minutes, slot),
             memory,
           ),
       locked: lockedDay(key),

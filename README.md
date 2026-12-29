@@ -16,6 +16,7 @@ A Windows fitness companion with guided workouts, a private journal, family acco
 | Find the database, understand the schedule or check a backup | [Backup policy and locations](docs/backups.md) |
 | Recover a lost PC or inspect an older snapshot | [Recovery procedure](docs/recovery.md) |
 | Build from source or run tests | [Development](docs/development.md) |
+| See planned improvements and priorities | [To-do list](docs/roadmap.md) |
 | Understand privacy and security limitations | [Security](SECURITY.md) |
 
 ## Where everything lives
