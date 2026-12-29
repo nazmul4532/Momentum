@@ -193,6 +193,11 @@ assert.equal(run("coachPreferences().approvedMemories[0]"),"short replies");
 assert.equal(run("state.personal.remind"),"");
 assert.equal(run("Object.keys(state.personal.tracks[0].hits).length"),0);
 assert.match(run("trackingPanel(state.personal)"),/&lt;tag&gt;/);
+for (const hidden of [false,true]) {
+  const markup=run("trackingPanel({...state.personal,hideWeight:"+hidden+"})");
+  assert.equal(markup.includes('data-view="weight"'),!hidden);
+  assert.match(markup,hidden ? /Journal[\s\S]*Habits/ : /Journal[\s\S]*Weigh-in[\s\S]*Habits/);
+}
 run(`(()=>{
   const entries={"2026-12-22":91,"2026-12-23":83,"2026-12-29":81,"2026-12-30":82,"2027-01-01":90};
   const rows=weightSeries(entries,7,"2026-12-30");

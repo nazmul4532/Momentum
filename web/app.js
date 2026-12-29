@@ -183,7 +183,7 @@ async function navigate(v) {
     return;
   }
   if (view === "journal" && v !== view && !(await journalPage.leave())) return;
-  if (v === "habits" || v === "journal") {
+  if (v === "habits" || v === "journal" || v === "weight") {
     if ($("#personalPanel").open) $("#personalPanel").close();
   }
   if ($("#coachPanel").open) $("#coachPanel").close();
