@@ -66,8 +66,10 @@ function renderToday() {
  <div class="layout daily"><div class="stack day-main"><section class="card" id="workout"><div class="card-head"><div><h2>Workout routine</h2><b class="elapsed">◷ ${clockLabel(timedLog(d,"work"))} guided · ${clockLabel(timedLog(d,"rest"))} rest</b></div><button class="secondary" data-act="edit">Edit routine</button></div>
  ${d.plan.length ? d.plan.map(exerciseRow).join("") : '<div class="empty">No exercises scheduled.</div>'}
  <button class="link changeWorkout" data-act="coach">Adjust with ${buddyName()} →</button><div class="tip">Strength days · Warm up 5 min. Start light and rest 60 to 90 sec between sets. Stop for pain, dizziness or unusual breathlessness.</div></section>
- ${completed(d) || timedLog(d) ? effortPicker(d) : ""} ${total < 4 ? activityLog(d) : ""}<section class="card"><h2>Workout notes</h2><form id="noteForm"><label class="caption"><textarea aria-label="Workout notes" id="note" rows="2" maxlength="2000" placeholder="What stood out?">${esc(noteDrafts.get(selected) ?? d.note)}</textarea></label><div class="noteActions"><button class="secondary" type="submit">Save note</button><span id="noteStatus" role="status">${noteDrafts.has(selected) ? "Unsaved draft" : ""}</span></div></form></section>
- </div><div class="stack"><div class="card milestones"><div class="card-head"><h2>Next milestone</h2></div>${journey()}${badgeShelf(progressFor(), true)}</div>${weekPanel()}${total >= 4 ? activityLog(d) : ""}</div></div>`;
+ ${completed(d) || timedLog(d) ? effortPicker(d) : ""} ${total < 4 ? activityLog(d) : ""}
+ </div><div class="stack">
+ <section class="card workoutNotes"><div class="card-head"><h2>Workout notes</h2></div><form id="noteForm"><label class="caption"><textarea aria-label="Workout notes" id="note" rows="2" maxlength="2000" placeholder="How did this session feel? Try “8 kg felt easy.”">${esc(noteDrafts.get(selected) ?? d.note)}</textarea></label><div class="noteActions"><button class="secondary" type="submit">Save note</button><span id="noteStatus" role="status">${noteDrafts.has(selected) ? "Unsaved draft" : ""}</span></div></form></section>
+ <div class="card milestones"><div class="card-head"><h2>Next milestone</h2></div>${journey()}${badgeShelf(progressFor(), true)}</div>${weekPanel()}${total >= 4 ? activityLog(d) : ""}</div></div>`;
 }
 function activityLog(d) {
   const work = timedLog(d, "work"), rest = timedLog(d, "rest");

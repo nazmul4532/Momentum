@@ -140,9 +140,12 @@ main {
     display: contents;
   }
   .daily #workout {
-    order: -3;
+    order: -4;
   }
   .daily .effort {
+    order: -3;
+  }
+  .daily .workoutNotes {
     order: -2;
   }
   .daily .milestones {
