@@ -86,7 +86,7 @@ function progressFor(data = state, through = today()) {
 }
 // Use plain text for DOM properties and escape only at an HTML boundary.
 function buddyLabel() {
-  return state.profile?.cat || catPresets[0].cat;
+  return cleanBuddyName(state.profile?.cat) || catPresets[0].cat;
 }
 function buddyName() {
   return esc(buddyLabel());

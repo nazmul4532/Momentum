@@ -85,6 +85,10 @@ run(`(()=>{
   }
   state.profile.cat = previous;
 })()`);
+assert.equal(run('cleanBuddyName("A\\u202eB\\u0000")'), "AB");
+assert.equal(run('cleanBuddyName("12345678901234567🐈")'), "12345678901234567");
+assert.equal(run('cleanBuddyName({})'), "");
+assert.equal(run('cleanBuddyName("মিঠু 🐈")'), "মিঠু 🐈");
 assert.equal(run('catLook().cat'),"Neko");
 assert.equal(run('catLook({coat:"invalid"}).coat'),"Midnight");
 assert.equal(run('savedCats(Array(20).fill(catPresets[0])).length'),8);

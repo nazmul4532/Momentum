@@ -68,13 +68,18 @@ const catOptions = {
   eyes: Object.keys(catEyes),
   scarf: Object.keys(scarves),
 };
+// Match the editor's UTF-16 limit without leaving half an emoji in old data.
+function cleanBuddyName(value) {
+  if (typeof value !== "string") return "";
+  return value
+    .replace(/[\p{Cc}\p{Cs}\p{Bidi_Control}\u200b\u2028\u2029\ufeff]/gu, "")
+    .trim()
+    .slice(0, 18)
+    .replace(/[\ud800-\udbff]$/, "")
+    .trimEnd();
+}
 function catLook(input = {}) {
-  const look = {
-    cat:
-      String(input?.cat || "")
-        .trim()
-        .slice(0, 18) || catPresets[0].cat,
-  };
+  const look = { cat: cleanBuddyName(input?.cat) || catPresets[0].cat };
   for (const [key, choices] of Object.entries(catOptions))
     look[key] = choices.includes(input?.[key])
       ? input[key]
@@ -196,7 +201,7 @@ function updateBuddyIcons(profile) {
 function savedCats(input) {
   return Array.isArray(input)
     ? input
-        .filter((c) => typeof c?.cat === "string" && c.cat.trim())
+        .filter((c) => cleanBuddyName(c?.cat))
         .slice(0, 8)
         .map(catLook)
     : [];
@@ -291,7 +296,11 @@ function openCatEditor() {
   loadCat(active);
   form.onsubmit = async (e) => {
     e.preventDefault();
-    if (!field("cat").value.trim()) return field("cat").focus();
+    const name = field("cat");
+    if (!cleanBuddyName(name.value) || cleanBuddyName(name.value) !== name.value.trim()) {
+      el("catStatus").textContent = "Use a visible name without control characters.";
+      return name.focus();
+    }
     const c = draft();
     if (
       !catPresets.some((p) => sameCat(p, c)) &&
