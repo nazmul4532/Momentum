@@ -67,7 +67,7 @@ dialog#diary[open] {
 #diary #removePage {color:#bd3646}
 [data-theme="dark"] #diary #removePage {color:#ffabb7}
 @media(max-width:925px){#pageHeading{display:none}}
-@media(max-width:740px){
+@media(max-width:700px){
   dialog#diary[open] {
     width:100vw;height:var(--room);border-radius:0;border:0;gap:3px;
     padding:0 10px max(6px,env(safe-area-inset-bottom));
@@ -98,6 +98,6 @@ dialog#diary[open] {
   #diary .pageDates input {font-size:16px;padding-inline:1px}
   #diary .pageActions .link {font-size:.82rem}
 }
-@media(max-height:370px) and (max-width:740px) {
+@media(max-height:370px) and (max-width:700px) {
   #diary:focus-within:has(#pageText:focus) .pageDates {display:none}
 }
