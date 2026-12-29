@@ -1,3 +1,5 @@
+export { GpuRelay } from "./relay.js";
+import { relay } from "./relay.js";
 import { store, nameHints } from "./storage.js";
 import { random, digest, loginUrl, exchange } from "./google.js";
 import { page, adminPage } from "./pages.js";
@@ -96,10 +98,20 @@ async function manageAccounts(req, env, url, actor) {
     )
       .bind(actor.subject, after)
       .all();
-    return reply(200, adminPage(rows.results, after));
+    let gpu = null;
+    if (env.GPU) {
+      try { gpu = {...await (await relay(env,"status")).json(), paired:!!env.RELAY_TOKEN}; }
+      catch { gpu = {unavailable:true}; }
+    }
+    return reply(200, adminPage(rows.results, after, gpu));
   }
   const data = await readForm(req);
   if (data instanceof Response) return data;
+  if (env.GPU && ["gpuOn","gpuOff"].includes(data.get("op"))) {
+    if (data.get("op") === "gpuOn" && !env.RELAY_TOKEN) return reply(409, "Pair the host PC first.");
+    const response = await relay(env, data.get("op") === "gpuOn" ? "enable" : "disable");
+    return response.ok ? redirect("/beta/admin") : unavailable();
+  }
   const code = data.get("code"),
     op = data.get("op");
   if (
@@ -189,7 +201,7 @@ async function beta(req, env, url, identify) {
     );
     if (!(await env.LOGIN_LIMIT.limit({ key })).success) return limited();
     if (path === "/beta/login" && req.method === "POST") {
-      const form = await readForm(req);
+      const form = req.body ? await readForm(req) : new URLSearchParams();
       if (form instanceof Response) return form;
       const profile = form.get("profile") === "yes";
       const state = (profile ? "P" : "N") + random().slice(1),
@@ -351,9 +363,7 @@ async function beta(req, env, url, identify) {
       429,
       page(true, false, "Daily limit reached. Try again tomorrow."),
     );
-  try {
-    const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
-      messages: [
+  const messages = [
         {
           role: "system",
           content:
@@ -367,7 +377,10 @@ async function beta(req, env, url, identify) {
             ? JSON.stringify({ question, preferences: details })
             : question,
         },
-      ],
+      ];
+  try {
+    const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
+      messages,
       chat_template_kwargs: { enable_thinking: false },
       max_tokens: 220,
       temperature: 0.3,
@@ -386,6 +399,18 @@ async function beta(req, env, url, identify) {
       );
     return reply(200, page(true, true, "", answer.slice(0, 2000), user, admin));
   } catch {
+    if (env.GPU && env.RELAY_TOKEN && asJSON && req.headers.get("X-Momentum-Fallback") === "allow") {
+      try {
+        const active = await currentUser(req, env);
+        if (active?.subject === user.subject) {
+          const local = await relay(env, "ask", messages);
+          if (local.ok && (await currentUser(req, env))?.subject === user.subject)
+            return Response.json({reply:await local.text()}, {
+              headers:{"Cache-Control":"private, no-store", "X-Momentum-Provider":"local"}
+            });
+        }
+      } catch { /* Fall back to the built-in planner. */ }
+    }
     return reply(
       503,
       page(
@@ -405,6 +430,16 @@ export function makeWorker(identify = exchange) {
         if (!env.ORIGIN?.startsWith("https://") || url.origin !== env.ORIGIN)
           return reply(403);
         if (!ready(env)) return unavailable();
+        if (url.pathname === "/relay") {
+          if (!env.GPU || !env.RELAY_TOKEN || req.method !== "GET" ||
+              req.headers.get("Upgrade")?.toLowerCase() !== "websocket" ||
+              req.headers.has("Origin") ||
+              await digest(req.headers.get("Authorization") || "") !== await digest("Bearer " + env.RELAY_TOKEN))
+            return reply(403);
+          return env.GPU.get(env.GPU.idFromName("momentum")).fetch("https://internal/connect", {
+            headers:{Upgrade:"websocket"}
+          });
+        }
         if (url.pathname === "/beta" || url.pathname.startsWith("/beta/"))
           return await beta(req, env, url, identify);
         if (
@@ -475,6 +510,7 @@ export function makeWorker(identify = exchange) {
           }
           const html = (await asset.text())
             .replace("__HINTS__", hints)
+            .replace("__RELAY__", env.GPU && env.RELAY_TOKEN ? "yes" : "no")
             .replace("__CODE__", member.code)
             .replace(
               "__ADMIN__",

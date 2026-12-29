@@ -12,6 +12,7 @@ const ownerPC = false,
   phone = false,
   loginToken = accountCode;
 const cloudAI = document.body.dataset.coach === "yes";
+const gpuAvailable = document.body.dataset.relay === "yes";
 function profileDialog() {
   const box = el("accountPanel");
   box.innerHTML =
@@ -23,6 +24,18 @@ function profileDialog() {
       ? "<p>Cloud sync on · " + esc(el("saveStatus").textContent) + "</p>"
       : "<p>Tab only · Export before reloading.</p>") +
     "<p>Google sign-in · Your Personal account is separate.</p>";
+  if (cloudAI && gpuAvailable) {
+    box.insertAdjacentHTML("beforeend", `<label class="toggleRow"><span><b>Allow GPU fallback</b>
+      <small>If Cloud AI fails, send the same request and context to the site owner’s PC. The owner could read this data. You can turn this off anytime.</small></span>
+      <input type="checkbox" id="gpuConsent"></label>`);
+    const toggle = box.querySelector("#gpuConsent");
+    toggle.checked = state.profile.gpuFallback === true;
+    toggle.onchange = () => {
+      state.profile.gpuFallback = toggle.checked;
+      persist();
+      notify(toggle.checked ? "GPU fallback allowed" : "GPU fallback off");
+    };
+  }
   box.showModal();
 }
 function leave() {
@@ -145,7 +158,8 @@ async function api(path, opts = {}) {
   const start = performance.now();
   const r = await fetch("/beta/ask", {
     method: "POST",
-    headers: { Accept: "application/json", "X-Momentum-Account": accountCode },
+    headers: { Accept: "application/json", "X-Momentum-Account": accountCode,
+      ...(gpuAvailable && state.profile.gpuFallback === true ? {"X-Momentum-Fallback":"allow"} : {}) },
     body,
     redirect: "manual",
   });
@@ -157,6 +171,8 @@ async function api(path, opts = {}) {
       },
       { status: 401 },
     );
+  if (r.headers.get("X-Momentum-Provider") === "local")
+    notify("Answered by the host GPU");
   if (typeof recordCoachRequest === "function")
     recordCoachRequest(performance.now() - start, r);
   if (r.ok) {
@@ -234,7 +250,7 @@ function installCloudUI() {
   const info = document.createElement("small");
   info.className = "cloudHint";
   info.textContent =
-    "Gemma 4 · 40/day. Cloudflare receives your request, recent questions and the last AI reply, buddy name, preferences and enabled memories.";
+    "Gemma 4 · 40/day. Cloudflare receives your request, recent questions and the last AI reply, buddy name, preferences and enabled memories." + (gpuAvailable ? " Optional GPU fallback in Cloud account." : "");
   el("chatForm").before(info);
   if (document.body.dataset.admin === "yes") {
     const admin = el("adminTab");

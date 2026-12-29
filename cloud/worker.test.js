@@ -8,7 +8,7 @@ import { makeWorker } from "./worker.js";
 
 const origin = "https://momentum.nazlab.workers.dev";
 const ok = { limit: async () => ({ success: true }) };
-function harness() {
+function harness(identity) {
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync(new URL("schema.sql", import.meta.url), "utf8"));
   const env = {
@@ -46,7 +46,7 @@ function harness() {
       },
     },
   };
-  const worker = makeWorker(async (_env, code) => digest("synthetic:" + code));
+  const worker = makeWorker(identity || (async (_env, code) => digest("synthetic:" + code)));
   function request(path, cookies = "", body, headers = {}) {
     const opts = { headers: { Cookie: cookies, ...headers } };
     if (body !== undefined) {
@@ -444,4 +444,53 @@ test("encrypted saves, revision conflicts, diary isolation, disable and erasure"
       .map((r) => r.account),
     [second],
   );
+});
+
+test("GPU requires admin pairing, member consent and a provider failure",async()=>{
+  const {env,db,request,login}=harness();
+  const member=await login("gpu"), owner=await login("admin");
+  env.ADMIN_SUBJECT=await digest("synthetic:admin");
+  const code=db.prepare("SELECT code FROM accounts WHERE subject=?").get(await digest("synthetic:gpu")).code;
+  const headers={Accept:"application/json","X-Momentum-Account":code};
+  let calls=0;
+  env.GPU={idFromName:n=>n,get:()=>({fetch:async url=>{
+    calls++;
+    if(url.endsWith("status"))return Response.json({enabled:false,connected:false});
+    return new Response("test fallback");
+  }})};
+  assert.equal((await request("/relay")).status,403);
+  assert.equal((await request("/beta/admin",member,"op=gpuOn")).status,403);
+  assert.equal((await request("/beta/admin",owner,"op=gpuOn")).status,409);
+  env.RELAY_TOKEN="synthetic";
+  const send=(extra={})=>request("/beta/ask",member,"question=Example",{...headers,...extra});
+  const consent={"X-Momentum-Fallback":"allow"};
+  assert.equal((await send(consent)).status,200);
+  env.AI.run=async()=>{throw Error()};
+  assert.equal((await send()).status,503);
+  assert.equal(calls,0);
+  const r=await send(consent);
+  assert.equal((await r.json()).reply,"test fallback");
+  assert.equal(calls,1);
+  assert.equal((await request("/beta/admin",owner,"op=gpuOff")).status,303);
+  assert.equal((await request("/beta/admin",owner,"op=gpuOn")).status,303);
+});
+
+test("Google name hints are optional, temporary and session bound", async()=>{
+  const {env,request,login}=harness(async (_env,code,v,n,hints)=>{
+    if(hints) Object.assign(hints,{firstName:"Sam",lastName:"Roy"});
+    return digest("synthetic:"+code);
+  });
+  env.DATA_KEY=Buffer.alloc(32,7).toString("base64");
+  env.ASSETS={fetch:async()=>new Response("__HINTS__")};
+  const first=await request("/beta/login","","profile=yes");
+  const params=new URL(first.headers.get("location")).searchParams;
+  assert.equal(params.get("scope"),"openid profile");
+  const result=await request("/beta/callback?state="+params.get("state")+"&code=test",
+    first.headers.get("Set-Cookie").split(";")[0]);
+  const [,session,hint]=result.headers.getSetCookie().map(c=>c.split(";")[0]);
+  assert.ok(hint && !hint.includes("Sam"));
+  const response=await request("/",session+"; "+hint);
+  assert.equal(JSON.parse(decodeURIComponent(await response.text())).firstName,"Sam");
+  assert.match(response.headers.get("Set-Cookie"),/Max-Age=0/);
+  assert.equal(await (await request("/",await login("other")+"; "+hint)).text(),"");
 });

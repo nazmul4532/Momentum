@@ -30,7 +30,7 @@ html = html[:html.index('<link rel="stylesheet"')] + """
 """ + "\n".join(head).replace('href="buddy.svg"', 'href="/buddy.svg"') + """
 <script defer src="/momentum.js"></script>
 """ + html[html.index("</head>"):]
-html = html.replace('class="locked"', 'class="locked" data-member="__CODE__" data-hints="__HINTS__" data-coach="__AI__" data-admin="__ADMIN__" data-until="__UNTIL__"')
+html = html.replace('class="locked"', 'class="locked" data-member="__CODE__" data-hints="__HINTS__" data-relay="__RELAY__" data-coach="__AI__" data-admin="__ADMIN__" data-until="__UNTIL__"')
 html = html.replace("Reload PC version","Reload cloud version").replace("Local & private","Momentum Cloud").replace("Saved on PC","Loading…")
 html = html.replace('<div id="content">','<p id="cloudNotice" class="cloudNotice" hidden>Tab only · Reloading clears progress. <button class="link" id="enableCloud">Sync my progress</button></p><div id="content">')
 html = html.replace("Account &amp; security","Cloud account").replace("local AI","cloud AI")
@@ -50,6 +50,7 @@ for module in modules:
         text=text.replace("${buddyName()} uses memories you save.","Cloudflare AI receives enabled memories.").replace("${buddyName()} uses recent training.","Your workouts inform the built-in planner.")
 
     if module == "training":
+        text = text.replace("...profileNames(p),", "...profileNames(p), gpuFallback: p.gpuFallback === true,")
         text = text.replace('model: "",\n      mode: "offline"', 'model: cloudAI?"Gemma 4":"",\n      mode: cloudAI?"ai":"offline"')
     if module == "views":
         text = text[:text.index('<label>Ollama model')]+'<p class="coachPrivacy">Gemma 4 selects workout blocks. Momentum checks each preview against your equipment.</p>'+text[text.index('$'+'{qualityPanel()}'):]
