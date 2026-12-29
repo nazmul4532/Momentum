@@ -45,6 +45,7 @@ for (const name of [
   "atlas",
   "home",
   "figure",
+  "angles",
   "motion",
   "library",
   "checkins",
@@ -302,6 +303,13 @@ assert.ok(
   ),
 );
 run(`(()=>{
+  if (angleKinds.size !== 95) throw Error("Check second-view coverage");
+  for (const id of angleKinds.keys()) {
+    const double = demoFrame(id, 350);
+    const single = demoFrame(id, 350, "normal", false);
+    if (!double.includes("268 132") || !single.includes("160 132") || pose(id,0).includes("268 132"))
+      throw Error("Wrong diagram layout: " + id);
+  }
   for (const id of Object.keys(catalog)) {
     const period = demoPeriod(id);
     if (!canPlay(id) || !(period > 0)) throw Error("Missing demo: " + id);

@@ -1,7 +1,7 @@
 "use strict";
 // Draw the same pose at thumbnail or full-screen size. Far limbs are drawn
 // before the torso. No external images or model-provided SVG are executed.
-function pose(id, phase, points) {
+function pose(id, phase, points, inset = "") {
   if (id === "proneW") {
     const elbow = 34 + 6 * phase,
       wrist = 14 + 7 * phase;
@@ -240,9 +240,8 @@ function pose(id, phase, points) {
     floorUp || floorDown
       ? line("M7 119H149", "#b9b2fa", 5)
       : line("M9 120H147", "#c0caea", 2);
-  const overhead = points && (id === "lateralraise" || id === "vraise");
-  return `<svg class="pose" aria-hidden="true" viewBox="-2 -4 ${overhead ? 268 : 160} 132">
- ${overhead ? raisePath(id, phase) : ""}
+  return `<svg class="pose" aria-hidden="true" viewBox="-2 -4 ${inset ? 268 : 160} 132">
+ ${inset}
  ${bg}${props[id] || ""}
  ${id === "mobility" && (points || phase) ? line("M93 51Q107 28 88 27L94 21M88 27L95 33", violet, 2) : ""}
  ${K ? leg(K, L, A, B, true) : ""}
@@ -258,12 +257,12 @@ function pose(id, phase, points) {
 // From above, the face points up. The projected reach grows with shoulder elevation.
 function raisePath(id, amount) {
   const v = id === "vraise",
-    angle = v ? Math.PI / 4 : Math.PI / 24;
+    angle = id === "front" ? Math.PI / 2 : v ? Math.PI / 4 : Math.PI / 24;
   const reach = Math.sin((amount * Math.PI) / 2);
   const arm = (sign) => {
     const x = 12 * sign,
       dx = 33 * sign * Math.cos(angle),
-      dy = -33 * Math.sin(angle);
+      dy = id === "front" ? -26 : -33 * Math.sin(angle);
     return `<path d="M${x} 0l${dx} ${dy}" stroke="#7776ae" stroke-width="2" stroke-dasharray="3 3"/>
       <path d="M${x} 0l${dx * reach} ${dy * reach}" stroke="#db8057" stroke-width="6" stroke-linecap="round"/>
       <circle cx="${x + dx * reach}" cy="${dy * reach}" r="4" fill="#242b54"/>`;
@@ -274,6 +273,6 @@ function raisePath(id, amount) {
     ${arm(-1)}${arm(1)}
     <circle r="9" fill="#22294d"/><path d="M-4-7L0-13L4-7Z" fill="#de875c"/>
     <g font-family="system-ui" font-size="10" text-anchor="middle" font-weight="600" fill="#383467">
-      <text y="-37">Top view</text><text y="30">${v ? "Forward + out" : "Out to sides"}</text>
+      <text y="-37">Top view</text><text y="30">${id === "front" ? "Straight ahead" : v ? "Forward + out" : "Out to sides"}</text>
     </g></g>`;
 }
