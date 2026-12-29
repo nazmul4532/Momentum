@@ -39,14 +39,14 @@ function coachDestinations() {
       description:
         "Your fitness cat is " +
         catLook(state.profile).cat +
-        ". Customize buddy → Coat (" +
+        ". Customize buddy → Style (Headband or Detailed), Coat (" +
         catOptions.coat.join(", ") +
         "), Pattern (" +
         catOptions.markings.join(", ") +
-        "), fur, eyes, scarf, name → Save buddy.",
+        "), fur, eyes, band / scarf, name → Save buddy.",
       help:
         catLook(state.profile).cat +
-        " is your fitness cat. In Customize buddy, choose a coat and pattern, then Save buddy. Presets include " +
+        " is your fitness cat. In Customize buddy, choose a style, coat and pattern, then Save buddy. Presets include " +
         catPresets
           .map((c) => c.cat + " (" + c.coat + " " + c.markings + ")")
           .join(", ") +

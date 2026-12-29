@@ -609,7 +609,7 @@
 }
 #nameCat fieldset {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   padding: 0;
   border: none;
@@ -619,12 +619,6 @@
 #nameCat legend {
   font-weight: 700;
   margin-bottom: 8px;
-}
-#nameCat fieldset label {
-  grid-column: span 2;
-}
-#nameCat fieldset label:nth-of-type(-n + 2) {
-  grid-column: span 3;
 }
 #nameCat button {
   min-height: 44px;
@@ -658,13 +652,5 @@
   }
   .catPreview {
     padding: 8px 10px;
-  }
-}
-@media (max-width: 365px) {
-  #nameCat fieldset label {
-    grid-column: span 3;
-  }
-  #nameCat fieldset label:last-child {
-    grid-column: 1/-1;
   }
 }

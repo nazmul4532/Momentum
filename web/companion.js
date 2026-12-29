@@ -97,7 +97,7 @@ function heroBuddy() {
 function journey() {
   const p = progressFor();
   return `<button data-buddy class="journey card"><span class="level-gem">${p.level}</span>
- <span class="level-track"><b>${buddyName()} · ${stages[p.stage][1]}</b><span class="bar"><i style="width:${p.xp % 100}%"></i></span>
+ <span class="level-track"><b>${stages[p.stage][1]}</b><span class="bar"><i style="width:${p.xp % 100}%"></i></span>
  <small>${p.xp} XP · ${100 - (p.xp % 100)} to level ${p.level + 1}</small></span><span class="trophy">★ ${p.earned}/${p.awards.length} <span>badges</span> ›</span></button>`;
 }
 function medal(i, icon) {
