@@ -421,16 +421,16 @@ finally:
 if sys.platform == "win32":
     import subprocess
     import win32con, win32event, win32process
-    import desktop
+    from backend import gpu_process
 
     with tempfile.TemporaryDirectory() as root, patch.object(
-        desktop, "LOCAL", Path(root)
+        gpu_process, "LOCAL", Path(root)
     ):
         # A sacrificial marker and an isolated cache, never the user's own files.
         marker = Path(root) / "ordinary.txt"
         marker.write_text("unchanged")
-        token, work = desktop.isolated_worker()
-        env = desktop.worker_environment(work, "127.0.0.1:12345")
+        token, work = gpu_process.isolated_worker()
+        env = gpu_process.worker_environment(work, "127.0.0.1:12345")
         assert env["OLLAMA_NO_CLOUD"] == "1" and env["USERPROFILE"] == str(work)
         probe = """import sys,pathlib
 p=pathlib.Path("allowed")
@@ -461,7 +461,7 @@ sys.exit(2)
             marker.read_text() == "unchanged"
             and (work / "allowed").read_text() == "cache"
         )
-        assert desktop.isolated_worker()[1] == work
+        assert gpu_process.isolated_worker()[1] == work
     print(
         "PASS: restricted worker can cache data and cannot overwrite a normal Windows file."
     )
