@@ -56,6 +56,7 @@ for (const name of [
   "views",
   "editor",
   "coach-tools",
+  "analytics",
   "coach",
   "replan",
   "schedule",
@@ -471,3 +472,32 @@ run(`(()=>{
  check(!JSON.stringify(coachSamples).includes("private"));
 })()`);
 console.log("PASS: grounded follow-ups, suggestion checks, date integrity and private diagnostics");
+run(`(()=>{
+ const old=state,end=today(),prev=shift(end,-1),early=shift(end,-400);
+ const sample=(reps,done)=>({extra:0,plan:[{...item("wall",1,reps),done}],sessions:[{work:120000}]});
+ state={days:{[early]:sample(5,true),[prev]:sample(10,false),[end]:sample(8,true),[shift(end,1)]:sample(12,true)},weights:{[early]:84,[prev]:82,[end]:81},personal:normalizePersonal({energy:{[end]:"High"},tracks:[{name:"<script>",hits:{[prev]:true,[end]:true}}]})};
+ const check=(test,name)=>{if(!test)throw Error("Reports: "+name)};
+ const report=(q,last)=>reportIntent(q,last);
+ const view=r=>renderReport(r.report);
+ const snapshot=JSON.stringify(state);
+ const training=report("Show my lifetime workout history");
+ check(view(training).includes("2 completed workouts · 6 active min"),"lifetime");
+ check(view(report("And the last 7 days?",training)).includes("1 completed workout"),"range");
+ check(view(report("My wall push-up records")).includes("Best 8"),"personal record");
+ check(view(report("How has my weight changed?")).includes("Off in"),"weight opt in");
+ check(view(report("Show my habits")).includes("&lt;script&gt;")&&view(report("Show my habits")).includes("Best streak 2"),"escape and streak");
+ check(view(report("Show my energy history")).includes("1 workout days"),"energy");
+ check(!report("Could you name my cactus?")&&!report("How many chair squats does that leave?"),"unrelated");
+ check(!report("Show my wife's weight history")?.report,"family isolation");
+ check(reportPeriod("last month","2024-03-31").join()==="2024-02-01,2024-02-29","leap month");
+ check(reportPeriod("last year","2024-02-29").join()==="2023-01-01,2023-12-31","past year");
+ check(!reportPeriod("2026-02-31"),"invalid");
+ check(snapshot===JSON.stringify(state),"read only");
+ state.personal.weightReports=true;
+ check(view(report("Show my weight history")).includes("-3.0 kg"),"change");
+ check(view(report("Show my weight and habits over the past six months")).includes("-1.0 kg"),"combined");
+ state.personal.history=false;
+ check(!view(report("My exercise records")).includes("Best 8"),"privacy");
+ state=old;
+})()`);
+console.log("PASS: history, permission gates, dates, multi-report follow-ups and escaped charts");

@@ -40,6 +40,7 @@ const assets = [
   "views",
   "editor",
   "coach-tools",
+  "analytics",
   "coach",
   "replan",
   "schedule",

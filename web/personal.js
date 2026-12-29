@@ -8,6 +8,10 @@ function normalizePersonal(p = {}) {
       Object.entries(obj || {}).filter(([k, v]) => validDate(k) && test(v)),
     );
   return {
+    history: p?.history !== false,
+    weightReports: p?.weightReports === true,
+    habitReports: p?.habitReports !== false,
+    energyReports: p?.energyReports !== false,
     enabled: p?.enabled === true,
     tone: tones.includes(p?.tone) ? p.tone : "Warm",
     notes: rows("notes")
@@ -54,7 +58,7 @@ function trackingPanel(p) {
  ${p.tracks.length < 16 ? `<form id="newTrack"><label>New habit or goal<input required maxlength="64" name="title" placeholder="Read for 10 minutes"></label><label>Target days<input type="number" min="1" max="365" name="target" placeholder="Blank for ongoing habits"></label><button class="primary">Add tracker</button></form>` : ""}<small>Tap a habit for today or a day to edit. Coach can’t see these logs.</small>`;
 }
 function buddyPanel(p) {
-  return `<label>Companion personality<select id="companionTone">${tones.map((t) => `<option ${p.tone === t ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+  return `${reportPreferences(p)}<label>Companion personality<select id="companionTone">${tones.map((t) => `<option ${p.tone === t ? "selected" : ""}>${t}</option>`).join("")}</select></label>
 <p>${{ Warm: "Encouraging and friendly.", Playful: "Cat jokes and lighthearted encouragement.", Direct: "Brief answers and practical next steps.", Calm: "Gentle, patient and low pressure." }[p.tone]}</p>
 <label class="inlineChoice"><input type="checkbox" id="useNotes" ${p.enabled ? "checked" : ""}>Use saved memories</label>
 <small>Coach uses memories you save. Turning this off keeps them for later. Avoid sensitive details.</small>
@@ -315,7 +319,14 @@ function setupPersonal() {
   });
   d.onchange = (e) => {
     const p = state.personal;
-    if (e.target.id === "useNotes") {
+    if (
+      ["history", "weightReports", "habitReports", "energyReports"].includes(
+        e.target.dataset.permission,
+      )
+    ) {
+      p[e.target.dataset.permission] = e.target.checked;
+      clearCompanion();
+    } else if (e.target.id === "useNotes") {
       if (
         !e.target.checked &&
         !confirm("Pause saved memories and clear this chat and previews?")

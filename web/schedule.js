@@ -220,7 +220,10 @@ async function planDates(dates, text, style, version, prior) {
             strength: state.profile.weekly,
             memory,
             preference: text.slice(-600),
-            recent: messages.slice(-5, -1).map((m) => m.text.slice(0, 300)),
+            recent: messages
+              .filter((m) => !m.report && !m.privateReport)
+              .slice(-5, -1)
+              .map((m) => m.text.slice(0, 300)),
             adjustment: {
               preserved: dates
                 .filter((k) => !slots.some((s) => s.date === k))

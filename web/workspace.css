@@ -918,3 +918,14 @@ body .visuallyHidden {
 .coachQuality dl div {border:1px solid var(--line);padding:.7rem;border-radius:.85rem}
 .coachQuality dt {font-size:.82rem}
 .coachQuality dd {margin:.3rem 0 0;font-weight:750;font-size:1.15rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+
+.reportPicker,.reportStack section,.reportPrefs{border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0;margin-block:8px}
+.reportPicker summary,.reportStack summary{cursor:pointer;font-weight:700}
+.reportPicker .chips{display:flex;flex-wrap:wrap;gap:8px;margin-block:12px}
+.reportPicker button,.reportPrefs label{min-height:44px}
+.reportStack{white-space:normal;overflow-wrap:anywhere}
+.reportStack section{background:color-mix(in srgb,currentColor 4%,transparent)}
+.reportStack p{margin:6px 0;line-height:1.5}
+.reportBar{display:grid;grid-template-columns:minmax(5rem,1fr) minmax(2rem,1.3fr) auto;align-items:center;gap:8px;font-size:.84rem;margin:8px 0}
+.reportBar progress{width:100%;min-width:0;accent-color:var(--accent,#7664e9)}
+.reportPrefs legend{font-weight:750}

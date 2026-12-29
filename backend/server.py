@@ -25,7 +25,7 @@ class LocalOnly(HTTPRedirectHandler):
 opener = build_opener(ProxyHandler({}), LocalOnly())
 # Explicit public assets, shared by HEAD and GET.
 ASSETS = frozenset(
-    """Paw-Power-Loop.wav Paw-Power.mp3 access.js app.js atlas.css atlas.js auth.js buddy.svg app192.png app512.png app.webmanifest worker.js personal.js personal.css checkins.js coach.js coach-tools.js cats.js companion.js density.css diary.css diary.js editor.js family.css figure.js guides.js home.js index.html journey.css library.js motion.js movements.js music.js phone.js planner.js profile.css workspace.css schedule.js profile.js refine.css replan.js session.js sound.js studio.css studio.js style.css trail.svg training.css training.js transitions.css views.js""".split()
+    """Paw-Power-Loop.wav Paw-Power.mp3 access.js analytics.js app.js atlas.css atlas.js auth.js buddy.svg app192.png app512.png app.webmanifest worker.js personal.js personal.css checkins.js coach.js coach-tools.js cats.js companion.js density.css diary.css diary.js editor.js family.css figure.js guides.js home.js index.html journey.css library.js motion.js movements.js music.js phone.js planner.js profile.css workspace.css schedule.js profile.js refine.css replan.js session.js sound.js studio.css studio.js style.css trail.svg training.css training.js transitions.css views.js""".split()
 )
 
 
@@ -146,7 +146,13 @@ def optional_tool(model, history, prompt):
         "plan_workout": "Create, reschedule or modify an exercise routine, for one or more days. Include casual requests.",
         "app_help": "Instructions for finding a setting or using Momentum software",
         "access": "Letting people join the app, managing users, family invitations or approving signups",
-        "progress": "Display aggregate statistics across multiple days, never for a single session",
+        "progress": "Compare the last seven days with the preceding seven",
+        "report_training": "User asks about historical activity, workout totals or long-term progress",
+        "report_muscles": "User requests distribution of completed sets across movement patterns",
+        "report_exercise": "User asks about exercise history, personal bests or changes in load",
+        "report_weight": "User requests their own historical weigh-ins, never weight loss advice",
+        "report_habits": "User requests logged habits, streaks or consistency",
+        "report_energy": "User asks about recorded energy levels and training",
         "badges": "Show earned XP or achievements",
         "guides": "Show illustrated exercise form",
         "checklist": "Make a checklist",
@@ -170,7 +176,7 @@ Help me prepare for a marathon → general, conversation
 Where is the audio preference? → app, app_help
 Please run a program on my computer → general, conversation
 I feel stuck → general, conversation
-How did I do this month? → saved_workout, progress
+How did I do this month? → saved_workout, report_training
 """
     turns = [
         {
@@ -340,6 +346,12 @@ def companion_reply(model, turns, prompt, menu, interactive, owner, remote):
         return {
             "reply": "I can only show your own activity. Other people can share their results from their accounts. I can’t read anyone’s journal."
         }
+    if tool.startswith("report_"):
+        if other:
+            return {"reply": "I can only show your own activity."}
+        if scope == "saved_workout":
+            return {"report": tool[7:]}
+        tool = "conversation"
     if tool == "access":
         if not owner:
             return {

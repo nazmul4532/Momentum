@@ -132,6 +132,9 @@ def minimal_journal(state):
                         },
                     }
                 )
+        for flag in ("history", "weightReports", "habitReports", "energyReports"):
+            if type(data.get(flag)) is bool:
+                personal[flag] = data[flag]
         result["personal"] = personal
     if "weights" in state:
         result["weights"] = {

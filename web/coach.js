@@ -285,11 +285,12 @@ async function askCompanion(text) {
   const token = requestVersion;
   const field = $("#prompt");
   const interactive = $("#coachMode").value === "auto" && !discussionOnly(text);
-  const fact = factualTurn(text, messages.at(-1));
+  const fact =
+    reportIntent(text, messages.at(-1)) || factualTurn(text, messages.at(-1));
   if (fact) {
     field.value = "";
     messages.push(
-      { role: "user", text, chat: true },
+      { role: "user", text, chat: true, privateReport: !!fact.report },
       { role: "assistant", chat: true, ...fact },
     );
     paintCoach();
@@ -297,6 +298,19 @@ async function askCompanion(text) {
     return;
   }
   const direct = interactive && lookupCard(text);
+  if (direct?.kind === "progress" && !reportAccess().history) {
+    field.value = "";
+    messages.push(
+      { role: "user", text, chat: true },
+      {
+        role: "assistant",
+        chat: true,
+        ...makeReport(["training"], ["", today()]),
+      },
+    );
+    paintCoach();
+    return;
+  }
   if (direct) {
     const card = { ...direct, facts: companionFacts() };
     field.value = "";
@@ -321,22 +335,25 @@ async function askCompanion(text) {
   }
   const destinations = coachDestinations();
   const facts = interactive ? companionFacts() : undefined;
-  const history = messages.slice(-8).map((m) => ({
-    role: m.role,
-    text: (
-      m.text +
-      (m.card?.items?.length
-        ? "\n" +
-          m.card.items
-            .map((item, n) =>
-              m.card.kind === "checklist"
-                ? (m.card.checked[n] ? "[done] " : "[ ] ") + item
-                : item,
-            )
-            .join("\n")
-        : "")
-    ).slice(0, 1000),
-  }));
+  const history = messages
+    .filter((m) => !m.report && !m.privateReport)
+    .slice(-8)
+    .map((m) => ({
+      role: m.role,
+      text: (
+        m.text +
+        (m.card?.items?.length
+          ? "\n" +
+            m.card.items
+              .map((item, n) =>
+                m.card.kind === "checklist"
+                  ? (m.card.checked[n] ? "[done] " : "[ ] ") + item
+                  : item,
+              )
+              .join("\n")
+          : "")
+      ).slice(0, 1000),
+    }));
   const memory = coachingMemory();
   const day = getDay();
   const general = {
@@ -351,8 +368,12 @@ async function askCompanion(text) {
       .filter((x) => x.done)
       .map((x) => catalog[x.id].name),
     style: styleText(state.profile),
-    energyToday: state.personal?.energy?.[today()],
-    goals: state.personal?.tracks?.map((g) => g.name).slice(0, 5),
+    energyToday: reportAccess().energy
+      ? state.personal?.energy?.[today()]
+      : undefined,
+    goals: reportAccess().habits
+      ? state.personal?.tracks?.map((g) => g.name).slice(0, 5)
+      : undefined,
     effort: memory.lastRatings,
     completedDaysIn28: memory.completedDays,
     recent: memory.recent.slice(0, 2).map((r) => ({
@@ -401,6 +422,19 @@ async function askCompanion(text) {
       paintCoach();
       return sendCoach(text, null, true);
     }
+    if (
+      response.ok &&
+      interactive &&
+      token === requestVersion &&
+      Object.hasOwn(reportLabels, answer.report)
+    ) {
+      const data = reportIntent(text, messages.at(-2), answer.report);
+      if (data) {
+        messages.at(-1).privateReport = true;
+        messages.push({ role: "assistant", chat: true, ...data });
+        return;
+      }
+    }
     if (answer.paused && token === requestVersion) {
       messages.push({ role: "assistant", text: answer.error, chat: true });
       return;
@@ -410,7 +444,10 @@ async function askCompanion(text) {
       const verified = checkedReply(answer.reply, selected, text);
       const trusted = verified === answer.reply;
       const card =
-        trusted && interactive && answer.card
+        trusted &&
+        interactive &&
+        answer.card &&
+        (answer.card.kind !== "progress" || reportAccess().history)
           ? { ...answer.card, facts, checked: [] }
           : null;
       messages.push({
@@ -671,7 +708,10 @@ async function sendCoach(t, feedback = null, routed = false) {
       restOfWeek: weekKeys(selected)
         .filter((k) => k > selected)
         .map((k) => ({ date: k, plan: summarizePlan(getDay(k).plan) })),
-      recentConversation: (decision ? [] : messages)
+      recentConversation: (decision
+        ? []
+        : messages.filter((m) => !m.report && !m.privateReport)
+      )
         .slice(-7, -1)
         .map((m) => ({ role: m.role, text: m.text.slice(0, 420) })),
       request: t,

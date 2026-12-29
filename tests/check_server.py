@@ -142,6 +142,10 @@ with tempfile.TemporaryDirectory() as temp:
             weights={"2026-01-01": 71},
             personal=dict(
                 enabled=True,
+                weightReports=True,
+                habitReports=False,
+                energyReports=False,
+                history=True,
                 tone="Calm",
                 notes=["likes examples"],
                 remind="07:45",

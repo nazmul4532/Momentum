@@ -169,7 +169,7 @@ function memoryPanel() {
        `<div class="history-row"><span>${catalog[id].name}</span><b>${kg} kg</b></div>`,
    )
    .join("")}
- <p>Coach sees recent activity and dumbbell loads. Journal entries and body weight stay private.</p></section>`;
+ <p>Coach sees recent activity and dumbbell loads. Journals stay private. Manage report access in Coach preferences.</p></section>`;
 }
 document.addEventListener("change", (e) => {
   if (e.target.form?.id === "weightLog" && e.target.name === "day")
