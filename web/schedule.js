@@ -195,6 +195,7 @@ async function planDates(dates, text, style, version, prior) {
   paintCoach();
   const memory = coachingMemory(dates[0]);
   memory.trainingStyle = style;
+  memory.availableDumbbellsKg = availableLoads(style);
   if (["Freehand only", "No jumping"].includes(memory.preference))
     memory.preference = "";
   if (/easier|shorter|tired|too hard/i.test(text)) {

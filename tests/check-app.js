@@ -522,3 +522,28 @@ run(`(()=>{
  if(normalizePersonal({privacyReviewed:true,chatContext:true}).chatContext!==true)throw Error("Opt-in not restored");
 })()`);
 console.log("PASS: privacy defaults, legacy check-ins, reminder topics and Sunday recap");
+
+run(`(()=>{
+  const original=state, previousDate=selected;
+  state=copy(defaults); selected=today(); state.personal=normalizePersonal();
+  const check=(ok)=>{if(!ok)throw Error('Dumbbell advice regression')};
+  const now=today(), date=shift(now,-2), lift=item('floor');
+  for(const msg of ['I have 2.5, 5 and 7.5 kg dumbbells','My dumbells are 2.5kg, 5kg & 7.5kg','I own 2.5 kg dumbbells and 5 kg and 7.5kg dumbbells'])check(dumbbellTurn(msg).inventory.join()==='2.5,5,7.5');
+  check(dumbbellTurn('I have 2 x 5kg dumbbells').inventory.join()==='5');
+  check(!dumbbellTurn('I have 2-10kg dumbbells').inventory.length);
+  check(!dumbbellTurn('I have 25 lb dumbbells').inventory.length);
+  check(!dumbbellTurn('Plan a workout, I have 5kg dumbbells'));
+  check(!dumbbellSizes('2, -5') && !dumbbellSizes('abc') && !dumbbellSizes([201]));
+  state.profile.dumbbellKg=[2.5,5,7.5];state.days[now]={plan:[lift]};
+  const old={...lift,kg:5,done:false};state.days[date]={plan:[old]};
+  check(!loadAdvice(lift,now));old.done=true;check(loadAdvice(lift,now).kg===5);
+  check(!loadAdvice(item('row'),now));check(!loadAdvice(lift,now,[6,10]));
+  check(loadAdvice({...lift,reps:12},now).kg===2.5);
+  state.days[date].effort='hard';check(loadAdvice(lift,now).kg===2.5);
+  check(dumbbellTurn('What weight should I use today?').text.includes('2.5 kg each'));
+  check(!loadAdvice(lift,shift(now,29)));check(lift.kg==='');
+  state.personal.history=false;check(!loadAdvice(lift,now));
+  check(!availableLoads({equipment:['Freehand']}).length);
+  state=original; selected=previousDate;
+})()`);
+console.log("PASS: inventory review, available sizes, hard sessions, history and unconfirmed loads");

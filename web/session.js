@@ -57,7 +57,7 @@ function startSession() {
     sessionHead("Before you begin") +
     `<h2 id="moveName" tabindex="-1">${planName(d)}</h2>
  <p>${formatted(selected)} · ${d.plan.length - completed(d)} left</p>
- <ol class="lineup">${d.plan.map((x) => `<li><button class="link" data-guide="${x.id}">${esc(catalog[x.id].name)}</button><b>${x.done ? "✓ Done" : dose(x)}</b></li>`).join("")}</ol>
+ <ol class="lineup">${d.plan.map((x) => `<li><button class="link" data-guide="${x.id}">${esc(catalog[x.id].name)}</button><b>${x.done ? "✓ Done" : dose(x) + (x.kg === "" ? previewLoad(x, sessionDate) : "")}</b></li>`).join("")}</ol>
  <div class="tip">${resume ? "After a long break, warm up again." : plannedWarm ? "Start easy. The first 5 minutes are your warm-up." : "Warm up gently for 5 minutes."}</div>
  <div class="step-actions">${plannedWarm && !resume ? "" : '<button data-step="warm" class="secondary">Warm up · 5 min</button>'}<button class="primary" data-step="go">${resume ? "Resume session" : plannedWarm ? "Start warm-up" : "Already warm · Start"}</button></div>
  ${!resume ? '<button class="link" data-step="change">Change workout</button>' : ""}

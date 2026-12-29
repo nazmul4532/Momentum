@@ -232,6 +232,8 @@ function toolContent(card, i) {
   }
 }
 function companionExtras(m, i) {
+  if (m.inventory && i === messages.length - 1)
+    return `<div class="chips"><button type="button" class="secondary" data-rack-turn="${i}">Review dumbbells</button></div>`;
   const target = m.destination ? coachDestinations().get(m.destination) : null;
   const card = m.card ? toolContent(m.card, i) : "";
   const optional = m.suggested && ["progress", "badges"].includes(m.card?.kind);

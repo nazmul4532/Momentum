@@ -40,6 +40,14 @@ Press **Tab** to reach **Skip to main content**. Use **Space** to check off a fo
 
 - **After training** rate the day, set an optional ongoing preference and preview the next available training day. Free text goes to Coach when you ask for a preview. Training memory uses the last 28 days of workout data, including ratings, completed doses and dumbbell loads. Private diary entries and scale readings stay out of this context. Offline previews use simpler rules. Apply a preview only after checking it.
 
+## Dumbbell suggestions
+
+Tell Coach “I have 2.5, 5 and 7.5 kg dumbbells” and select **Review dumbbells**. Check the sizes and equipment before saving. You can also edit them under **Profile → Customize → Dumbbells**. Enter kilograms per dumbbell, not the total for a pair. A size does not specify how many dumbbells you have.
+
+Ask “What weight should I use today?” or open a workout. Each suggestion uses the same exercise’s most recent completed entry within 28 days. A hard rating, added sets or reps, or a different tempo calls for a lighter available size. There is no automatic increase. A blank field means there is no suitable match. Tap **Use** to confirm or enter the actual load. Suggestions alone never count as logged weights.
+
+The AI receives available sizes with equipment preferences. Suggestions are calculated on your device. Turning off long-term workout reports disables historical weight suggestions. Your body weight and private journal are separate.
+
 ## Adjust a plan with Coach
 
 - **Coach** uses your training choices in new workouts and weekly plans. If it detects a different equipment, focus or jumping request, choose the selected date only, review changes through the end of the following two weeks, or make the change your default when you apply. The review protects future saved edits and logged workouts. New defaults affect starter routines and new plans. They leave existing saved plans in place. Check the proposal before applying, especially for complex requests.

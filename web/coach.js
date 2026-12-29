@@ -379,6 +379,7 @@ async function askCompanion(text) {
       .filter((x) => x.done)
       .map((x) => catalog[x.id].name),
     style: styleText(state.profile),
+    availableDumbbellsKg: availableLoads(),
     energyToday:
       state.personal?.chatContext && reportAccess().energy
         ? state.personal?.energy?.[today()]
@@ -501,6 +502,42 @@ async function askCompanion(text) {
   }
 }
 
+// Inventory changes always go through the editable profile review.
+function dumbbellTurn(text) {
+  const q = text.toLowerCase().replace(/dumb[ -]?bells?|dumbells?|\bdbs?\b/g, "dumbbells");
+  if (/\b(pain|injury|hurt|dizzy|sick|doctor|numb)\w*/.test(q)) return null;
+  const rack = availableLoads();
+  if (q.includes("dumbbells") && /\d/.test(q) &&
+      /\b(i have|i own|i['’]?ve got|we have|my dumbbells|available|i got|my equipment)\b/.test(q) &&
+      !/\b(plan|workout|routine|reps?|sets?|minutes?|yesterday|lifted)\b/.test(q)) {
+    const values = q.replace(/dumbbells/g, " ").replace(/\b(?:a )?pair of\b/g, "")
+      .replace(/\b2\s*[x×]\s*(?=\d)/g, "")
+      .replace(/kilograms?|kilos?|kgs?/g, "")
+      .replace(/\b(?:and|or|plus)\b|[,;&+]/g, " ")
+      .replace(/[^\d.]+$/, "").replace(/\.$/, "").replace(/^[^\d.]*/, "");
+    const sizes = /kg|kilo/.test(q) && !/lb|pound|[-–−]|\bto\b/.test(q) && dumbbellSizes(values);
+    if (!sizes?.length)
+      return { text: "Which sizes do you have in kg per dumbbell? List them individually, for example 2.5, 5 and 7.5 kg.", inventory: rack };
+    return { text: "I found " + sizes.join(", ") + " kg per dumbbell. Review the list before saving. It will replace your saved sizes and enable dumbbell workouts.", inventory: sizes };
+  }
+  if (/^(?:what|which|how|can|could|suggest|recommend)/.test(q) &&
+      /(?:how heavy|what (?:dumbbell )?weights? should|which (?:dumbbells?|weights?) should|suggest (?:my )?dumbbell weights)/.test(q) &&
+      !/\b(body|weigh|lose|gain|buy|fat|plan|routine)\b/.test(q) &&
+      /\b(today|this workout|my workout|this session|my session)\b/.test(q)) {
+    if (!rack.length) return { text: "Add the sizes you have in kg per dumbbell to get suggestions for this workout.", inventory: state.profile.dumbbellKg || [] };
+    if (!reportAccess().history) return { text: "Training history is off in Coach preferences. I can’t use previous lifts for suggestions." };
+    const lifts = getDay().plan.filter(x => !x.done && gearFor(x.id) === "Dumbbells");
+    if (!lifts.length) return { text: "There are no remaining dumbbell exercises on the selected day." };
+    const lines = lifts.map(x => {
+      const c = catalog[x.id], tip = loadAdvice(x, selected);
+      const weight = x.kg !== "" ? x.kg : tip?.kg;
+      return c.name + " — " + (weight == null ? "Choose a comfortable light weight. No recent match." :
+        weight + (c.equipment === "Dumbbells" ? " kg each" : " kg") + " · " + (x.kg !== "" ? "Already entered" : tip.reason));
+    });
+    return { text: lines.join("\n") + "\nTap Use to confirm a suggestion, or enter what you actually lifted." };
+  }
+  return null;
+}
 async function sendCoach(t, feedback = null, routed = false) {
   t = t.trim();
   if (!t || busy) return;
@@ -508,6 +545,16 @@ async function sendCoach(t, feedback = null, routed = false) {
   const base = trainingStyle(),
     exact = exactRoutine(t);
   const mode = $("#coachMode").value;
+  const loadTurn = !feedback && !routed && dumbbellTurn(t);
+  if (loadTurn) {
+    $("#prompt").value = "";
+    messages.push(
+      { role: "user", text: t, chat: true, privateReport: true },
+      { role: "assistant", ...loadTurn, chat: true, privateReport: true },
+    );
+    paintCoach();
+    return;
+  }
   // Explicit drafts use the same validated planner in Auto and Workout.
   // Leave indirect questions to the model and keep discussions read-only.
   if (
@@ -673,6 +720,7 @@ async function sendCoach(t, feedback = null, routed = false) {
   try {
     const memory = coachingMemory();
     memory.trainingStyle = style;
+    memory.availableDumbbellsKg = availableLoads(style);
     if (["Freehand only", "No jumping"].includes(memory.preference))
       memory.preference = "";
     const allowed = Object.entries(catalog).filter(
