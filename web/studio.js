@@ -14,7 +14,14 @@ function detectDesktop(info) {
   desktop = !!info.desktop;
   el("quit").hidden = !desktop || !ownerPC || location.search !== "?studio";
 }
+function profileLabel() {
+  return state.profile?.name?.trim() || identity.name;
+}
 function syncTools() {
+  const display = profileLabel();
+  el("avatar").textContent = Array.from(display)[0]?.toUpperCase() || "?";
+  el("userName").textContent = el("menuName").textContent = display;
+  el("userButton").setAttribute("aria-label", display + " · Profile and account");
   const name = buddyLabel();
   el("buddyButtonName").textContent = name;
   el("coachHeading").textContent = name;

@@ -381,8 +381,7 @@ async function signOut(warn) {
   }
 }
 el("menuLogout").onclick = () => signOut((err) => notify(err.message));
-el("avatar").textContent = identity.name.slice(0, 1).toUpperCase();
-el("userName").textContent = el("menuName").textContent = identity.name;
+
 const accountMenu = el("userMenu"), accountTrigger = el("userButton");
 const nativeMenu = typeof accountMenu.showPopover === "function";
 function menuVisible() {
