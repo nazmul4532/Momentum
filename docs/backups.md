@@ -2,6 +2,8 @@
 
 [Home](../README.md) · [Restore a backup](recovery.md) · [Security](../SECURITY.md)
 
+**Personal only.** These snapshots exclude hosted accounts and records. See [Cloud recovery](public-deployment.md#recovery) for the separate database and key.
+
 ## When a backup runs
 
 **Normal desktop exit is the only automatic trigger.** Closing the Windows app window or selecting **Exit app** requests one check from the Windows task `Momentum - Encrypted backups`. Only committed data is included. Wait for saves to finish, then leave the PC on and G: attached until the task completes.
