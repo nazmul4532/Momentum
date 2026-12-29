@@ -290,6 +290,8 @@ class Accounts:
                 raise Failure(403, "Sign-in expired. Start again.")
         try:
             subject = signin.subject(flow, data["code"])
+        except signin.SignInError as exc:
+            raise Failure(403, str(exc)) from None
         except Exception:
             raise Failure(403, "Google sign-in could not be verified.")
         with self.lock, closing(self.db()) as db, db:

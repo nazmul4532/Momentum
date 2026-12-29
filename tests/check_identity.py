@@ -75,7 +75,9 @@ with tempfile.TemporaryDirectory() as folder:
 
             def finish(flow, token="", status=200, valid=True):
                 nonce = parse_qs(urlparse(flow["url"]).query)["nonce"][0]
-                verify.return_value = dict(sub="abc", nonce=nonce if valid else "wrong")
+                verify.return_value = dict(
+                    sub="abc", exp=4102444800, nonce=nonce if valid else "wrong"
+                )
                 return act(
                     "google-finish",
                     dict(code="mock", state=flow["state"]),
@@ -182,6 +184,23 @@ if os.name == "nt":
             "id_token": jwt.encode(signer, claims).decode()
         }
         assert signin.subject(flow, "sample")
+        post.return_value.json.return_value = {
+            "id_token": jwt.encode(signer, dict(claims, iat=stamp + 5)).decode()
+        }
+        assert signin.subject(flow, "sample")
+        for changes in (dict(iat=stamp + 90), dict(iat=stamp - 60, exp=stamp - 2)):
+            post.return_value.json.return_value = {
+                "id_token": jwt.encode(signer, dict(claims, **changes)).decode()
+            }
+            try:
+                signin.subject(flow, "sample")
+            except signin.SignInError:
+                pass
+            else:
+                raise AssertionError("Invalid token time accepted")
+        print(
+            "PASS: allow five-second clock drift, reject large drift and expired tokens"
+        )
         post.return_value.json.return_value = {
             "id_token": jwt.encode(signer, dict(claims, aud="other")).decode()
         }

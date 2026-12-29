@@ -68,7 +68,37 @@ def begin(client, token):
     return flow, dict(state=state, url=url)
 
 
+class SignInError(ValueError):
+    """Fixed messages suitable for display. Never include provider responses."""
+
+
 def subject(flow, code):
+    import requests
+    from google.auth import exceptions
+
+    try:
+        return _verified_subject(flow, code)
+    except requests.HTTPError as exc:
+        if exc.response is not None and exc.response.status_code in (400, 401):
+            raise SignInError(
+                "Google rejected the sign-in code or client. Start again and select your account promptly."
+            ) from None
+        raise SignInError(
+            "Google sign-in is temporarily unavailable. Try again later."
+        ) from None
+    except (requests.RequestException, exceptions.TransportError):
+        raise SignInError(
+            "Could not reach Google for verification. Check your connection and retry."
+        ) from None
+    except exceptions.InvalidValue as exc:
+        if str(exc).startswith(("Token used too early", "Token expired")):
+            raise SignInError(
+                "Check Windows Date and time, select Sync now, then retry Google sign-in."
+            ) from None
+        raise
+
+
+def _verified_subject(flow, code):
     import requests
     from google.oauth2 import id_token
     from google.auth.transport.requests import Request
@@ -96,8 +126,13 @@ def subject(flow, code):
             return request(*args, **kwargs)
 
         claims = id_token.verify_oauth2_token(
-            r.json()["id_token"], fetch, client["client_id"]
+            r.json()["id_token"], fetch, client["client_id"], clock_skew_in_seconds=15
         )
+        # google-auth applies clock skew to both bounds. Keep expiry strict.
+        if claims["exp"] <= time.time():
+            raise SignInError(
+                "Google sign-in expired. Check Windows time and start again."
+            )
         if (
             not secrets.compare_digest(claims.get("nonce", ""), flow["nonce"])
             or claims.get("azp", client["client_id"]) != client["client_id"]

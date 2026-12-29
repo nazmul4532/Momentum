@@ -147,10 +147,10 @@ window.addEventListener("pageshow", (e) => {
   if (e.persisted) location.reload();
 });
 boot().catch((err) => {
-  gate.textContent = "Could not open Momentum. " + err.message + " ";
+  gate.textContent = err.message;
   const retry = document.createElement("button");
   retry.className = "secondary";
-  retry.textContent = "Return to sign-in";
+  retry.textContent = loginToken ? "Return to Momentum" : "Return to sign-in";
   retry.onclick = () => location.reload();
   gate.append(retry);
 });
