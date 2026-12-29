@@ -34,7 +34,10 @@ const workoutAudio = (() => {
     pause();
     const ticket = generation;
     decoded ??= fetch("Paw-Power-Loop.wav")
-      .then((r) => r.arrayBuffer())
+      .then((r) => {
+        if (!r.ok) throw Error("Music unavailable");
+        return r.arrayBuffer();
+      })
       .then((bytes) => ctx.decodeAudioData(bytes))
       .catch((err) => {
         decoded = null;

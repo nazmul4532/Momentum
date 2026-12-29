@@ -941,3 +941,27 @@ body .visuallyHidden {
   .sidebar nav .nav[data-library] { flex: 1.22; }
   .checkLink { padding-inline: 9px; }
 }
+
+.userActions :is(#musicShortcut, #muteShortcut) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+  margin: 0;
+  padding: 0 12px;
+  width: auto;
+  min-height: 44px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+#muteShortcut::before { display: none; }
+#muteShortcut[aria-pressed="true"], .sidebar #tools #muteShortcut[aria-pressed="true"] {
+  background: #e4ddff;
+  color: #31226b;
+}
+@media (max-width: 515px) {
+  .sidebar .brand div:last-child { display: none; }
+}
