@@ -137,6 +137,10 @@ assert.equal(
   ),
   12,
 );
+context.el = id => document.querySelector("#" + id);
+context.window = { addEventListener() {} };
+run(fs.readFileSync(path.join(__dirname, "../web/session.js"), "utf8"));
+delete context.window;
 handlers.input({target:{id:"note",value:"draft <test>"}});
 const toggle={dataset:{act:"toggle",i:"0"}};
 const event={target:{closest:selector=>selector==="[data-act]"?toggle:null}};
@@ -149,6 +153,12 @@ assert.doesNotMatch(document.querySelector("#content").innerHTML,/draft &lt;test
 run("setDate('2026-12-28')");
 assert.match(document.querySelector("#content").innerHTML,/draft &lt;test&gt;/);
 assert.doesNotMatch(run("JSON.stringify(state)"),/draft <test>/);
+run("showCompletionNote()");
+assert.match(document.querySelector("#session").innerHTML,/draft &lt;test&gt;/);
+handlers.input({target:{id:"recapNote",value:"Updated in recap"}});
+assert.equal(document.querySelector("#note").value,"Updated in recap");
+assert.equal(run("noteDrafts.get(selected)"),"Updated in recap");
+assert.doesNotMatch(run("JSON.stringify(state)"),/Updated in recap/);
 run("noteDrafts.clear()");
 console.log("PASS: workout note draft isolation, escaping and focus after checking an exercise");
 run("navigate('history')");

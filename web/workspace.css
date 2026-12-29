@@ -610,7 +610,7 @@ body :is(button, summary, input, select, textarea, a):focus-visible {
   align-items: center;
   margin-top: 8px;
 }
-#noteStatus {
+#noteStatus, #recapNoteStatus {
   color: var(--muted);
   font-size: 13px;
 }

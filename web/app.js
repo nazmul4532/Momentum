@@ -4,16 +4,24 @@ const $ = (s) => document.querySelector(s);
 const noteDrafts = new Map();
 document.addEventListener("input", (e) => {
   if (e.target.dataset?.kg !== undefined) return recordLoad(e.target);
-  if (e.target.id !== "note") return;
-  if (e.target.value === getDay().note) noteDrafts.delete(selected);
-  else noteDrafts.set(selected, e.target.value);
-  const label = noteDrafts.has(selected) ? "Unsaved draft" : "";
-  if ($("#noteStatus").textContent !== label)
-    $("#noteStatus").textContent = label;
+  const recap = e.target.id === "recapNote";
+  if (!recap && e.target.id !== "note") return;
+  const date = recap ? sessionDate : selected;
+  if (e.target.value === getDay(date).note) noteDrafts.delete(date);
+  else noteDrafts.set(date, e.target.value);
+  if (recap && selected === date && $("#note")) $("#note").value = e.target.value;
+  noteStatus(date, noteDrafts.has(date) ? "Unsaved draft" : "");
 });
+function noteStatus(date, label) {
+  const fields = [];
+  if (selected === date) fields.push($("#noteStatus"));
+  if ($("#recapNoteStatus") && sessionDate === date) fields.push($("#recapNoteStatus"));
+  for (const field of fields)
+    if (field && field.textContent !== label) field.textContent = label;
+}
 document.addEventListener("keydown", (e) => {
   if (
-    e.target.id === "note" &&
+    ["note", "recapNote"].includes(e.target.id) &&
     (e.ctrlKey || e.metaKey) &&
     e.key.toLowerCase() === "s"
   ) {
@@ -293,7 +301,10 @@ document.addEventListener("click", async (e) => {
         const check = $(`[data-act="toggle"][data-i="${b.dataset.i}"]`);
         check?.focus({ preventScroll: true });
         if (x.done) check?.classList.add("checkedNow");
-        if (x.done && isSession(getDay())) celebrate();
+        if (x.done && isSession(getDay())) {
+          celebrate();
+          showCompletionNote();
+        }
       }
     }
     if (a === "day") {
@@ -538,19 +549,18 @@ document.addEventListener("submit", async (e) => {
     $(".otherActivity summary").focus({ preventScroll: true });
     notify("Activity saved");
   }
-  if (f.id === "noteForm") {
-    const date = selected;
-    const value = $("#note").value;
-    writeDay().note = value.trim();
+  if (f.id === "noteForm" || f.id === "recapNoteForm") {
+    const date = f.id === "noteForm" ? selected : sessionDate;
+    const value = f.querySelector("textarea").value;
+    writeDay(date).note = value.trim();
     noteDrafts.delete(date);
-    $("#noteStatus").textContent = "Saving…";
+    noteStatus(date, "Saving…");
     persist();
     const ok = await flush();
-    if (!ok && !noteDrafts.has(date)) noteDrafts.set(date, value);
-    if (selected === date && $("#noteStatus") && !noteDrafts.has(date))
-      $("#noteStatus").textContent = "Saved on PC";
-    if (!ok && selected === date && $("#noteStatus"))
-      $("#noteStatus").textContent = "Unsaved · Retry";
+    if (!noteDrafts.has(date) && getDay(date).note === value.trim()) {
+      if (!ok) noteDrafts.set(date, value);
+      noteStatus(date, ok ? "Saved on PC" : "Unsaved · Retry");
+    }
   }
   if (f.id === "settingsForm") {
     state.profile.goal = clamp($("#goal").value, 5, 120);

@@ -68,8 +68,20 @@ function renderToday() {
  <button class="link changeWorkout" data-act="coach">Adjust with ${buddyName()} →</button><div class="tip">Strength days · Warm up 5 min. Start light and rest 60 to 90 sec between sets. Stop for pain, dizziness or unusual breathlessness.</div></section>
  ${completed(d) || timedLog(d) ? effortPicker(d) : ""} ${total < 4 ? activityLog(d) : ""}
  </div><div class="stack">
- <section class="card workoutNotes"><div class="card-head"><h2>Workout notes</h2></div><form id="noteForm"><label class="caption"><textarea aria-label="Workout notes" id="note" rows="2" maxlength="2000" placeholder="How did this session feel? Try “8 kg felt easy.”">${esc(noteDrafts.get(selected) ?? d.note)}</textarea></label><div class="noteActions"><button class="secondary" type="submit">Save note</button><span id="noteStatus" role="status">${noteDrafts.has(selected) ? "Unsaved draft" : ""}</span></div></form></section>
+ <section class="card workoutNotes"><div class="card-head"><h2>Workout notes</h2></div>${workoutNoteForm(selected)}</section>
  <div class="card milestones"><div class="card-head"><h2>Next milestone</h2></div>${journey()}${badgeShelf(progressFor(), true)}</div>${weekPanel()}${total >= 4 ? activityLog(d) : ""}</div></div>`;
+}
+function workoutNoteForm(date, recap = false) {
+  const id = recap ? "recapNote" : "note";
+  const value = noteDrafts.get(date) ?? getDay(date).note;
+  return `<form id="${id}Form">
+    <label class="${recap ? "feedbackField" : "caption"}">${recap ? "Workout notes (optional)" : ""}
+      <textarea aria-label="Workout notes" id="${id}" rows="2" maxlength="2000" placeholder="What would you like to remember?">${esc(value)}</textarea>
+    </label>
+    <div class="noteActions"><button class="secondary" type="submit">Save note</button>
+      <span id="${id}Status" role="status">${noteDrafts.has(date) ? "Unsaved draft" : ""}</span>
+    </div>
+  </form>`;
 }
 function activityLog(d) {
   const work = timedLog(d, "work"), rest = timedLog(d, "rest");
