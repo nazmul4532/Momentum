@@ -50,7 +50,7 @@ Choose **Profile → Workout companion → Refresh models** and select the downl
 
 ## Music
 
-- **Music → Add Paw Power** queues a seamless 32-second instrumental loop. It repeats until you pause or switch tracks. Press Play when ready. Use Mute or Unmute in the player or during your workout. Pause Momentum before using an outside music app to avoid competition for audio playback. Momentum never starts music automatically.
+- **Paw Power** is on by default. Its 32-second loop starts with your guided warm-up or first exercise and stops when you end the workout. Tap **Paw Power · On** in the preview, workout or Music panel to switch it off for your account. Timer chimes work independently. Selecting a local song takes priority over the loop.
 
 - **Music → Add songs** uses audio files you choose. Open the panel to play, seek, shuffle or remove tracks. Playback continues while you train. The queue loops and lasts until reload or sign-out. Existing browser copies from older releases are not erased. After importing any legacy journal, clear old site data in your browser to remove them.
 

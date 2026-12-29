@@ -40,7 +40,7 @@ def minimal_journal(state):
         version=1,
         profile=pick(
             state["profile"],
-            "name cat goal weekly mode model setup gear focus quiet theme musicLevel cueLevel restSeconds still awake",
+            "name cat goal weekly mode model setup gear focus quiet theme pawPower musicLevel cueLevel restSeconds still awake",
         ),
         days={},
     )

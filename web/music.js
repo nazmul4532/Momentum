@@ -4,7 +4,9 @@
   const player = el("player"),
     panel = el("musicPanel"),
     picker = el("musicFiles");
-  let tracks = [],
+  const paw = { name: "Paw Power · Loop", builtin: true };
+  let active = false,
+    tracks = [],
     position = 0,
     src = "",
     shuffle = false;
@@ -38,10 +40,9 @@
         b.setAttribute("aria-pressed", String(player.muted));
       }
       if (a === "builtin") {
-        b.disabled = tracks.some((t) => t.builtin);
-        b.textContent = b.disabled
-          ? "✓ Paw Power added"
-          : "♫ Add Paw Power · Loop";
+        const on = tracks.includes(paw);
+        b.setAttribute("aria-pressed", String(on));
+        b.textContent = "♫ Paw Power · " + (on ? "On" : "Off");
       }
       if (["toggle", "prev", "next", "shuffle", "clear"].includes(a))
         b.disabled = !tracks.length;
@@ -70,11 +71,15 @@
     if (play && tracks.length) playCurrent();
   }
   function next() {
+    if (!tracks.length) return;
     const offset =
       shuffle && tracks.length > 1
         ? 1 + Math.floor(Math.random() * (tracks.length - 1))
         : 1;
-    select(position + offset, true);
+    let target = (position + offset) % tracks.length;
+    if (!builtin() && tracks[target]?.builtin && tracks.length > 1)
+      target = (target + 1) % tracks.length;
+    select(target, true);
   }
   function save() {
     el("audioInfo").textContent = tracks.length
@@ -89,10 +94,11 @@
     );
     picker.value = "";
     if (!additions.length) return;
-    const empty = !tracks.length;
+    const firstFile = tracks.every((t) => t.builtin);
+    const start = tracks.length;
     tracks.push(...additions);
     save();
-    if (empty) select(0);
+    if (firstFile) select(start);
     else paint();
   };
   player.onended = next;
@@ -107,14 +113,11 @@
     const { sound, song, drop } = e.target.dataset;
     if (sound === "mute") {
       player.muted = !player.muted;
+      if (!player.muted && active && builtin() && paused()) playCurrent();
+      updateMini();
       paint();
     }
-    if (sound === "builtin" && !tracks.some((t) => t.builtin)) {
-      tracks.push({ name: "Paw Power · Loop", builtin: true });
-      save();
-      if (tracks.length === 1) select(0);
-      else paint();
-    }
+    if (sound === "builtin") setPaw(!tracks.includes(paw));
     if (sound === "music") {
       paint();
       panel.showModal();
@@ -138,12 +141,14 @@
         "Remove all songs from this browser playlist? Your original files stay intact.",
       )
     ) {
+      if (tracks.includes(paw)) setPaw(false);
       tracks = [];
       select(0);
       save();
     }
     if (song != null) select(Number(song), true);
     if (drop != null) {
+      if (tracks[+drop] === paw) return setPaw(false);
       const wasPlaying = !paused();
       tracks.splice(+drop, 1);
       if (+drop === position) select(position, wasPlaying);
@@ -154,8 +159,44 @@
       save();
     }
   });
+  window.syncWorkoutMusic = (on) => {
+    if (on === tracks.includes(paw)) return;
+    if (on) tracks.push(paw);
+    else {
+      const i = tracks.indexOf(paw);
+      tracks.splice(i, 1);
+      if (position === i) select(0);
+      else if (position > i) position--;
+    }
+    paint();
+    updateMini();
+  };
+  function setPaw(on) {
+    state.profile.pawPower = on;
+    window.syncWorkoutMusic(on);
+    if (on) {
+      select(
+        tracks.indexOf(paw),
+        active && !player.muted && state.profile.musicLevel > 0,
+      );
+      updateMini();
+    }
+    persist();
+  }
+  window.beginWorkoutMusic = () => {
+    active = true;
+    if (builtin() && paused() && !player.muted && state.profile.musicLevel > 0)
+      playCurrent();
+  };
+  window.endWorkoutMusic = () => {
+    active = false;
+    if (builtin()) {
+      workoutAudio.pause(true);
+      paint();
+    }
+  };
   window.musicBar = () =>
-    `<div class="mini-player"><button class="link" data-sound="music">${paused() ? "♫ Music" : "♫ Playing"}</button>${tracks.length ? `<small data-track>${esc(tracks[position].name)}</small><button class="secondary" data-sound="toggle">${paused() ? "▶ Play" : "Ⅱ Pause"}</button><button class="secondary" data-sound="mute" aria-pressed="${player.muted}">${player.muted ? "Unmute" : "Mute"}</button><button class="secondary" data-sound="next" aria-label="Next song">⏭</button>` : ""}</div>`;
+    `<div class="mini-player"><button class="link" data-sound="music">${paused() ? "♫ Music" : "♫ Playing"}</button>${builtin() || !tracks.length ? `<button class="secondary" data-sound="builtin" aria-pressed="${builtin()}">♫ Paw Power · ${builtin() ? "On" : "Off"}</button>${player.muted && builtin() ? '<button class="secondary" data-sound="mute" aria-pressed="true">Unmute</button>' : ""}` : `<small data-track>${esc(tracks[position].name)}</small><button class="secondary" data-sound="toggle">${paused() ? "▶ Play" : "Ⅱ Pause"}</button><button class="secondary" data-sound="mute" aria-pressed="${player.muted}">${player.muted ? "Unmute" : "Mute"}</button><button class="secondary" data-sound="next" aria-label="Next song">⏭</button>`}</div>`;
   const updateMini = () => {
     const old = document.querySelector(".mini-player");
     if (old) old.outerHTML = window.musicBar();

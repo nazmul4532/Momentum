@@ -6,6 +6,7 @@ async function googleStart(action, password, name) {
   sessionStorage.setItem(
     redirectKey,
     JSON.stringify({
+      action,
       state: data.state,
       studio: location.search === "?studio",
     }),
@@ -31,6 +32,10 @@ async function googleReturn() {
     !params.get("code")
   )
     throw Error("Google sign-in was cancelled or expired.");
+  gate.textContent =
+    expected.action === "link"
+      ? "Verifying your Google link… Keep Momentum open until you see Linked."
+      : "Verifying Google sign-in…";
   const result = await account("google-finish", {
     state: expected.state,
     code: params.get("code"),
@@ -44,6 +49,8 @@ async function googleReturn() {
     return true;
   }
   sessionStorage.setItem(sessionKey, result.token);
+  if (expected.action === "link")
+    sessionStorage.setItem("momentum-link-complete", "1");
   location.replace(location.href);
   return true;
 }
@@ -125,6 +132,11 @@ function securityOptions(dialog, warn) {
       warn(e);
     }
   };
+  if (identity.google)
+    area.insertAdjacentHTML(
+      "beforeend",
+      `<p id="googleStatus" role="status"><strong>Google sign-in</strong> · ${identity.linked ? "✓ Linked" : "Not linked"}</p>`,
+    );
   if (identity.googleOnly) return;
   if ((!identity.google && !ownerPC) || location.host !== "127.0.0.1:8765")
     return;
@@ -138,7 +150,7 @@ function securityOptions(dialog, warn) {
   area.insertAdjacentHTML(
     "beforeend",
     `<details><summary>${title}</summary><form id="googlePanel" class="setting">
- ${config ? googleSetupSteps() : linked ? "<p>Removing Google signs you out everywhere. Use your Momentum password next time.</p>" : "<p>Choose your own Google account. Momentum stores a digest of the account ID. It requests no email, profile or fitness data from Google.</p>"}
+ ${config ? googleSetupSteps() : linked ? "<p>Removing Google signs you out everywhere. Use your Momentum password next time.</p>" : "<p>Enter your Momentum password again, press Link Google and choose your account. Keep this window open until you see “Google linked”. Momentum stores a digest of the account ID. It requests no email, profile or fitness data from Google.</p>"}
  <label>Momentum password<input type="password" required autocomplete="current-password"></label><button class="secondary">${title}</button><p role="alert" class="error"></p></form></details>`,
   );
   if (config)

@@ -272,6 +272,7 @@ console.log(
 run(`(()=>{
  const check=(v,label)=>{if(!v)throw Error(label)};
  const p=profileOptions({quiet:true,gear:"Freehand only",cueLevel:0,musicLevel:140,restSeconds:35,theme:"unknown"});
+ check(p.pawPower && profileOptions({pawPower:false}).pawPower===false,"Paw Power defaults on and respects opt-out");
  check(p.cueLevel===0&&p.musicLevel===100&&p.restSeconds===60&&p.theme==="System","profile normalization");
  const request=t=>requestedStyle(t,trainingStyle(p),exactRoutine(t));
  check(request("avoid dumbbells and jumping jacks").quiet&&request("avoid dumbbells").gear===p.gear,"negative request");

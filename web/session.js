@@ -67,6 +67,7 @@ function startSession() {
 }
 function beginRecord() {
   if (record) return;
+  window.beginWorkoutMusic();
   if (soundOn && state.profile.cueLevel) workoutAudio.unlock();
   const d = writeDay(sessionDate);
   d.sessions ??= [];
@@ -99,6 +100,7 @@ function commitTime() {
 function finishRecord() {
   if (!record) return;
   stopClock();
+  window.endWorkoutMusic();
   record.end = Date.now();
   if (!record.work && !record.rest) getDay(sessionDate).sessions.pop();
   record = null;

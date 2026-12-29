@@ -98,6 +98,7 @@ function profileOptions(p = {}) {
     setup: p.setup === true,
     ...selectedStyle(p),
     theme: one(themes, p.theme),
+    pawPower: p.pawPower !== false,
     musicLevel: level("musicLevel", 60),
     cueLevel: level("cueLevel", 75),
     restSeconds: one([60, 30, 45, 90, 120], p.restSeconds),
@@ -132,6 +133,7 @@ function applyProfile(p = state.profile) {
     try {
       audio.volume = p.musicLevel / 100;
     } catch {}
+  window.syncWorkoutMusic?.(p.pawPower);
   workoutAudio.levels(p.musicLevel, p.cueLevel, audio.muted);
 }
 function profileCard() {

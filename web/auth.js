@@ -132,6 +132,14 @@ async function boot() {
       document.head.append(script);
     });
   gate.remove();
+  if (sessionStorage.getItem("momentum-link-complete")) {
+    sessionStorage.removeItem("momentum-link-complete");
+    if (identity.linked) {
+      notify("Google linked to your Momentum account");
+      await profileDialog();
+      el("googleStatus")?.scrollIntoView({ block: "center" });
+    }
+  }
   document.body.classList.remove("locked");
   if (!storageError && !state.profile.setup) openProfile(true);
 }
