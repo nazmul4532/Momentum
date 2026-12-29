@@ -29,7 +29,7 @@ function reply(status, body = "", cookies = [], location) {
     "X-Frame-Options": "DENY",
     "Permissions-Policy": "camera=(),microphone=(),geolocation=()",
     "Content-Security-Policy":
-      "default-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://accounts.google.com",
+      "default-src 'none'; font-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://accounts.google.com",
   });
   for (const c of cookies) headers.append("Set-Cookie", c);
   if (location) headers.set("Location", location);
@@ -412,6 +412,9 @@ export function makeWorker(identify = exchange) {
             "/trail.svg",
             "/Paw-Power-Loop.wav",
             "/guest.css",
+            "/font.css",
+            "/nunito-sans.woff2",
+            "/OFL.md",
             "/buddy.svg",
           ].includes(url.pathname) ||
           !["GET", "HEAD"].includes(req.method)
@@ -419,6 +422,9 @@ export function makeWorker(identify = exchange) {
           return reply(404);
         if (
           [
+            "/font.css",
+            "/nunito-sans.woff2",
+            "/OFL.md",
             "/buddy.svg",
             "/app192.png",
             "/app512.png",
@@ -440,7 +446,7 @@ export function makeWorker(identify = exchange) {
         asset.headers.set("X-Frame-Options", "DENY");
         asset.headers.set(
           "Content-Security-Policy",
-          "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; connect-src 'self'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+          "default-src 'none'; font-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; connect-src 'self'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
         );
         if (
           req.method === "GET" &&

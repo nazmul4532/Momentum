@@ -74,7 +74,7 @@ files = {
     "index.html": html.encode(), "momentum.css": css.encode(),
     "momentum.js": "\n;\n".join(parts).encode(),
     "guest.css": (root/"guest/guest.css").read_bytes(),
-    **{name:(root/"web"/name).read_bytes() for name in ("buddy.svg","trail.svg","Paw-Power-Loop.wav","app192.png","app512.png","app.webmanifest")},
+    **{name:(root/"web"/name).read_bytes() for name in ("font.css","nunito-sans.woff2","OFL.md","buddy.svg","trail.svg","Paw-Power-Loop.wav","app192.png","app512.png","app.webmanifest")},
 }
 files["worker.js"] = web("worker.js").replace("Reconnect to Momentum","Reconnect to Momentum Cloud").replace("Check Tailscale and enable HTTPS phone access on your PC.","Check your internet connection.").encode()
 if any(p.name not in files or p.is_symlink() or not p.is_file() or p.stat().st_nlink != 1 for p in out.iterdir()):

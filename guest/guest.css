@@ -8,8 +8,7 @@ body {
   background: #101322;
   color: #f5f6ff;
   font:
-    16px/1.5 system-ui,
-    sans-serif;
+    16px/1.5 var(--ui-font, system-ui);
 }
 header,
 footer {
