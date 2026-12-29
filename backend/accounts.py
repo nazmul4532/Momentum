@@ -219,6 +219,11 @@ class Accounts:
             CREATE TABLE IF NOT EXISTS invites(code BLOB PRIMARY KEY, expires INTEGER NOT NULL);
             """)
 
+            if "display" not in {
+                r[1] for r in db.execute("PRAGMA table_info(requests_google)")
+            }:
+                db.execute("ALTER TABLE requests_google ADD COLUMN display BLOB")
+
     def db(self):
         conn = sqlite3.connect(self.path, timeout=10)
         conn.execute("PRAGMA trusted_schema=OFF")
@@ -330,10 +335,17 @@ class Accounts:
         )
         return {"token": token}
 
-    def finish(self, data, token, peer):
+    def finish(self, data, token, peer, remote, redirect):
         with self.lock:
             flow = self.flows.pop(str(data.get("state", "")), None)
-            if not flow or flow["expires"] <= time.time() or token != flow["token"]:
+            if (
+                not flow
+                or flow["expires"] <= time.time()
+                or token != flow["token"]
+                or flow["peer"] != peer
+                or flow["redirect"] != redirect
+                or flow["remote"] != remote
+            ):
                 raise Failure(403, "Sign-in expired. Start again.")
         try:
             subject = signin.subject(flow, data["code"])
@@ -357,15 +369,16 @@ class Accounts:
                 "SELECT users.* FROM users JOIN identities ON users.id=identities.uid WHERE subject=?",
                 (subject,),
             ).fetchone()
-            if not user and not flow.get("join"):
+            if not user and not flow["signup"]:
                 pending = db.execute(
                     "SELECT name,ref FROM requests_google WHERE subject=? AND expires>?",
                     (subject, time.time()),
                 ).fetchone()
                 if pending:
                     return {"pending": dict(pending)}
-            if not user and flow.get("join"):
-                name = flow["join"]
+            if not user and flow["signup"]:
+                display = flow.get("display", "")
+                name = flow.get("join")
                 db.execute("BEGIN IMMEDIATE")
                 db.execute(
                     "DELETE FROM requests_google WHERE expires<=?", (time.time(),)
@@ -375,6 +388,16 @@ class Accounts:
                 ).fetchone()
                 if prior:
                     return {"pending": dict(prior)}
+                if not name:
+                    base = re.sub("[^a-z0-9]+", ".", display.lower()).strip(".")[:25]
+                    if len(base) < 3:
+                        base = "member"
+                    name = base
+                    if db.execute(
+                        "SELECT 1 FROM users WHERE name=? UNION SELECT 1 FROM requests_google WHERE name=?",
+                        (name, name),
+                    ).fetchone():
+                        name = base + "." + secrets.token_hex(3)
                 if db.execute(
                     "SELECT 1 FROM users WHERE name=? UNION SELECT 1 FROM requests_google WHERE name=?",
                     (name, name),
@@ -392,30 +415,44 @@ class Accounts:
                     )
                 ref = secrets.token_hex(5).upper()
                 db.execute(
-                    "INSERT INTO requests_google VALUES(?,?,?,?)",
-                    (ref, subject, name, time.time() + 172800),
+                    "INSERT INTO requests_google(ref,subject,name,expires,display) VALUES(?,?,?,?,?)",
+                    (
+                        ref,
+                        subject,
+                        name,
+                        time.time() + 172800,
+                        signin.seal(display, subject) if display else None,
+                    ),
                 )
                 return {"pending": {"name": name, "ref": ref}}
             if not user:
                 raise Failure(
                     403,
-                    "New here? Choose Join with Google. Existing members can link Google under Account after signing in with their password.",
+                    "New here? Choose Sign up with Google. Existing members can link Google under Account after signing in with their password.",
                 )
-            return self.issue(user, peer, False, google=True)
+            return self.issue(user, peer, remote, google=True)
 
-    def handle(self, action, data, token, remote, peer):
+    def handle(self, action, data, token, remote, peer, *, phone_origin=None):
         if action == "status":
             with closing(self.db()) as db:
                 return {
                     "configured": self.configured(),
                     "remote": remote,
-                    "google": not remote
+                    "google": (not remote or bool(phone_origin))
                     and bool(db.execute("SELECT 1 FROM provider").fetchone()),
                 }
-        if action.startswith("google-") and remote:
+        redirect = phone_origin if remote else signin.REDIRECT
+        if (
+            action.startswith("google-")
+            and remote
+            and (
+                not phone_origin
+                or action not in ("google-start", "google-join", "google-finish")
+            )
+        ):
             raise Failure(403, "Connect Google on the PC.")
         if action == "google-finish":
-            return self.finish(data, token, peer)
+            return self.finish(data, token, peer, remote, redirect)
         if action in ("setup", "join", "login"):
             return self.enter(action, data, peer, remote)
         with self.lock, closing(self.db()) as db, db:
@@ -496,8 +533,11 @@ class Accounts:
                 flow, result = signin.begin(
                     json.loads(signin.unseal(cfg[0], b"google")),
                     token if action == "google-link" else "",
+                    redirect=redirect,
+                    signup=action == "google-join",
                 )
-                if action == "google-join":
+                flow.update(peer=peer, remote=remote)
+                if action == "google-join" and data.get("name"):
                     name = str(data.get("name", "")).strip().lower()
                     if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{2,31}", name):
                         raise Failure(
@@ -644,6 +684,20 @@ class Accounts:
                             "INSERT INTO users(name,owner,salt,verifier) VALUES(?,0,?,?)",
                             (req["name"], secrets.token_bytes(16), b""),
                         )
+                        if req["display"]:
+                            display = signin.unseal(req["display"], req["subject"])
+                            initial = dict(
+                                version=1, profile={"name": display}, days={}
+                            )
+                            db.execute(
+                                "UPDATE users SET journal=?,revision=1 WHERE id=?",
+                                (
+                                    signin.seal(
+                                        json.dumps(initial), str(new.lastrowid).encode()
+                                    ),
+                                    new.lastrowid,
+                                ),
+                            )
                         db.execute(
                             "INSERT INTO identities VALUES(?,?)",
                             (req["subject"], new.lastrowid),

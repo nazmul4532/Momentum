@@ -130,6 +130,46 @@ with tempfile.TemporaryDirectory() as folder:
             act("access", dict(name="newmember", disabled=True), owner)
             act("journal", t=member, status=401)
             finish(act("google-start"), status=403)
+            origin = "https://test.example.ts.net:8766/"
+
+            def phone(action, data=None, token=""):
+                return a.handle(
+                    action, data or {}, token, True, "100.77.88.99", phone_origin=origin
+                )
+
+            def phone_flow(action):
+                start = phone(action)
+                params = parse_qs(urlparse(start["url"]).query)
+                assert params["redirect_uri"] == [origin]
+                assert params["scope"] == [
+                    "openid profile" if action == "google-join" else "openid"
+                ]
+                verify.return_value = dict(
+                    sub="phone-test",
+                    name="Newmember",
+                    exp=4102444800,
+                    nonce=params["nonce"][0],
+                )
+                return dict(code="mock", state=start["state"])
+
+            assert phone("status")["google"]
+            act("google-finish", phone_flow("google-join"), status=403)
+            registration = phone_flow("google-join")
+            req = phone("google-finish", registration)["pending"]
+            assert post.call_args.kwargs["data"]["redirect_uri"] == origin
+            assert req["name"].startswith("newmember.") and "token" not in req
+            assert phone("google-finish", phone_flow("google-start"))["pending"] == req
+            act("review-google", dict(ref=req["ref"], approve=True), owner)
+            signed = phone("google-finish", phone_flow("google-start"))["token"]
+            record = phone("journal", token=signed)
+            assert record["remote"] and not record["owner"]
+            assert record["state"]["profile"] == {"name": "Newmember"}
+            assert a.sessions[signed]["google_until"] == 0
+            act("journal", t=signed, status=401)
+            assert b"Newmember" not in a.path.read_bytes()
+            print(
+                "PASS: Google mobile signup, name collision, approval, redirect and session isolation"
+            )
             print("PASS: Google request, owner approval, private account and disable")
 print(
     "PASS: minimal journal, Windows encryption and simulated Google link, isolation, nonce, replay and unlink checks"

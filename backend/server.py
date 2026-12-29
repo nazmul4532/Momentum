@@ -337,6 +337,7 @@ class Handler(SimpleHTTPRequestHandler):
                 action = self.path.split("/")[-1]
                 if (
                     action.startswith("google-")
+                    and not self.remote
                     and self.headers.get("Host") != "127.0.0.1:8765"
                 ):
                     raise Failure(403, "Open the desktop app for Google sign-in.")
@@ -344,7 +345,18 @@ class Handler(SimpleHTTPRequestHandler):
                     {"journal": 6000000, "diary": 150000}.get(action, 4096)
                 )
                 return self.json_response(
-                    self.accounts.handle(action, data, self.token, self.remote, peer)
+                    self.accounts.handle(
+                        action,
+                        data,
+                        self.token,
+                        self.remote,
+                        peer,
+                        phone_origin=(
+                            ("https://" + self.server.authority + "/")
+                            if self.remote
+                            else None
+                        ),
+                    )
                 )
             user = self.accounts.auth(self.token, self.remote, peer)
             if self.path in (

@@ -1,4 +1,4 @@
-﻿"""Google OIDC for the local PC. The only retained claim is a digest of sub."""
+﻿"""Google OIDC. Use the subject digest for identity and a profile name for signup."""
 
 import base64, hashlib, json, os, re, secrets, time
 from urllib.parse import urlencode
@@ -36,7 +36,7 @@ def credentials(data):
     return {"client_id": client, "client_secret": secret}
 
 
-def begin(client, token):
+def begin(client, token, *, redirect=REDIRECT, signup=False):
     state = secrets.token_urlsafe(32)
     verifier = secrets.token_urlsafe(64)
     nonce = secrets.token_urlsafe(32)
@@ -46,6 +46,8 @@ def begin(client, token):
         .rstrip("=")
     )
     flow = dict(
+        redirect=redirect,
+        signup=signup,
         verifier=verifier,
         nonce=nonce,
         expires=time.time() + 300,
@@ -55,9 +57,9 @@ def begin(client, token):
     url = "https://accounts.google.com/o/oauth2/v2/auth?" + urlencode(
         dict(
             client_id=client["client_id"],
-            redirect_uri=REDIRECT,
+            redirect_uri=redirect,
             response_type="code",
-            scope="openid",
+            scope="openid profile" if signup else "openid",
             state=state,
             nonce=nonce,
             code_challenge=challenge,
@@ -112,7 +114,7 @@ def _verified_subject(flow, code):
                 **client,
                 code=code,
                 code_verifier=flow["verifier"],
-                redirect_uri=REDIRECT,
+                redirect_uri=flow.get("redirect", REDIRECT),
                 grant_type="authorization_code"
             ),
             timeout=10,
@@ -139,4 +141,21 @@ def _verified_subject(flow, code):
             or not claims.get("sub")
         ):
             raise ValueError("Invalid identity")
+        if flow.get("signup"):
+            profile = claims
+            access = r.json().get("access_token")
+            if not claims.get("name") and access:
+                info = session.get(
+                    "https://openidconnect.googleapis.com/v1/userinfo",
+                    headers={"Authorization": "Bearer " + access},
+                    timeout=10,
+                    allow_redirects=False,
+                )
+                info.raise_for_status()
+                profile = info.json()
+                if profile.get("sub") != claims["sub"]:
+                    raise ValueError("Profile identity mismatch")
+            name = profile.get("name") or profile.get("given_name")
+            if isinstance(name, str) and "@" not in name:
+                flow["display"] = " ".join(name.split())[:50]
         return hashlib.sha256(("google:" + claims["sub"]).encode()).digest()
