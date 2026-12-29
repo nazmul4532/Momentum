@@ -28,6 +28,8 @@ Select any exercise picture for its setup, movement, muscles and cue. The illust
 
 ## Workout notes and keyboard navigation
 
+Use **Workout notes** for session details such as how a weight felt or what to try next time. Find the card beside the routine on desktop or below it on phones. Logged workouts show a preview under **Progress**. Open the day to read the full note. Your journal is separate.
+
 Workout notes stay in the current tab as separate drafts for each date until you select **Save note** or press **Ctrl+S** (**Command+S** on Mac) in the note field. Wait for **Saved on PC** before closing the app or switching devices. Unsaved drafts are not included in backups. The private Journal has its own autosave.
 
 Press **Tab** to reach **Skip to main content**. Use **Space** to check off a focused exercise, and **Escape** to close Coach or leave the guided workout.
