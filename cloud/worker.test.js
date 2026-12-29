@@ -389,9 +389,22 @@ test("encrypted saves, revision conflicts, diary isolation, disable and erasure"
   assert.equal((await save(b, second, fitness)).status, 200);
   for (const r of db.prepare("SELECT data FROM records").all())
     assert.ok(!Buffer.from(r.data).includes("private test"));
-  const del = { ...read, op: "delete", version: page.version };
+  let version = page.version;
+  for (let i = 0; i < 7; ++i) {
+    const updated = await save(a, first, {...daily, body:String(i), version});
+    assert.equal(updated.status, 200);
+    version = (await updated.json()).version;
+  }
+  const autosave = await save(a, first, {...daily, body:"final", version, checkpoint:false});
+  assert.equal(autosave.status, 200);
+  version = (await autosave.json()).version;
+  assert.deepEqual((await (await save(a, first, read)).json()).history, ["5","4","3","2","1"]);
+  assert.deepEqual((await (await save(b, second, read)).json()).history, []);
+  assert.equal((await save(a, first, {...daily, version:page.version})).status,409);
+  const del = { ...read, op: "delete", version };
   assert.equal((await save(a, first, del)).status, 200);
   await save(a, first, daily);
+  assert.deepEqual((await (await save(a, first, read)).json()).history, []);
   assert.equal((await save(a, first, del)).status, 409);
   await request("/beta/admin", admin, "op=disable&code=" + first);
   assert.equal((await save(a, first, read)).status, 401);

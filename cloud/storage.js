@@ -28,19 +28,28 @@ async function readPayload(req) {
   return JSON.parse(text + decoder.decode());
 }
 
-async function seal(key, scope, text) {
+// A leading FF inside the authenticated payload cannot occur in legacy
+// UTF-8 text. A user's old entry may itself look like a JSON array.
+async function seal(key, scope, text, diary = false) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
+  let payload = encoder.encode(text);
+  if (diary) {
+    const packed = new Uint8Array(payload.length + 1);
+    packed[0] = 255;
+    packed.set(payload, 1);
+    payload = packed;
+  }
   const body = await crypto.subtle.encrypt(
     { name: "AES-GCM", iv, additionalData: encoder.encode(scope) },
     key,
-    encoder.encode(text),
+    payload,
   );
   const bytes = new Uint8Array(12 + body.byteLength);
   bytes.set(iv);
   bytes.set(new Uint8Array(body), 12);
   return bytes;
 }
-async function open(key, scope, row) {
+async function open(key, scope, row, diary = false) {
   const bytes = new Uint8Array(row.data);
   const plain = await crypto.subtle.decrypt(
     {
@@ -51,7 +60,12 @@ async function open(key, scope, row) {
     key,
     bytes.slice(12),
   );
-  return new TextDecoder().decode(plain);
+  const bytesOut = new Uint8Array(plain);
+  const decoder = new TextDecoder("utf-8", {fatal:true});
+  if (!diary) return decoder.decode(bytesOut);
+  return bytesOut[0] === 255
+    ? JSON.parse(decoder.decode(bytesOut.subarray(1)))
+    : [decoder.decode(bytesOut)];
 }
 
 export async function store(req, env, user, sessionId) {
@@ -139,7 +153,24 @@ export async function store(req, env, user, sessionId) {
         : data.version
       : data.revision;
     if (!Number.isSafeInteger(previous) || previous < 0) return invalid();
-    const blob = await seal(key, scope, text);
+    if (diary) {
+      let history = [];
+      if (previous) {
+        const current = await db.prepare(
+          "SELECT data FROM records WHERE account=? AND slot=? AND revision=?"
+        ).bind(code, slot, previous).first();
+        if (!current) return conflict();
+        history = await open(key, scope, current, true);
+        if (data.checkpoint === false || history[0] === text) history.shift();
+      } else if (data.importHistory !== undefined) {
+        history = data.importHistory;
+        if (!Array.isArray(history) || history.length > 5 ||
+            history.some(v => typeof v !== "string" || !v.trim() || v.length > 20000))
+          return invalid();
+      }
+      text = JSON.stringify([text, ...history.slice(0, 5)]);
+    }
+    const blob = await seal(key, scope, text, diary);
     // A fresh revision on recreation prevents stale edits after a delete.
     const revision = crypto.getRandomValues(new Uint32Array(2));
     const next = (revision[0] % 1048576) * 4294967296 + revision[1] + 1;
@@ -183,8 +214,10 @@ export async function store(req, env, user, sessionId) {
     )
     .bind(code)
     .all();
+  const pages = row ? await open(key, scope, row, true) : [];
   return json({
-    body: row ? await open(key, scope, row) : "",
+    body: pages[0] || "",
+    history: pages.slice(1),
     version: row?.revision || "",
     days: days.results.map((row) => row.slot),
   });

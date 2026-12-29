@@ -26,9 +26,14 @@ async function memberRecord(kind, data = {}) {
   if (kind === "journal") return { revision: 0 };
   const { day, body, op } = data;
   if (op === "delete") tabPages.delete(day);
-  if (op === "write") tabPages.set(day, body);
+  if (op === "write") {
+    const previous = tabPages.get(day) || [];
+    const keep = data.checkpoint === false || previous[0] === body ? previous.slice(1) : previous;
+    tabPages.set(day, [body, ...keep.slice(0, 5)]);
+  }
   return {
-    body: tabPages.get(day) || "",
+    body: tabPages.get(day)?.[0] || "",
+    history: tabPages.get(day)?.slice(1) || [],
     version: tabPages.has(day) ? 1 : "",
     days: [...tabPages.keys()].sort().reverse(),
   };
@@ -62,11 +67,11 @@ async function enableStorage() {
     if (!(await flush())) return;
     const initial = await storeData("journal");
     if (initial.state) throw Error("Another device has saved progress. Export this tab before reloading.");
-    for (const [day, body] of tabPages) {
+    for (const [day, [body, ...importHistory]] of tabPages) {
       const page = await storeData("diary", { day });
       if (page.body === body) continue;
       if (page.version) throw Error("A different entry exists for " + day + ". Copy your entry before reloading.");
-      await storeData("diary", { day, body, version: "", op: "write" });
+      await storeData("diary", { day, body, importHistory, version: "", op: "write" });
     }
     const saved = await storeData("journal", { revision: 0, state });
     revision = saved.revision;
