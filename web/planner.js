@@ -51,6 +51,7 @@ function adjustRoutine(plan, memory) {
     const advance =
       memory.readyForMore &&
       previous &&
+      previous.kg === Number(x.kg) &&
       previous.sets === x.sets &&
       previous.tempo === (x.tempo || "normal") &&
       previous.minutes === x.minutes &&

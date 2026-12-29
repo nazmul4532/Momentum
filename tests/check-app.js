@@ -475,6 +475,8 @@ run(`(()=>{
  const easy={effort:'easy',plan:[{...item('push',1,8),done:true}]};
  const repeated=progressionHistory([['2026-12-12',easy],['2026-12-10',easy]]);
  check(adjustRoutine([item('push',1,8),item('chair',1,8)],{readyForMore:true,progression:repeated}).map(x=>x.reps).join()==='9,8');
+ check(!progressionHistory([['2026-12-12',easy],['2026-12-10',easy]],'2026-12-29').push);
+ check(adjustRoutine([{...item('push',1,8),kg:5}],{readyForMore:true,progression:repeated})[0].reps===8);
  check(!progressionHistory([['2026-12-12',{...easy,plan:[item('push',1,8)]}],['2026-12-10',easy]]).push);
  check(!progressionHistory([['2026-12-12',easy],['2026-12-10',{...easy,effort:'hard'}]]).push);
  check(adjustRoutine([item('jumpjack')],{scaleBack:true})[0].reps<50);
@@ -791,6 +793,11 @@ run(`(()=>{
     if (reportIntent(q,last) || reportIntent(q,last,"training")) throw Error("Topic switch: "+q);
   }
   if (!reportIntent("And my habits?",last)?.report) throw Error("Report follow-up");
+  for(const kind of ["workout","weight"]){
+    const last=clarifyIntent("original",kind);
+    for(const reply of ["sure","yes please","go ahead!"])
+      if(ambiguousRequest(reply,last,false)?.clarification?.text!=="original") throw Error("Lost choice");
+  }
   if (ambiguousRequest("15 minutes",{suggested:true,text:"How long do you have?"},false)) throw Error("Answered question");
   if (ambiguousRequest("Make it easier",null,true)) throw Error("Existing preview");
 })()`);

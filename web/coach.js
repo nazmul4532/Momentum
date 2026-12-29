@@ -306,6 +306,9 @@ function clarifyIntent(text,kind){
 }
 function ambiguousRequest(text,last,pending){
   const q=requestBody(text).replace(/[?.!]+$/,"").trim();
+  // A bare confirmation cannot choose between advice and a report or plan.
+  if(last?.clarification && /^(?:yes|yeah|yep|sure|ok(?:ay)?|please|do it|go ahead)(?: please)?$/.test(q))
+    return clarifyIntent(last.clarification.text,last.clarification.kind);
   if(last?.suggested && /\?\s*$/.test(last.text) && !last.report) return null;
   if(!pending && /^(?:make it (?:easier|harder|shorter|longer)|(?:i (?:only )?have )?\d+ (?:mins?|minutes?)|(?:more|less) (?:cardio|strength)|(?:use )?(?:bodyweight|dumbbells?|freehand) only|rest day|no jumping|change it|easier|harder)$/.test(q))
     return clarifyIntent(text,"workout");
