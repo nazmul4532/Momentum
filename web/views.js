@@ -41,19 +41,19 @@ function renderToday() {
     .join("")}</div>
  <section class="hero"><div><small>${finished ? "✓ Workout complete" : d.source === "ai" ? "AI workout" : selected === today() ? "Today’s plan" : "Selected day"}</small>
  <h2>${planName(d)}</h2>
- <p>${next ? esc(catalog[next.id].name) + " · " + dose(next) : finished ? "All done. Take a moment to cool down." : "Enjoy a quiet day. Your next workout can wait."}</p>
+ <p>${next ? esc(catalog[next.id].name) + " · " + dose(next) : finished ? "Take a moment to cool down." : "Take time to recover."}</p>
  <div class="hero-actions"><button class="primary" data-act="${next ? "session" : finished ? "focus-workout" : "edit"}">${next ? (done || timedLog(d) ? "Resume workout" : "Begin workout") + " &nbsp; →" : finished ? "Review workout" : "Customize day"}</button><button class="ghost" data-act="plan-week">Plan my week</button></div></div>
  ${heroBuddy()}</section>
-<div class="quickline"><span><b>${done}/${total}</b> exercises</span><span><b>${m}/${state.profile.goal}</b> min</span><span><b>${weekly}/${state.profile.weekly}</b> strength this week</span></div>
- ${dailyLink()}
+<div class="quickline"><span>${total ? `<b>${done}/${total}</b> exercises` : "<b>Rest</b> day"}</span><span><b>${m}/${state.profile.goal}</b> min</span><span><b>${weekly}/${state.profile.weekly}</b> strength this week</span></div>
+ ${selected===today()?dailyLink():""}
  <div class="layout daily"><div class="stack day-main"><section class="card" id="workout"><div class="card-head"><div><h2>Workout routine</h2><b class="elapsed">◷ ${timeLabel(d)} tracked</b></div><button class="secondary" data-act="edit">Edit routine</button></div>
- ${d.plan.length ? d.plan.map(exerciseRow).join("") : '<div class="empty">Rest day. No exercises scheduled.</div>'}
+ ${d.plan.length ? d.plan.map(exerciseRow).join("") : '<div class="empty">No exercises scheduled.</div>'}
  <button class="link changeWorkout" data-act="coach">Adjust with Coach →</button><div class="tip">Strength days · Warm up 5 min. Start light and rest 60–90 sec between sets. Stop for pain, dizziness or unusual breathlessness.</div></section>
- ${completed(d) || timedLog(d) ? effortPicker(d) : ""} ${total < 4 ? dailyGoals(d, m, total, done) : ""}<section class="card"><h2>Workout notes</h2><form id="noteForm"><label class="caption">How did today feel?<textarea id="note" rows="2" maxlength="2000" placeholder="Energy, soreness, or anything worth remembering…">${esc(noteDrafts.get(selected) ?? d.note)}</textarea></label><div class="noteActions"><button class="secondary" type="submit">Save note</button><span id="noteStatus" role="status">${noteDrafts.has(selected) ? "Unsaved draft" : ""}</span></div></form></section>
- </div><div class="stack"><div class="card milestones"><div class="card-head"><h2>Next milestone</h2></div>${journey()}${badgeShelf(progressFor(), true)}</div>${weekPanel()}${total >= 4 ? dailyGoals(d, m, total, done) : ""}</div></div>`;
+ ${completed(d) || timedLog(d) ? effortPicker(d) : ""} ${total < 4 ? activityLog(d) : ""}<section class="card"><h2>Workout notes</h2><form id="noteForm"><label class="caption"><textarea aria-label="Workout notes" id="note" rows="2" maxlength="2000" placeholder="What stood out?">${esc(noteDrafts.get(selected) ?? d.note)}</textarea></label><div class="noteActions"><button class="secondary" type="submit">Save note</button><span id="noteStatus" role="status">${noteDrafts.has(selected) ? "Unsaved draft" : ""}</span></div></form></section>
+ </div><div class="stack"><div class="card milestones"><div class="card-head"><h2>Next milestone</h2></div>${journey()}${badgeShelf(progressFor(), true)}</div>${weekPanel()}${total >= 4 ? activityLog(d) : ""}</div></div>`;
 }
-function dailyGoals(d, m, total, done) {
-  return `<section class="card goals"><div class="card-head"><div><h2>Daily goals</h2></div></div><label><input type="checkbox" disabled ${m >= state.profile.goal ? "checked" : ""}><span>Movement goal<small>${m} of ${state.profile.goal} minutes</small></span></label><label><input type="checkbox" disabled ${isSession(d) ? "checked" : ""}><span>${total ? "Workout" : "Rest day"}<small>${total ? done + " of " + total + " exercises" : "No workout required"}</small></span></label><label><input type="checkbox" id="recovery" ${d.recovery ? "checked" : ""}><span>Recovery & self-care</span></label><form class="field" id="minutesForm"><label>Untracked minutes<input id="extraMinutes" type="number" min="0" max="600" required value="${d.extra}" aria-label="Additional active minutes not included in workout"></label><button class="secondary" type="submit">Save</button></form></section>
+function activityLog(d) {
+  return `<section class="card goals"><div class="card-head"><div><h2>Activity log</h2></div></div><label><input type="checkbox" id="recovery" ${d.recovery ? "checked" : ""}><span>Recovery & self-care</span></label><form class="field" id="minutesForm"><label>Untracked minutes<input id="extraMinutes" type="number" min="0" max="600" required value="${d.extra}" aria-label="Additional active minutes not included in workout"></label><button class="secondary" type="submit">Save</button></form></section>
  `;
 }
 function renderHistory() {

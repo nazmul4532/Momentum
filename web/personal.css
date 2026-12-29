@@ -149,6 +149,7 @@
   border: 0;
 }
 #userMenu [hidden],
+#checkNudge:not([hidden]) ~ #content .checkLink,
 #checkNudge[hidden] {
   display: none !important;
 }

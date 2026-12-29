@@ -77,6 +77,10 @@ assert.equal(
   17,
 );
 assert.equal(run("completed(getDay())"), 1);
+assert.match(run("renderToday()"), /id="extraMinutes"/);
+assert.match(run("renderToday()"), /id="recovery"/);
+assert.doesNotMatch(run("renderToday()"), /Movement goal|Daily goals/);
+assert.equal(run("renderToday().includes('checkLink')"),run("selected===today()"));
 assert.equal(
   run("persist();JSON.parse(localStorage.getItem(KEY)).days[selected].extra"),
   12,

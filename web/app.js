@@ -204,13 +204,6 @@ function render() {
     history: "Your progress",
     settings: "Profile & settings",
   }[view];
-  $("#subheading").textContent = {
-    today: state.profile.name
-      ? "Let’s keep moving, " + state.profile.name + "."
-      : "A little progress, every day.",
-    history: "See what you’ve actually done, one day at a time.",
-    settings: "Your goals, companion and data preferences.",
-  }[view];
   if (typeof syncTools === "function") syncTools();
   $("#content").innerHTML =
     (storageError
