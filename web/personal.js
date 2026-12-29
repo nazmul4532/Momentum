@@ -182,6 +182,7 @@ function reminderPanel(p) {
 function openPersonal(page) {
   const p = (state.personal ??= normalizePersonal()),
     d = el("personalPanel");
+  if (!d.open || d.dataset.page !== page) d.scrollTop = 0;
   d.dataset.page = page;
   d.innerHTML = `<div class="modal-head"><h2 id="personalTitle">My Momentum</h2><button class="close" data-close aria-label="Close">×</button></div><div class="personalLinks">${Object.entries(
     { goals: "Check-in", buddy: buddyName(), reminders: "Reminders" },
@@ -193,8 +194,6 @@ function openPersonal(page) {
     .join(
       "",
     )}</div>${{ goals: trackingPanel, buddy: buddyPanel, reminders: reminderPanel }[page](p)}<small id="personalStatus" role="status"></small>`;
-  if (!d.open || d.dataset.section !== page) d.scrollTop = 0;
-  d.dataset.section = page;
   if (!d.open) d.showModal();
 }
 function clearCompanion() {

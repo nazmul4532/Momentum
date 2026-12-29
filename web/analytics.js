@@ -659,7 +659,7 @@ function reportPreferences(p) {
 }
 function reportPicker() {
   return (
-    '<details class="reportPicker"><summary>My progress</summary><div class="chips">' +
+    '<details class="reportPicker"><summary>Progress reports</summary><div class="chips"><button type="button" class="secondary" data-act="prompt" data-prompt="Show my progress">7-day snapshot</button>' +
     Object.entries(reportLabels)
       .map(
         ([key, label]) =>

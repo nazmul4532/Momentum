@@ -235,7 +235,8 @@ assert.match(
   document.querySelector("#coachStream").innerHTML,
   /Offline mode/,
 );
-assert.match(run("renderCoach()"),/data-prompt="Show my progress"/);
+assert.equal(run(`renderCoach().split('data-prompt="Show my progress"').length`),2);
+assert.match(run("renderCoach()"),/data-prompt="Plan my week"/);
 assert.match(run("renderCoach()"),/data-prompt="Show wall push-ups"/);
 run("proposal=[item('walk',1,0,10)];setDate('2026-12-29')");
 assert.equal(run("proposal"), null);

@@ -405,11 +405,6 @@ textarea,
   display: block;
   margin-top: 20px;
 }
-#clock {
-  font-variant-numeric: tabular-nums;
-  font-size: 52px;
-  letter-spacing: -2px;
-}
 .step-actions {
   justify-content: center;
   margin-bottom: 15px;
