@@ -51,21 +51,21 @@ function trackingPanel(p) {
  <div class="weekHits">${weekly.map((k) => `<button aria-pressed="${!!t.hits[k]}" data-hit="${i}" data-on="${k}" aria-label="${formatted(k)}">${formatted(k, { weekday: "narrow" })}</button>`).join("")}</div></div>`;
    })
    .join("")}
- ${p.tracks.length < 16 ? `<form id="newTrack"><label>New habit or goal<input required maxlength="64" name="title" placeholder="Read for 10 minutes"></label><label>Target days · optional<input type="number" min="1" max="365" name="target" placeholder="Leave blank for an ongoing habit"></label><button class="primary">Add tracker</button></form>` : ""}<small>Tap a name to log today, or a weekday to update the last seven days. These records stay out of AI prompts.</small>`;
+ ${p.tracks.length < 16 ? `<form id="newTrack"><label>New habit or goal<input required maxlength="64" name="title" placeholder="Read for 10 minutes"></label><label>Target days<input type="number" min="1" max="365" name="target" placeholder="Blank for ongoing habits"></label><button class="primary">Add tracker</button></form>` : ""}<small>Tap a habit for today or a day to edit. Coach can’t see these logs.</small>`;
 }
 function buddyPanel(p) {
   return `<label>Companion personality<select id="companionTone">${tones.map((t) => `<option ${p.tone === t ? "selected" : ""}>${t}</option>`).join("")}</select></label>
 <p>${{ Warm: "Encouraging and friendly.", Playful: "Cat jokes and lighthearted encouragement.", Direct: "Brief answers and practical next steps.", Calm: "Gentle, patient and low pressure." }[p.tone]}</p>
 <label class="inlineChoice"><input type="checkbox" id="useNotes" ${p.enabled ? "checked" : ""}>Use saved memories</label>
-<small>Only notes you save here or with Remember go to local AI. Turning this off keeps them for later. Avoid passwords or sensitive details.</small>
+<small>Coach uses memories you save. Turning this off keeps them for later. Avoid sensitive details.</small>
 ${p.notes.map((text, i) => `<div class="memoryRow"><span>${esc(text)}</span><button class="link" data-forget="${i}">Forget</button></div>`).join("")}
 ${p.enabled && p.notes.length < 12 ? `<form id="newMemory"><label>New memory · ${p.notes.length}/12<textarea name="memory" maxlength="160" required placeholder="I prefer short explanations with examples."></textarea></label><button class="primary">Save memory</button></form>` : ""}
-<small>Forgetting or disabling memory clears the current chat and proposals. Older backups can retain previous notes.</small>`;
+<small>Forgetting or disabling memory clears chat and previews. Older backups may retain notes.</small>`;
 }
 function reminderPanel(p) {
   return `<form id="newReminder"><label>Daily check-in time<input name="time" type="time" value="${p.remind || "19:00"}" required></label><button class="primary">${p.remind ? "Update reminder" : "Enable reminder"}</button></form>
-<p>While signed in, Momentum nudges you once a day if you haven’t checked in. Background tabs can be delayed.</p>
-${p.remind ? `<button id="notifyHere" class="secondary">Allow notifications here</button><button id="scheduleFile" class="secondary">Download calendar reminder</button><small>Import into your calendar for alerts when the PC is off. Manage that recurring event separately in your calendar.</small><button id="stopReminder" class="link">Turn off app reminder</button>` : ""}
+<p>One daily reminder while signed in. Checking in skips it. Background alerts may be delayed.</p>
+${p.remind ? `<button id="notifyHere" class="secondary">Allow notifications here</button><button id="scheduleFile" class="secondary">Download calendar reminder</button><small>Import for alerts when your PC is off. Edit or cancel the event in your calendar.</small><button id="stopReminder" class="link">Turn off app reminder</button>` : ""}
 <p id="reminderStatus" role="status"></p>`;
 }
 function openPersonal(page) {
