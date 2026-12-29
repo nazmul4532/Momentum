@@ -537,9 +537,20 @@ run(`(()=>{
  const view=r=>renderReport(r.report);
  const snapshot=JSON.stringify(state);
  const training=report("Show my lifetime workout history");
+ for (const goal of ["My main goal is to slim down and feel stronger physically",
+   "I wanna get stronger", "I want to improve my workout consistency",
+   "I’m trying to lose weight and build stronger muscles",
+   "Getting stronger and improving my energy this year",
+   "I want to beat my personal best at push-ups"]) {
+   check(!report(goal, {role:"assistant",text:"What are your goals?"}) &&
+     !report(goal,training) && !reportIntent(goal,null,"exercise"),"goal as conversation");
+ }
+ check(report("Am I getting stronger?")?.report.kinds.includes("exercise"),"strength comparison");
+ check(report("Have I gotten stronger since last month?")?.report.kinds.includes("exercise"),"strength range");
  check(view(training).includes("2 completed workouts · 6 active min"),"lifetime");
  check(view(report("And the last 7 days?",training)).includes("1 completed workout"),"range");
  check(view(report("My wall push-up records")).includes("Best 8"),"personal record");
+ check(report("I want to see my weight history")?.report.kinds.includes("weight"),"explicit history");
  check(view(report("How has my weight changed?")).includes("Off in"),"weight opt in");
  check(view(report("Show my habits")).includes("&lt;script&gt;")&&view(report("Show my habits")).includes("Best streak 2"),"escape and streak");
  check(view(report("Show my energy history")).includes("1 workout days"),"energy");

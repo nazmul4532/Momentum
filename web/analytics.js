@@ -133,8 +133,17 @@ function reportPeriod(q, end = today()) {
     return null;
   return ["", end];
 }
+// A training goal is conversational context, even after a report. Only
+// switch back to records when the user also asks to inspect their history.
+function describesGoal(text) {
+  return /\b(?:my (?:main |primary |fitness )?goals? (?:is|are)|i (?:want to|wanna|hope to|aim to|would like to)|i['’]m (?:trying|hoping|aiming) to|i am (?:trying|hoping|aiming) to|i['’]d like to|(?:get|feel|become|grow) stronger|getting stronger)\b/i.test(text) &&
+    !/\b(?:show|compare|review|analyse|analyze|check my|look up|see my|view my|know my|see how|know how|know if|see if|tell me (?:if|whether|how)|am i|have i|did i|how (?:has|have|did)|my (?:records|history|stats))\b/i.test(text);
+}
 function reportIntent(text, last, tool) {
-  const q = text.toLowerCase();
+  const q = text.toLowerCase().trim();
+  if (describesGoal(q)) return null;
+  const strengthCheck = (/\b(?:am i|have i|did i|whether i|if i)\b[^.!?]{0,45}\bstronger\b/.test(q) || /\bhow much stronger (?:am|was) i\b/.test(q)) &&
+    !/\b(?:how (?:can|do|should)|how much (?:time|longer)|until|need to|will i|can i get)\b/.test(q);
   const follow =
     last?.report &&
     /^(?:and |what about |how about |now |just |only |for |over |last |this |all time|since |past )/.test(
@@ -172,8 +181,9 @@ function reportIntent(text, last, tool) {
     kinds.push("muscles");
   const ids = movementMentions(q);
   if (
+    strengthCheck ||
     ids.length ||
-    /\b(?:records?|personal bests?|pbs?|prs?|stronger|exercise progress)\b/.test(
+    /\b(?:records?|personal bests?|pbs?|prs?|exercise progress)\b/.test(
       q,
     )
   )
@@ -197,8 +207,8 @@ function reportIntent(text, last, tool) {
     period
   )
     kinds.push("training");
-  const request =
-    /\b(?:show|compare|track|analyse|analyze|trend|progress|logged|consisten\w*|record\w*|personal best|history|breakdown|how (?:often|many|much|consistent|has|have|did)|improved|neglect\w*|changed|review|lifetime|summary|streaks?|when was|stronger)\b/.test(
+  const request = strengthCheck ||
+    /\b(?:show|compare|track|analyse|analyze|trend|progress|logged|consisten\w*|record\w*|personal best|history|breakdown|how (?:often|many|much|consistent|has|have|did)|improved|neglect\w*|changed|review|lifetime|summary|streaks?|when was)\b/.test(
       q,
     );
   if (
@@ -235,7 +245,7 @@ function reportIntent(text, last, tool) {
     ) ||
       (!period &&
         ids.length &&
-        !/progress|record|best|stronger|improved/.test(q)))
+        !strengthCheck && !/progress|record|best|improved/.test(q)))
   )
     return null;
   if (
