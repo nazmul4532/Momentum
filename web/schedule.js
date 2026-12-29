@@ -68,12 +68,8 @@ function requestedDates(text, anchor = selected) {
     ];
     const week = weekKeys(/next week/i.test(text) ? shift(anchor, 7) : anchor);
     for (const m of matches) {
-      let date =
-        week[
-          ["mon", "tue", "wed", "thu", "fri", "sat", "sun"].indexOf(
-            m[1].slice(0, 3),
-          )
-        ];
+      const weekday = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"].indexOf(m[1].slice(0, 3));
+      let date = week.find((day) => parseDate(day).getDay() === weekday);
       if (!/this week/i.test(text))
         while (date < (keys.at(-1) || anchor)) date = shift(date, 7);
       keys.push(date);
@@ -109,12 +105,12 @@ function requestedDates(text, anchor = selected) {
     ) &&
     !/\b(?:rest of|this week|next week$)\b/i.test(text)
   )
-    return planDatesFrom(keys[0] || anchor);
+    return remainingWeek(keys[0] || anchor);
   if (keys.length === 1 && !matches[0]?.[5])
     return keys[0] === anchor ? null : keys;
   if (/\bnext week\b/i.test(text)) return weekKeys(shift(anchor, 7));
   if (/\b(this|rest of (?:the|this)|my) week\b/i.test(text))
-    return weekKeys(anchor).filter((k) => k >= anchor);
+    return remainingWeek(anchor);
   if (keys.length && keys[0] !== anchor && !/not (?:just )?today/i.test(text))
     return keys;
   return null;
@@ -135,19 +131,20 @@ const blockNames = {
   rest: "Rest",
   stroll: "Easy walk",
 };
-function scheduleSlots(dates) {
+function scheduleSlots(dates, target = state.profile.weekly, start = state.personal?.weekStart) {
   const locked = (k) => k < today() || protectPlan(state.days[k]);
   const slots = [],
     strength = new Set();
-  const rolling = dates.length === 7 && dates[6] === shift(dates[0], 6);
-  const fixed = (k) =>
-    (!dates.includes(k) || locked(k)) &&
-    (!rolling || !!state.days[k]) &&
-    strengthPlan(getDay(k).plan);
+  const fixed = (k) => {
+    const day = state.days[k];
+    if (!day || (dates.includes(k) && !locked(k))) return false;
+    if (k < today()) return strengthPlan(day.plan.filter((x) => x.done || x.completedSets || x.part));
+    return strengthPlan(day.plan);
+  };
   let easy = 0;
   for (const k of dates) {
     if (locked(k)) continue;
-    const used = (rolling ? dates : weekKeys(k)).filter(
+    const used = weekKeys(k, start).filter(
       (d) => strength.has(d) || fixed(d),
     ).length;
     const prev = shift(k, -1);
@@ -156,7 +153,7 @@ function scheduleSlots(dates) {
       strength.has(prev) ||
       fixed(prev) ||
       fixed(shift(k, 1)) ||
-      used >= Math.min(3, state.profile.weekly)
+      used >= Math.min(3, target)
     )
       kind = easy++ % 2 ? "easy" : "cardio";
     else strength.add(k);
@@ -410,7 +407,7 @@ function applySchedule() {
       source: s.source,
       touched: true,
     };
-  saveWeekRange(s.dates);
+
   if (pendingStyle?.scope === "save")
     Object.assign(state.profile, pendingStyle.style);
   pendingStyle = null;

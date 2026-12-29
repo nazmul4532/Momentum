@@ -125,9 +125,7 @@ def minimal_journal(state):
                 s[:160] for s in rows("notes", 12) if isinstance(s, str) and s.strip()
             ],
             "tracks": [],
-            "planStarts": {
-                k: True for k, v in dates(data.get("planStarts", {})) if v is True
-            },
+            "weekStart": "Sunday" if data.get("weekStart") == "Sunday" else "Monday",
             "energy": {
                 k: v
                 for k, v in dates(data.get("energy", {}))

@@ -45,10 +45,10 @@ function renderToday() {
     done = completed(d),
     total = d.plan.length,
     m = activeMinutes(d),
-    weekly = trainingWeek().filter((k) => strengthSession(getDay(k))).length;
+    weekly = weekKeys().filter((k) => strengthSession(getDay(k))).length;
   const finished = isSession(d);
   const next = d.plan.find((x) => !x.done);
-  return `<div class="week">${trainingWeek()
+  return `<div class="week">${weekKeys()
     .map(
       (k) =>
         `<button class="day ${k === selected ? "selected" : ""} ${isSession(getDay(k)) ? "logged" : ""}" aria-pressed="${k === selected}" data-act="day" data-date="${k}" ${k === today() ? 'aria-current="date"' : ""}><span>${formatted(k, { weekday: "short" })}</span> <strong>${parseDate(k).getDate()}</strong><em class="visuallyHidden"> ${formatted(k, { month: "long", year: "numeric" })}${isSession(getDay(k)) ? ", completed" : ""}</em><i aria-hidden="true">${isSession(getDay(k)) ? "✓" : ""}</i></button>`,
@@ -160,7 +160,7 @@ function renderSettings() {
   let p = state.profile;
   return (
     profileCard() +
-    `<div class="preferences"><section class="card setting"><h2>Personal goals</h2><form id="settingsForm"><label>Active minutes per day<input id="goal" type="number" min="5" max="120" required value="${p.goal}"></label><label>Strength sessions per week<input id="weekly" type="number" min="1" max="6" required value="${p.weekly}"></label><p style="font-size:12px">Starter plans include 3 strength days.</p><button class="primary" type="submit">Save goals</button></form><label class="weightOption"><input type="checkbox" id="showWeight" ${state.personal?.hideWeight?"":"checked"}>Show Weight tab</label><small>Hiding it keeps your entries.</small></section>
+    `<div class="preferences"><section class="card setting"><h2>Personal goals</h2><form id="settingsForm"><label>Active minutes per day<input id="goal" type="number" min="5" max="120" required value="${p.goal}"></label><label>Strength sessions per week<input id="weekly" type="number" min="1" max="6" required value="${p.weekly}"></label>${weekStartControl("weekStart")}<button class="primary" type="submit">Save goals</button></form><label class="weightOption"><input type="checkbox" id="showWeight" ${state.personal?.hideWeight?"":"checked"}>Show Weight tab</label><small>Hiding it keeps your entries.</small></section>
  <section class="card setting"><h2>${buddyName()} · Workout companion</h2><label>Mode<select id="mode"><option value="offline" ${p.mode === "offline" ? "selected" : ""}>Offline mode</option><option value="ai" ${p.mode === "ai" ? "selected" : ""}>Local AI (Ollama)</option></select></label><label>Ollama model<select id="model"><option value="">Choose a model</option>${[...new Set([...models, ...(p.model ? [p.model] : [])])].map((m) => `<option value="${esc(m)}" ${m === p.model ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label><button class="secondary" data-act="refresh-models">Refresh models</button><p id="connectionStatus">${connected ? models.length + (models.length === 1 ? " model" : " models") : "No connection yet"}</p><p class="coachPrivacy">Chat runs locally. Voice dictation may use an external service.</p>
  ${typeof desktop !== "undefined" && desktop && models.length ? "<p>AI sleeps after 90 seconds idle.</p>" : '<details class="setupHelp"><summary>Set up local AI</summary><ol><li>Install <a href="https://ollama.com/download" target="_blank" rel="noopener">Ollama</a> on your PC.</li><li>Run <code>ollama pull qwen3.5:4b</code> in a terminal.</li><li>Refresh models and choose a local model.</li></ol></details>'}${qualityPanel()}</section>
  <section class="card setting"><h2>Your data</h2>${typeof ownerPC !== "undefined" && ownerPC ? '<p class="tip" id="backupHealth">' + esc(checkpointText()) + "</p>" : ""}<p>Edit on one device at a time. Exports include saved memories in plain text. Your Journal stays separate from exports and resets.</p><div class="actions"><button class="secondary" data-act="export">Export JSON backup</button><button class="secondary" data-act="import">Import backup</button><input type="file" id="importFile" accept="application/json,.json" hidden><button class="danger" data-act="erase">Reset fitness data</button></div></section></div>`

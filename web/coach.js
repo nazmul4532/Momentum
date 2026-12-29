@@ -861,7 +861,7 @@ async function sendCoach(t, feedback = null, routed = false) {
         dose: dose(x),
         done: x.done,
       })),
-      restOfWeek: trainingWeek(selected)
+      restOfWeek: weekKeys(selected)
         .filter((k) => k > selected)
         .map((k) => ({ date: k, plan: summarizePlan(getDay(k).plan) })),
       recentConversation: (decision

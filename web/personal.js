@@ -29,7 +29,7 @@ function normalizePersonal(p = {}) {
       .slice(0, 12)
       .map((x) => x.slice(0, 160)),
     remind: /^([01]\d|2[0-3]):[0-5]\d$/.test(p?.remind) ? p.remind : "",
-    planStarts: dates(p?.planStarts, (x) => x === true),
+    weekStart: p?.weekStart === "Sunday" ? "Sunday" : "Monday",
     energy: dates(p?.energy, (x) => energies.includes(x)),
     tracks: rows("tracks")
       .filter((x) => typeof x?.name === "string" && x.name.trim())

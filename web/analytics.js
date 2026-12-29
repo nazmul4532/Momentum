@@ -46,7 +46,7 @@ function reportPeriod(q, end = today()) {
   }
   const month = end.slice(0, 7) + "-01",
     year = end.slice(0, 4) + "-01-01";
-  const week = shift(end, -((parseDate(end).getDay() + 6) % 7));
+  const week = weekKeys(end)[0];
   if (
     /\b(yesterday|today)\b/i.test(q) &&
     !/\b(since|last|past|from|previous|over)\b/i.test(q)
