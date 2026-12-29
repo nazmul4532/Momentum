@@ -38,9 +38,15 @@ class Mock(BaseHTTPRequestHandler):
             and data["model"] == "gemma3:1b"
             and data["stream"] is False
         )
-        if data.get("format", {}).get("required") == ["tool"]:
+        if data.get("format", {}).get("required") == ["context", "tool"]:
             return self.send(
-                {"message": {"content": json.dumps({"tool": "checklist"})}}
+                {
+                    "message": {
+                        "content": json.dumps(
+                            {"tool": "checklist", "context": "general"}
+                        )
+                    }
+                }
             )
         if data.get("format", {}).get("required") == server.CARD_FORMAT["required"]:
             self.send(
@@ -153,6 +159,29 @@ try:
 
     from unittest.mock import patch
 
+    for payload in [
+        {"stream": False, "messages": [], "tools": [{}]},
+        {
+            "stream": False,
+            "messages": [{"role": "user", "content": "hello", "images": ["file"]}],
+        },
+    ]:
+        with patch.object(server.opener, "open") as request:
+            try:
+                server.local_chat(payload)
+                raise AssertionError("Unexpected capability accepted")
+            except ValueError:
+                request.assert_not_called()
+    with patch.object(server.opener, "open") as request:
+        request.return_value.__enter__.return_value.read.return_value = json.dumps(
+            {"message": {"content": "hi", "tool_calls": [{"name": "write_file"}]}}
+        ).encode()
+        try:
+            server.local_chat({"stream": False, "messages": []})
+            raise AssertionError("Unexpected tool call accepted")
+        except ValueError:
+            pass
+
     store = server.Handler.accounts
     code = store.handle("invite", {}, token, False, "127.0.0.1")["code"]
     member = store.enter(
@@ -171,7 +200,12 @@ try:
     member_auth = {"Authorization": "Bearer " + member}
 
     def select(kind):
-        return json.dumps(dict(tool=kind))
+        return json.dumps(
+            dict(
+                context="app" if kind in ("app_help", "access") else "general",
+                tool=kind,
+            )
+        )
 
     with patch.object(server, "local_chat", return_value=select("access")):
         with send_chat(auth) as r:
@@ -187,7 +221,7 @@ try:
                 assert json.load(r) == {"reply": "Keep it manageable."}
             payload = call.call_args.args[0]
             assert "format" not in payload
-            assert chat["context"] in payload["messages"][0]["content"]
+            assert chat["context"] not in payload["messages"][0]["content"]
             assert payload["messages"][-2]["content"] == "Use sunlight."
             assert "Rhythm lab" not in payload["messages"][0]["content"]
     for label in ["Admin", "Rhythm lab", "Sign out"]:
@@ -245,3 +279,52 @@ finally:
     for s in (app, mock):
         s.shutdown()
         s.server_close()
+
+
+if sys.platform == "win32":
+    import subprocess
+    import win32con, win32event, win32process
+    import desktop
+
+    with tempfile.TemporaryDirectory() as root, patch.object(
+        desktop, "LOCAL", Path(root)
+    ):
+        # A sacrificial marker and an isolated cache, never the user's own files.
+        marker = Path(root) / "ordinary.txt"
+        marker.write_text("unchanged")
+        token, work = desktop.isolated_worker()
+        env = desktop.worker_environment(work, "127.0.0.1:12345")
+        assert env["OLLAMA_NO_CLOUD"] == "1" and env["USERPROFILE"] == str(work)
+        probe = """import sys,pathlib
+p=pathlib.Path("allowed")
+p.write_text("cache")
+try:
+    pathlib.Path(sys.argv[1]).write_text("changed")
+except PermissionError:
+    sys.exit(0)
+sys.exit(2)
+"""
+        proc, thread, *_ = win32process.CreateProcessAsUser(
+            token,
+            sys.executable,
+            subprocess.list2cmdline(
+                [sys.executable, "-B", "-I", "-S", "-c", probe, str(marker)]
+            ),
+            None,
+            None,
+            False,
+            win32con.CREATE_NO_WINDOW,
+            env,
+            str(work),
+            win32process.STARTUPINFO(),
+        )
+        assert win32event.WaitForSingleObject(proc, 10000) == 0
+        assert win32process.GetExitCodeProcess(proc) == 0
+        assert (
+            marker.read_text() == "unchanged"
+            and (work / "allowed").read_text() == "cache"
+        )
+        assert desktop.isolated_worker()[1] == work
+    print(
+        "PASS: restricted worker can cache data and cannot overwrite a normal Windows file."
+    )
