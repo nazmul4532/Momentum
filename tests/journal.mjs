@@ -25,7 +25,7 @@ export async function checkJournal(page) {
   await page.click("#pageArchive");
   await page.locator("#pageList button").first().click();
   await page.waitForSelector("#pageText:enabled");
-  for(const [width,height] of [[320,650],[390,800],[812,375],[1280,760],[1920,1080]]){
+  for(const [width,height] of [[320,650],[390,800],[740,360],[812,375],[1280,760],[1920,1080]]){
     await page.setViewportSize({width,height});
     await page.waitForTimeout(300);
     const metrics=await page.evaluate(()=>{
