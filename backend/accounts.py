@@ -24,6 +24,17 @@ def digest(token):
     return hashlib.sha256(token.encode()).digest()
 
 
+def validate_buddy(value):
+    # Match the browser's maxlength, including supplementary characters.
+    if (
+        not isinstance(value, str)
+        or not value.strip()
+        or re.search(r"[\x00-\x1f\x7f-\x9f\u061c\u200b\u200e\u200f\u2028-\u202e\u2066-\u2069\ud800-\udfff\ufeff]", value)
+        or len(value.encode("utf-16-le")) > 36
+    ):
+        raise Failure(400, "Invalid buddy name.")
+
+
 def minimal_journal(state):
     """Allow only the fields the workout app actually uses."""
 
@@ -51,11 +62,16 @@ def minimal_journal(state):
     ):
         result["profile"]["dumbbellKg"] = sorted(set(sizes))
     cats = state["profile"].get("myCats")
-    if isinstance(cats, list):
+    if "cat" in state["profile"]:
+        validate_buddy(state["profile"]["cat"])
+    if "myCats" in state["profile"]:
+        if not isinstance(cats, list) or len(cats) > 8:
+            raise Failure(400, "Invalid buddy list.")
+        for cat in cats:
+            validate_buddy(cat.get("cat") if isinstance(cat, dict) else None)
         result["profile"]["myCats"] = [
             pick(c, "cat catStyle coat markings fur eyes scarf")
-            for c in cats[:8]
-            if isinstance(c, dict) and isinstance(c.get("cat"), str)
+            for c in cats
         ]
 
     for field, options in {

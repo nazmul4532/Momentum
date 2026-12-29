@@ -37,7 +37,7 @@ with tempfile.TemporaryDirectory() as folder:
             )
         },
         profile=dict(
-            cat="Miso",
+            cat="O'Miso & <Kit>",
             dumbbellKg=[5, 2.5, 5],
             catStyle="Headband",
             coat="Midnight",
@@ -60,10 +60,15 @@ with tempfile.TemporaryDirectory() as folder:
         ),
         messages=["discard"],
     )
+    for bad in ["x" * 19, "🐈" * 10, "A\u202eB", "\ud800", {}, " "]:
+        for profile in [dict(cat=bad), dict(myCats=[dict(cat=bad)])]:
+            act("journal", dict(state=dict(state, profile=profile), revision=0), family, 400)
     act("journal", dict(state=state, revision=0), family)
+    assert "O'Miso" not in str(act("journal", t=owner))
     result = act("journal", t=family)["state"]
     assert (
         "discard" not in str(result)
+        and result["profile"]["cat"] == "O'Miso & <Kit>"
         and result["profile"]["myCats"][0]["markings"] == "Tabby"
         and result["profile"]["catStyle"] == "Headband"
         and result["profile"]["myCats"][0]["catStyle"] == "Detailed"
