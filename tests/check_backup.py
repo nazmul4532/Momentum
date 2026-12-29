@@ -82,3 +82,37 @@ with tempfile.TemporaryDirectory() as tmp:
     print(
         "PASS: offline queue, unchanged skip, retention, integrity, key mismatch, recovery, login and private data"
     )
+
+    # Only synthetic copies are rewritten, including across a disconnected drive.
+    with patch.object(b, "LOCAL", root), patch.object(b, "DB", store.path):
+        member = call("join", dict(name="guest", password=details["password"],
+                      code=call("invite", {}, login)["code"]))["token"]
+        call("diary", dict(day="2026-12-01", op="write", body="guest note", version=""), member)
+        who = call("members", {}, login)["members"][0]
+        with closing(store.db()) as db, db:
+            db.execute("INSERT INTO identities VALUES(?,?)", (secrets.token_bytes(32), who["id"]))
+        for i in range(3):
+            b.publish(vault, b.archive(b.snapshot(store.path), key, f"2099020{i+1}-120000"), key)
+        deletion = dict(who, confirm=who["name"])
+        from backend.accounts import Failure
+        for payload, actor, expected in [(deletion, member, 403), (dict(deletion, confirm=""), login, 400),
+                                          (dict(name="owner", id=1, confirm="owner"), login, 409)]:
+            try:
+                call("delete-member", payload, actor)
+            except Failure as exc:
+                assert exc.status == expected
+            else:
+                raise AssertionError("Unexpected member deletion")
+        call("delete-member", deletion, login)
+        assert member not in store.sessions and b.removal_tags()
+        assert b.snapshot(store.path) == data
+        with patch.object(b, "destination", return_value=None):
+            b.run(key)
+            assert b.unpack((root / "pending.mmb").read_bytes(), key)["data"] == data
+        with patch.object(b, "destination", return_value=vault):
+            assert "unchanged" in b.run(key)
+        assert not b.removal_tags()
+        assert len(list(vault.glob(b.PATTERN))) == 3
+        for path in vault.glob(b.PATTERN):
+            assert b.unpack(path.read_bytes(), key)["data"] == data
+        print("PASS: member deletion, protected owner, isolated cleanup across all managed copies")
