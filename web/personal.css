@@ -173,3 +173,7 @@
 #privacyWelcome footer{border-top:1px solid var(--line)}
 #privacyWelcome button,#checkNudge button{flex:1 1 112px;min-height:44px}
 #checkNudge:not([hidden]){padding:10px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+
+.privacyDetails summary,.reportPrefs summary{cursor:pointer;min-height:44px;display:list-item;line-height:1.6;padding:10px 0;font-weight:650}
+#welcomeTime:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}
+#welcomeTime input{font:inherit;padding:8px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}

@@ -605,7 +605,7 @@ function renderReport(report) {
 }
 function reportPreferences(p) {
   return (
-    '<fieldset class="reportPrefs"><legend>What Neko can see</legend><small>Reports use this account on this device. Results stay out of AI prompts.</small>' +
+    '<details class="reportPrefs"><summary>What Neko can see</summary><small>Reports use this account on this device. Results stay out of AI prompts.</small>' +
     [
       ["history", "Long-term workout reports"],
       ["weightReports", "Body weight reports"],
@@ -633,7 +633,7 @@ function reportPreferences(p) {
           "</label>",
       )
       .join("") +
-    "<small>Changing access clears chat and previews. Recent training still informs plans. Journals and other accounts stay private.</small></fieldset>"
+    "<small>Changing access clears chat and previews. Recent training still informs plans. Journals and other accounts stay private.</small></details>"
   );
 }
 function reportPicker() {

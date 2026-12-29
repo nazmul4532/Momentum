@@ -89,24 +89,46 @@ function welcomePrivacy() {
     <header><small>YOUR PRIVACY</small><h2 id="privacyTitle">What can Neko use?</h2></header>
     <div class="privacyBody">
     <p>Reports are calculated on your device. Your weight and journal entries stay out of automatic AI prompts.</p>
-    <label class="toggleRow"><span><b>Body weight reports</b><small>Show changes from your saved weigh-ins in Coach.</small></span><input type="checkbox" name="weightReports" ${p.weightReports ? "checked" : ""}></label>
-    <label class="toggleRow"><span><b>Personalize local AI chat</b><small>Include goal names and today’s energy when their reports are enabled.</small></span><input type="checkbox" name="chatContext" ${p.chatContext ? "checked" : ""}></label>
-    <label class="toggleRow"><span><b>Choose reminders next</b><small>Optional check-ins, workouts, habits and a Sunday recap.</small></span><input type="checkbox" name="chooseReminders"></label>
+    <label class="toggleRow"><span><b>Personalize Neko</b><small>Show weight trends locally and let local AI chat use enabled goal names and today’s energy.</small></span><input type="checkbox" name="personalize" ${p.weightReports && p.chatContext ? "checked" : ""}></label>
+    <details class="privacyDetails"><summary>Choose separately</summary>
+    <label class="toggleRow"><span>Local weight reports</span><input type="checkbox" name="weightReports" ${p.weightReports ? "checked" : ""}></label>
+    <label class="toggleRow"><span>Goals and energy in local AI chat</span><input type="checkbox" name="chatContext" ${p.chatContext ? "checked" : ""}></label></details>
+    <label class="toggleRow"><span><b>Daily reminder</b><small>Group check-ins, workouts, habits and a Sunday recap. Customize in Reminders.</small></span><input type="checkbox" name="daily" ${p.remind ? "checked" : ""}></label>
+    <label id="welcomeTime" ${p.remind ? "" : "hidden"}>Local time <input type="time" name="time" required value="${p.remind || "19:00"}"></label>
     <p>Coach already uses recent training. Review these choices anytime in Coach → Preferences.</p>
     </div>
     <footer><button type="button" class="secondary" id="privacySkip">Keep current settings</button><button class="primary">Save choices</button></footer></form>`;
   const form = d.querySelector("form");
+  const fields = form.elements;
+  const update = () => {
+    fields.personalize.checked =
+      fields.chatContext.checked && fields.weightReports.checked;
+    fields.personalize.indeterminate =
+      fields.chatContext.checked !== fields.weightReports.checked;
+    el("welcomeTime").hidden = fields.time.disabled = !fields.daily.checked;
+  };
+  update();
+  form.onchange = (e) => {
+    if (e.target === fields.personalize)
+      fields.weightReports.checked = fields.chatContext.checked =
+        fields.personalize.checked;
+    update();
+  };
   function finish(save) {
     if (!d.open) return;
     if (save) {
       p.weightReports = form.elements.weightReports.checked;
-      p.chatContext = form.elements.chatContext.checked;
+      p.chatContext = fields.chatContext.checked;
+      if (fields.daily.checked && !p.remind)
+        p.topics = reminderTopics.map(([key]) => key);
+      p.remind = fields.daily.checked ? fields.time.value : "";
+      if (!p.remind) sessionStorage.removeItem("momentumNotify");
     }
     p.privacyReviewed = true;
-    const next = save && form.elements.chooseReminders.checked;
+
     d.close();
     persist();
-    if (next) openPersonal("reminders");
+
     flush().then((ok) => {
       if (!ok)
         notify("Privacy choices haven’t synced. Reconnect to save them.");
@@ -134,8 +156,8 @@ function reminderPanel(p) {
     sessionStorage.getItem("momentumNotify") === String(identity.expires) &&
     window.Notification?.permission === "granted";
   return `<form id="newReminder">
- <fieldset class="reportPrefs"><legend>One daily nudge</legend>
- ${reminderTopics.map(([key, label]) => `<label class="inlineChoice"><input type="checkbox" name="topic" value="${key}" ${p.topics.includes(key) ? "checked" : ""}>${label}</label>`).join("")}</fieldset>
+ <details class="reportPrefs"><summary>Customize reminder topics</summary>
+ ${reminderTopics.map(([key, label]) => `<label class="inlineChoice"><input type="checkbox" name="topic" value="${key}" ${!p.remind || p.topics.includes(key) ? "checked" : ""}>${label}</label>`).join("")}</details>
  <label>Local time<input name="time" type="time" value="${p.remind || "19:00"}" required></label>
  <button class="primary">${p.remind ? "Save reminders" : "Enable reminders"}</button></form>
  <small>Only pending items appear. Keep Momentum open and signed in. Background alerts may be delayed.</small>
@@ -449,6 +471,7 @@ function setupPersonal() {
     else if (form.id === "newReminder") {
       const topics = data.getAll("topic");
       if (!topics.length) {
+        form.querySelector("details").open = true;
         el("reminderStatus").textContent = "Choose at least one reminder.";
         return;
       }
