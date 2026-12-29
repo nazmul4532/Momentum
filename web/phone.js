@@ -100,7 +100,7 @@ async function flush() {
   return true;
 }
 function dialogHead(title) {
-  return `<div class="modal-head"><h2>${title}</h2><button class="close" data-close aria-label="Close">×</button></div>`;
+  return `<div class="modal-head"><h2>${esc(title)}</h2><button class="close" data-close aria-label="Close">×</button></div>`;
 }
 async function phoneLink() {
   const dialog = el("pair");

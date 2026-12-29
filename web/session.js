@@ -34,8 +34,8 @@ async function keepAwake() {
     };
   } catch {}
 }
-function sessionHead(label) {
-  return `<div class="modal-head"><small>${label}</small><button class="close" data-step="exit" aria-label="Close and save">×</button></div>`;
+function sessionHead(label, timed = false) {
+  return `<div class="modal-head"><small>${label}</small>${timed ? '<strong id="clock"></strong>' : ""}<button class="close" data-step="exit" aria-label="Close and save">×</button></div>`;
 }
 function soundToggle() {
   if (!state.profile.cueLevel) return "<small>Timer muted in Profile</small>";
@@ -226,14 +226,13 @@ function showStage(next, auto = true) {
             : " reps");
   session.innerHTML =
     sessionHead(
-      `${completed(d)} / ${d.plan.length} done · <span id="totalElapsed"></span>`,
+      `${completed(d)} / ${d.plan.length} done · <span id="totalElapsed"></span>`, true,
     ) +
     `
  <h2 id="moveName" tabindex="-1">${esc(title)}</h2><b class="set-label">${doseLabel}</b>
  ${rest ? catArt(progressFor()) : demoGuide(active ? x.id : "marchup", active ? x.tempo : "normal")}
  <p>${esc(instruction)}</p>
  ${active ? loadField(x, index, sessionDate) : ""}
- <strong id="clock"></strong>
  ${limit ? `<progress aria-label="Elapsed time" id="timeBar" max="${limit}" value="0"></progress>` : ""}
  <small id="clockStatus" role="status">${limit ? (rest ? "Rest longer if needed." : "Countdown · Keep this page open.") : "Count your reps. Confirm when you finish."}</small>
  <div class="step-actions"><button class="secondary" data-step="timer">${auto ? "Pause" : "Start other side"}</button>

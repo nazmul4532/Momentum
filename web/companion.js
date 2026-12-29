@@ -255,7 +255,7 @@ function buddyMessage() {
 function openBuddy() {
   const p = progressFor(),
     dialog = el("companion");
-  dialog.innerHTML = `<div class="modal-head"><h2>Your training buddy</h2><button class="close" data-close aria-label="Close">×</button></div>
+  dialog.innerHTML = `<div class="modal-head"><h2>Training buddy</h2><button class="close" data-close aria-label="Close">×</button></div>
  <div class="den"><button aria-label="Pet ${buddyName()}" id="pet">${catArt(p)}</button><div><small>LEVEL ${p.level} · ${p.xp} XP</small><h2>${buddyName()}</h2><b>${stages[p.stage][1]}</b><p id="mew" role="status">${buddyMessage()}</p></div></div>
  <p>${p.workouts} workouts together · ${p.recovery} recovery check-ins. ${stages[p.stage + 1] ? "Next evolution at level " + stages[p.stage + 1][0] + "." : "Final evolution reached!"}</p>
  <button class="secondary" id="chooseCat">Customize buddy</button>

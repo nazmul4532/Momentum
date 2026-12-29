@@ -449,7 +449,7 @@ function preferencePrompt(s, dates = null) {
   return new Promise((resolve) => {
     let scope = null;
     box.innerHTML =
-      '<h2 id="scopeTitle">How long should this change last?</h2><p>Profile · ' +
+      '<div class="modal-head"><h2 id="scopeTitle">Apply changes</h2><button class="close" data-close aria-label="Cancel">×</button></div><p>Profile · ' +
       styleText(state.profile) +
       "</p><p><b>This request · " +
       styleText(s) +
