@@ -53,6 +53,7 @@ function openGuide(id, tempo) {
       guide.close();
       el("library").close();
       navigate("coach");
+      el("coachMode").value="plan";
       const field = el("prompt");
       field.value =
         "Please adapt this day's routine to include " +

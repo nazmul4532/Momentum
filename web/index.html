@@ -166,7 +166,7 @@
       <dialog id="coachPanel" aria-labelledby="coachHeading">
         <header>
           <div>
-            <h2 id="coachHeading">Workout coach</h2>
+            <h2 id="coachHeading">Coach</h2>
             <small id="coachDate"></small>
           </div>
           <button class="link" data-act="settings">Settings</button
@@ -176,13 +176,22 @@
         </header>
         <div id="coachStream"></div>
         <form id="chatForm">
+          <select
+            id="coachMode"
+            aria-label="Message mode"
+            title="Auto detects workout requests. Chat only replies. Workout drafts a plan."
+          >
+            <option value="auto">Auto</option>
+            <option value="chat">Chat</option>
+            <option value="plan">Workout</option>
+          </select>
           <textarea
             id="prompt"
             aria-label="Message Coach"
             rows="2"
             maxlength="1000"
             required
-            placeholder="Message Coach…"
+            placeholder="Ask anything…"
           ></textarea
           ><button class="primary" type="submit">Send</button>
         </form>

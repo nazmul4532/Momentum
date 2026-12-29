@@ -188,6 +188,31 @@ main {
   border-top: 1px solid var(--line);
   background: var(--panel);
 }
+.coachTools [data-act="clear-chat"] {
+  margin-left: auto;
+  min-height: 44px;
+}
+.coachTools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.coachTools details[open] {
+  flex-basis: 100%;
+}
+#coachMode {
+  width: auto;
+  max-width: 30%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  min-height: 44px;
+  margin: 0;
+  padding: 6px;
+  font-size: 0.85rem;
+}
 #chatForm textarea {
   min-width: 0;
   flex: 1;
@@ -838,8 +863,5 @@ body .visuallyHidden {
   #coachPanel .quickPrompts button {
     padding: 9px 6px;
     font-size: 13px;
-  }
-  #coachPanel .quickPrompts button:first-child {
-    grid-column: 1/-1;
   }
 }

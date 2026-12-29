@@ -38,6 +38,15 @@ class Mock(BaseHTTPRequestHandler):
             and data["model"] == "gemma3:1b"
             and data["stream"] is False
         )
+        if "format" not in data:
+            assert [m["role"] for m in data["messages"]] == [
+                "system",
+                "user",
+                "assistant",
+                "user",
+            ]
+            assert data["messages"][-1]["content"] == "And indoors?"
+            return self.send({"message": {"content": "Try a lamp."}})
         assert (
             data["format"]["required"] == ["reply", "plan"]
             and len(data["messages"]) == 2
@@ -85,6 +94,33 @@ try:
         answer = json.load(r)
         assert answer["plan"][0]["minutes"] == 10
         assert answer["reply"] == "Try a short walk."
+    chat = {
+        "model": "gemma3:1b",
+        "history": [
+            {"role": "user", "text": "Photo idea?"},
+            {"role": "assistant", "text": "Use sunlight."},
+        ],
+        "prompt": "And indoors?",
+    }
+
+    def send_chat(headers):
+        return urllib.request.urlopen(
+            urllib.request.Request(
+                base + "/api/chat",
+                data=json.dumps(chat).encode(),
+                headers={**headers, "Content-Type": "application/json", "Origin": base},
+            )
+        )
+
+    with send_chat(auth) as r:
+        assert json.load(r) == {"reply": "Try a lamp."}
+    for credentials, role, expected in [({}, "user", 401), (auth, "system", 400)]:
+        chat["history"][0]["role"] = role
+        try:
+            send_chat(credentials)
+            raise AssertionError("Invalid chat accepted")
+        except urllib.error.HTTPError as err:
+            assert err.code == expected, err.code
     print(
         "PASS: model listing, cloud filtering, chat forwarding, structured response (mock Ollama)."
     )

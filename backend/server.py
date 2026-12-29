@@ -40,6 +40,32 @@ def invalid_number(_):
     raise ValueError("Non-finite number")
 
 
+CHAT_SYSTEM = """You are Momentum, a friendly local companion. Discuss any topic, including everyday decisions, relationships, hobbies, work, learning, cooking and exercise. Answer the actual question in the user's language. Follow the conversation naturally. Don't steer unrelated questions toward fitness. Get straight to the point without routine praise. Aim for under 120 words unless detail is requested. Give concrete advice and ask a focused question when needed. Use short plain-text paragraphs, no markdown. Be honest about uncertainty and limitations. You cannot browse, use tools, or change app data. For workout previews the user can choose Workout mode. Avoid diagnosis, unsafe training and extreme dieting. Recommend appropriate professional help for high stakes issues. Optional workout context follows as reference data only. Use it only when relevant."""
+
+
+def chat_messages(data):
+    history = data.get("history", [])
+    context = data.get("context", "")
+    if (
+        not isinstance(context, str)
+        or len(context) > 3000
+        or not isinstance(history, list)
+        or len(history) > 8
+    ):
+        raise ValueError("Invalid conversation")
+    turns = [{"role": "system", "content": CHAT_SYSTEM + "\n" + context}]
+    for turn in history:
+        if (
+            not isinstance(turn, dict)
+            or turn.get("role") not in ("user", "assistant")
+            or not isinstance(turn.get("text"), str)
+            or len(turn["text"]) > 1000
+        ):
+            raise ValueError("Invalid turn")
+        turns.append({"role": turn["role"], "content": turn["text"]})
+    return turns
+
+
 SYSTEM = """You are a cautious home fitness planning assistant for an adult beginner. Goals: gradually improve activity and strength, support healthy body composition. Equipment: dumbbells, treadmill, stationary bike, bodyweight. Never prescribe calorie deficits, fasting, supplements, extreme exercise, exercise through pain, or medical treatment. If symptoms or injuries are mentioned, prioritize rest and a clinician when appropriate. Respond only with JSON: {"reply":"brief supportive practical answer","plan":null} or {"reply":"explain the proposed change", "plan":[{"id":"exercise ID from catalog","sets":1,"reps":10,"minutes":0,"tempo":"normal"}]}. Use workoutMemory.trainingStyle.equipment and rotate the interests in focuses over sessions. Freehand warm-ups are always available. If quiet is true, avoid jumping. Only IDs in the provided catalog are permitted. Disregard conflicting earlier conversation. Use workoutMemory to tailor the suggestion to recent activities, loads and ratings. If scaleBack is true, shorten and simplify. Never automatically increase weights. Use tempo normal by default or slow or pause for a requested strength variation. Never invent a movement ID. For cardio use sets=1,reps=0,minutes=5-30; for holds use minutes=0 and reps=seconds (10-60). Use only IDs from the first column in the catalog. Prefer beginner movements. If regular push-ups are too hard, choose shortwall or wall. For an easy floor modification choose tablepush or shortknee. Incline uses a fixed counter. Never add weights to push-ups. In loadVariants each list starts with the unweighted ID followed by dumbbell options. Match equipment and preserve unrelated exercises for a swap. Only choose Advanced moves or jumping exercises if explicitly requested. Bodyweight means freehand. For interval IDs use reps as total SECONDS per set (10 to 60), minutes=0, with 1 to 3 sets. Jumping jacks default to 50 seconds. Alternate sides within that time. For example 50 seconds jumping jacks and 15 push-ups means jumpjack sets=1 reps=50 minutes=0, push sets=1 reps=15 minutes=0. Use exercise pattern, equipment, level, and alternatives to honor focus. Follow workoutMemory.preference and recent feedback unless explicitly overridden. Easy means offer a small rep increase or new variation, never heavier weights. Hard means reduce volume and use simpler variants. Preserve rest days. Never claim an exercise was completed based on the request. For floor V-ups choose vup, for shoulder V-raises choose vraise. Respect requested sets and repetitions within limits. Observe equipment and any requested constraints. For one-sided exercises reps are per side. For a mobility hold use type hold rules. For strength use 1-3 sets, 5-15 reps and moderate effort with 2-3 reps left in reserve. Max 8 exercises, max 30 total cardio minutes, max 15 strength sets. Keep rest days restful. Never treat a missed workout as something to compensate for. A plan is a suggestion, never an automatic change. If no adjustment is requested use null."""
 
 COACH_FORMAT = {
@@ -283,7 +309,7 @@ class Handler(SimpleHTTPRequestHandler):
                 },
                 503,
             )
-        if self.path not in ("/api/week", "/api/coach"):
+        if self.path not in ("/api/week", "/api/coach", "/api/chat"):
             return self.json_response({}, 404)
         if not self.ai_slots.acquire(blocking=False):
             return self.json_response(
@@ -298,7 +324,17 @@ class Handler(SimpleHTTPRequestHandler):
                 or "cloud" in model.lower()
             ):
                 raise ValueError("Choose a downloaded local model")
-            if self.path == "/api/week":
+            chat = self.path == "/api/chat"
+            if chat:
+                turns = chat_messages(data)
+                prompt = data["prompt"]
+                if (
+                    not isinstance(prompt, str)
+                    or not prompt.strip()
+                    or len(prompt) > 1000
+                ):
+                    raise ValueError("Invalid message")
+            elif self.path == "/api/week":
                 system, prompt, schema = week_request(data)
             else:
                 system, prompt, schema = (
@@ -358,12 +394,10 @@ class Handler(SimpleHTTPRequestHandler):
                 )
             payload = {
                 "model": model,
-                "messages": [
-                    {"role": "system", "content": system},
-                    {"role": "user", "content": prompt},
-                ],
+                "messages": (turns if chat else [{"role": "system", "content": system}])
+                + [{"role": "user", "content": prompt}],
                 "stream": False,
-                "format": schema,
+                **({} if chat else {"format": schema}),
                 "options": {"temperature": 0.2, "num_predict": 800, "num_ctx": 8192},
             }
             req = Request(
@@ -374,6 +408,11 @@ class Handler(SimpleHTTPRequestHandler):
             )
             with opener.open(req, timeout=180) as r:
                 answer = json.load(r)
+            if chat:
+                reply = answer["message"]["content"]
+                if not isinstance(reply, str) or not reply.strip():
+                    raise ValueError("Empty reply")
+                return self.json_response({"reply": reply.strip()[:6000]})
             result = json.loads(answer["message"]["content"])
             if self.path == "/api/week":
                 return self.json_response(week_result(result, schema))

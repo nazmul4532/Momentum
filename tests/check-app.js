@@ -118,6 +118,9 @@ assert.match(
   document.querySelector("#content").innerHTML,
   /Export JSON backup/,
 );
+for(const t of ["Why do I need a rest day on Monday?", "How do I do push-ups?", "Plan my meals for next week", "I want to buy dumbbells", "Help me choose a hobby", "Is this workout too long?"])assert.equal(run("wantsWorkout("+JSON.stringify(t)+",true)"),false,t);
+for(const t of ["Plan the next 5 days","I only have 15 minutes","Use bodyweight only","Give me a rest day","Make it easier","Can you create a workout for tomorrow?", "I only have 12 minutes today. Can we do easy cycling?"])assert.equal(run("wantsWorkout("+JSON.stringify(t)+")"),true,t);
+assert.equal(run('coachText({role:"assistant",chat:true,text:"**Hello** <img>"})'),"<strong>Hello</strong> &lt;img&gt;");
 const datesFor = text => Array.from(run("requestedDates("+JSON.stringify(text)+",'2026-12-29')") || []);
 const newYear=["2026-12-30","2026-12-31","2027-01-01","2027-01-02","2027-01-03"];
 for(const text of ["I don't want this for just today, I want it for Dec 30 Dec 31 Jan 1 Jan 2 and Jan 3.","Dec 30 through Jan 3","Dec 30, 31, Jan 1, 2 and 3","2026-12-30 to 2027-01-03","Wednesday to Sunday"])assert.deepEqual(datesFor(text),newYear);

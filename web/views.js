@@ -76,25 +76,41 @@ function renderHistory() {
       : '<div class="empty">Your logged workouts will appear here.</div>'
   }</section>`;
 }
+function coachText(m) {
+  const text = esc(m.text);
+  if (!m.chat || m.role !== "assistant") return text;
+  return text
+    .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|\s)\*([^*\n]+)\*(?=\s|[.,!?]|$)/g, "$1<em>$2</em>");
+}
 function renderCoach() {
   const model =
     state.profile.mode === "ai"
       ? state.profile.model || "Choose a model"
       : "Offline workout coach";
-  return `<details class="coachContext"><summary>${esc(model)} · Details</summary><p>${esc(styleText(state.profile))}</p>
- <p>${esc(routineText(getDay().plan))}</p>${memoryPanel()}</details>
- <div id="chatLog" role="log">${messages.length ? messages.map((m) => `<div class="bubble ${m.role === "user" ? "user" : ""}">${esc(m.text)}</div>`).join("") : '<div class="bubble">How are you feeling? Let’s adjust today or plan ahead.</div>'}
- ${busy ? '<div class="bubble thinking" role="status"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>Planning your workout…<small>Feel free to minimize Coach.</small></div>' : ""}</div>
+  return `<div class="coachTools">${state.profile.mode === "offline" ? '<button class="primary" data-act="enable-chat">Turn on local AI</button>' : ""}<details class="coachContext"><summary>${esc(model)} · Details</summary><p>${esc(styleText(state.profile))}</p>
+ <p>${esc(routineText(getDay().plan))}</p>${memoryPanel()}</details>${messages.length && !busy ? '<button class="link" data-act="clear-chat">New chat</button>' : ""}</div><small role="status" id="chatHint" hidden></small>
+ <div id="chatLog" role="log">${messages.length ? messages.map((m) => `<div class="bubble ${m.role === "user" ? "user" : ""}">${coachText(m)}</div>`).join("") : state.profile.mode === "ai" ? '<div class="bubble">What’s on your mind? Ask for advice, talk something through, or plan a workout.</div>' : '<div class="bubble">I can plan workouts offline. Turn on local AI to chat about anything.</div>'}
+ ${busy ? '<div class="bubble thinking" role="status"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>Thinking…<small>Feel free to minimize Coach.</small></div>' : ""}</div>
  ${schedulePreview()}
- ${proposal ? `<div class="proposal"><h3>Suggested routine</h3>${scopeLabel()}<ul>${proposal.length ? proposal.map((x) => `<li><button class="link" data-guide="${x.id}" data-tempo="${x.tempo || "normal"}">${esc(catalog[x.id].name)}</button> — ${dose(x)}${x.tempo === "slow" ? " · slow" : x.tempo === "pause" ? " · pause" : ""}</li>`).join("") : "<li>Rest day</li>"}</ul><p>Replacing this routine clears its checkmarks and weights.</p><div class="chips">${pendingStyle?.scope === "weeks" ? "" : '<button class="primary" data-act="apply">' + (pendingStyle?.scope === "save" ? "Apply & update Profile" : "Apply to this day") + "</button>"}${(!pendingStyle || pendingStyle.scope === "weeks") && selected >= today() && !/pain|injur|dizz|chest (?:pressure|tight|hurt|ache|discomfort)|faint|breathless|sick/i.test(messages.filter((m) => m.role === "user").at(-1)?.text || "") ? '<button class="secondary" data-act="replan">Review coming weeks</button>' : ""}<button class="secondary" data-act="dismiss">Dismiss</button></div></div>` : ""}
+ ${proposal ? `<div class="proposal"><h3>Suggested routine</h3>${scopeLabel()}<ul>${proposal.length ? proposal.map((x) => `<li><button class="link" data-guide="${x.id}" data-tempo="${x.tempo || "normal"}">${esc(catalog[x.id].name)}</button> — ${dose(x)}${x.tempo === "slow" ? " · slow" : x.tempo === "pause" ? " · pause" : ""}</li>`).join("") : "<li>Rest day</li>"}</ul><p>Replacing this routine clears its checkmarks and weights.</p><div class="chips">${pendingStyle?.scope === "weeks" ? "" : '<button class="primary" data-act="apply">' + (pendingStyle?.scope === "save" ? "Apply & update Profile" : "Apply to this day") + "</button>"}${(!pendingStyle || pendingStyle.scope === "weeks") && selected >= today() && !/pain|injur|dizz|chest (?:pressure|tight|hurt|ache|discomfort)|faint|breathless|sick/i.test(messages.filter((m) => !m.chat && m.role === "user").at(-1)?.text || "") ? '<button class="secondary" data-act="replan">Review coming weeks</button>' : ""}<button class="secondary" data-act="dismiss">Dismiss</button></div></div>` : ""}
  ${
-   !busy && !proposal && !currentSchedule()
+   !messages.length && !busy && !proposal && !currentSchedule()
      ? `<div class="chips quickPrompts">${[
+         ...(state.profile.mode === "ai"
+           ? [
+               [
+                 "Think it through",
+                 "Help me think through a decision. Ask me one question at a time.",
+               ],
+               [
+                 "Find motivation",
+                 "How can I get started when I feel unmotivated?",
+               ],
+             ]
+           : []),
          ["Plan 5 days", "Plan the next 5 days"],
          ["15 minutes", "I only have 15 minutes"],
-         ["Make it easier", "Make it easier"],
-         ["Bodyweight only", "Use bodyweight only"],
-         ["Rest day", "Give me a rest day"],
        ]
          .map(
            ([label, t]) =>

@@ -34,7 +34,7 @@ async function previewReplan() {
     newDay = copy(proposal),
     oldDay = getDay(),
     version = requestVersion;
-  const question = messages.filter((x) => x.role === "user").at(-1)?.text || "";
+  const question = messages.filter((x) => !x.chat && x.role === "user").at(-1)?.text || "";
   const panel = el("ripple");
   panel.showModal();
   const head = dialogHead("Review the next weeks");

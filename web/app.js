@@ -130,6 +130,7 @@ function setDate(s) {
   const changed = selected !== s;
   if (changed) {
     $("#prompt").value = "";
+    $("#coachMode").value = "auto";
     proposal = null;
     messages = [];
     requestVersion++;
@@ -151,10 +152,14 @@ function paintCoach() {
   stream.innerHTML = renderCoach();
   $("#chatForm button").disabled = busy;
   const preview = stream.querySelector(".proposal");
+  $("#coachMode").disabled = busy;
+  const last = stream.querySelector("#chatLog .bubble:last-child");
   stream.scrollTop =
-    preview && preview.offsetHeight > stream.clientHeight
-      ? preview.offsetTop - stream.offsetTop
-      : stream.scrollHeight;
+    messages.at(-1)?.chat && last
+      ? last.offsetTop - stream.offsetTop - 10
+      : preview && preview.offsetHeight > stream.clientHeight
+        ? preview.offsetTop - stream.offsetTop
+        : stream.scrollHeight;
   if (typeof syncTools === "function") syncTools();
 }
 function navigate(v) {
@@ -229,7 +234,7 @@ function exportData() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   notify("Backup exported");
 }
-document.addEventListener("click", (e) => {
+document.addEventListener("click", async (e) => {
   let nav = e.target.closest("[data-view]");
   if (nav) {
     if (
@@ -279,7 +284,35 @@ document.addEventListener("click", (e) => {
     }
     if (a === "coach" || a === "settings") navigate(a);
     if (b.id === "customize") openProfile();
-    if (a === "prompt") sendCoach(b.dataset.prompt);
+    if (
+      a === "clear-chat" &&
+      !busy &&
+      confirm(
+        "Clear this conversation and its previews? Saved workouts stay unchanged.",
+      )
+    ) {
+      messages = [];
+      proposal = null;
+      pendingStyle = null;
+      requestVersion++;
+      $("#coachMode").value = "auto";
+      paintCoach();
+      $("#prompt").focus();
+    }
+    if (a === "enable-chat") {
+      if (!models.length) await refreshModels();
+      if (!models.length) return navigate("settings");
+      if (!models.includes(state.profile.model))
+        state.profile.model = models.includes("gemma3:4b")
+          ? "gemma3:4b"
+          : models[0];
+      switchAI("ai", true);
+      $("#prompt").focus();
+    }
+    if (a === "prompt") {
+      $("#coachMode").value = "auto";
+      sendCoach(b.dataset.prompt);
+    }
     if (a === "replan") previewReplan();
     if (a === "apply" && proposal && coachDay === selected) {
       if (

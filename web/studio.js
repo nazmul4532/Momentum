@@ -26,7 +26,7 @@ function syncTools() {
   button.classList.toggle("replyReady", unread);
   button.setAttribute(
     "aria-label",
-    busy ? "Coach is planning" : unread ? "Coach · New reply" : "Coach",
+    busy ? "Coach is thinking" : unread ? "Coach · New reply" : "Coach",
   );
   if (unread && !button.dataset.announced) {
     button.dataset.announced = "true";
@@ -48,11 +48,14 @@ function syncTools() {
   el("theme").textContent =
     root.dataset.theme === "dark" ? "Light mode" : "Dark mode";
 }
-function switchAI(mode) {
+function switchAI(mode, keepPreview = false) {
   state.profile.mode = mode;
-  proposal = null;
-  messages = [];
-  requestVersion++;
+  if (!keepPreview || busy || mode !== "ai") {
+    proposal = null;
+    messages = [];
+    requestVersion++;
+    el("coachMode").value = "auto";
+  }
   busy = false;
   persist();
   render();

@@ -44,6 +44,10 @@ Press **Tab** to reach **Skip to main content**. Use **Space** to check off a fo
 
 In **Coach**, choose a date and ask for an adjustment, for example “I only have 12 minutes today. Can we do easy cycling?” If Coach detects a change to your preferences, choose how long it should last. Review the proposed exercises before applying them. The review considers the old routine, your request, the proposed routine, current history and existing plans through Sunday two weeks after the selected week. It excludes later saved edits and logged days and checks strength-day spacing. Expand any changed day to compare it. No change is made until you apply it. Replacing the selected day resets its exercise checkmarks and dumbbell entries but keeps notes and session time. Offline rules are used if AI is off or unavailable. There is no background replanning.
 
+For everyday advice, open **Coach → Turn on local AI**. Ask about anything from cooking to a tricky conversation. **Auto** recognizes common English workout requests. Choose **Chat** for answers only or **Workout** to explicitly request a preview. You can ask follow-up questions while reviewing a preview. Only applying a preview changes your workout.
+
+Chat uses the last eight messages (up to 1,000 characters each), your selected routine, any preview, training preferences and recent activity. The conversation stays in memory. **New chat**, switching dates or switching AI off clears the thread and pending previews. Chat has no live web access. Verify important advice independently.
+
 The offline coach works immediately. For conversational coaching, install [Ollama](https://ollama.com/download) and download a local model in PowerShell.
 
 ~~~powershell

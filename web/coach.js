@@ -193,11 +193,138 @@ async function refreshModels(setup = false) {
     if (draft && $("#prompt")) $("#prompt").value = draft;
   } else if (typeof syncTools === "function") syncTools();
 }
+// Auto only treats direct workout requests as edits. Chat always stays read-only.
+function wantsWorkout(text, pending = false) {
+  const t = text
+    .trim()
+    .toLowerCase()
+    .replace(/^(?:please |(?:can|could|would|will) you (?:please )?)/, "");
+  if (
+    /\b(?:advice|tips|learn|understand|buy|shopping|explain|meal|meals|recipe|study|vacation|trip|budget|presentation|interview|meeting|homework|sleep routine|morning routine|evening routine|skincare|work schedule)\b/.test(
+      t,
+    )
+  )
+    return false;
+  if (
+    /^i (?:only )?have \d+ (?:minutes?|mins?)\b.*\b(?:cycling|training|workout|cardio|exercises?)\b/.test(
+      t,
+    )
+  )
+    return true;
+  if (
+    /^(why|how|what|when|where|which|should|is|are|does|do|explain|tell me|help me understand|compare|recommend a good)\b/.test(
+      t,
+    )
+  )
+    return false;
+  if (
+    /^(?:plan|schedule|build|create|design|give me|generate|make|change|edit|adjust|replace|swap|add|remove|include|update|adapt|switch|i want|i need|suggest|prepare|write|set up)\b/.test(
+      t,
+    ) &&
+    /\b(workouts?|training|exercises?|routines?|sessions?|rest day|leg day|arm day|cardio|cycling|push[- ]?ups?|squats?|planks?|dumbbells?|freehand|bodyweight|reps?|sets?)\b/.test(
+      t,
+    )
+  )
+    return true;
+  if (
+    /^(plan (?:my |the )?(?:next |this )?(?:week|\d+ days?|today|tomorrow)|(?:i (?:only )?have )?\d+ (?:mins?|minutes?)$|(?:use )?(?:bodyweight|dumbbells?|freehand) only|(?:give me a )?rest day|(?:make it |go )?(?:easier|harder)|no jumping)\b/.test(
+      t,
+    )
+  )
+    return true;
+  if (
+    pending &&
+    /^(?:(?:swap|replace|change|adjust|add|remove) (?:the |my |these |those |it\b)|make (?:it|them|these) (?:shorter|longer|easier|harder|lighter)|(?:more|less) (?:cardio|strength)|shorter$|longer$)/.test(
+      t,
+    )
+  )
+    return true;
+  return (
+    /^(?:plan |from |next |i want it for |i don't want this for |(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \d|\d{4}-)/.test(
+      t,
+    ) && !!requestedDates(t)
+  );
+}
+
+async function askCompanion(text) {
+  const token = requestVersion;
+  const field = $("#prompt");
+  if (state.profile.mode !== "ai" || !state.profile.model) {
+    field.value = text;
+    const hint = $("#chatHint");
+    hint.hidden = false;
+    hint.textContent =
+      state.profile.mode === "ai"
+        ? "Choose a model in Settings to chat."
+        : "Turn on local AI to chat. Your draft is ready.";
+    $("#coachStream").scrollTop = 0;
+    return;
+  }
+  const history = messages
+    .slice(-8)
+    .map((m) => ({ role: m.role, text: m.text.slice(0, 1000) }));
+  const context = JSON.stringify({
+    selectedDate: selected,
+    routine: routineText(getDay().plan),
+    preview: proposal
+      ? routineText(proposal)
+      : currentSchedule()?.rows.map((r) => [r.date, routineText(r.plan)]),
+    style: styleText(state.profile),
+    recent: coachingMemory().recent,
+  }).slice(0, 3000);
+  field.value = "";
+  messages.push({ role: "user", text, chat: true });
+  busy = true;
+  paintCoach();
+  try {
+    const response = await api("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: state.profile.model,
+        history,
+        context,
+        prompt: text,
+      }),
+    });
+    const answer = await response.json();
+    if (!response.ok || !answer.reply) throw Error();
+    if (token === requestVersion)
+      messages.push({ role: "assistant", text: answer.reply, chat: true });
+  } catch {
+    if (token === requestVersion) {
+      messages.push({
+        role: "assistant",
+        text: "Couldn’t reach local AI. Check Settings and try again.",
+        chat: true,
+      });
+      if (!field.value) field.value = text;
+    }
+  } finally {
+    if (token === requestVersion) {
+      busy = false;
+      paintCoach();
+    }
+  }
+}
+
 async function sendCoach(t, feedback = null) {
   t = t.trim();
   if (!t || busy) return;
   const base = trainingStyle(),
     exact = exactRoutine(t);
+  const mode = $("#coachMode").value;
+  if (
+    !feedback &&
+    (mode === "chat" ||
+      (mode !== "plan" &&
+        !exact &&
+        !wantsWorkout(
+          t,
+          !!(proposal || currentSchedule()) && !messages.at(-1)?.chat,
+        )))
+  )
+    return askCompanion(t);
   const safe =
     /pain|injur|dizz|chest (?:pressure|tight|hurt|ache|discomfort)|faint|breathless|sick/i.test(
       t,
