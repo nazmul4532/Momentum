@@ -139,26 +139,45 @@ function describesGoal(text) {
   return /\b(?:my (?:main |primary |fitness )?goals? (?:is|are)|i (?:want to|wanna|hope to|aim to|would like to) (?:get|feel|become|build|gain|lose|improve|beat|slim|reduce|grow|be|stay|train|work out|strengthen)|i['’]m (?:trying|hoping|aiming) to|i am (?:trying|hoping|aiming) to|i['’]d like to|(?:get|feel|become|grow) stronger|getting stronger)\b/i.test(text) &&
     !/\b(?:show|compare|review|analyse|analyze|check my|look up|see my|view my|know my|see how|know how|know if|see if|tell me (?:if|whether|how)|am i|have i|did i|how (?:has|have|did)|my (?:records|history|stats))\b/i.test(text);
 }
+// Recognizing a topic isn't enough to open records. Require a lookup, a
+// retrospective question, or a short continuation of a visible report.
+function historySignal(text, last) {
+  const q = requestBody(text).replace(/[?.!]+$/, "").trim();
+  if (describesGoal(q) || discussionOnly(q) ||
+      /\b(?:don['’]?t|do not|never|without|stop|avoid|hide|disable|turn off|rather than|instead of|no more)\b.{0,38}\b(?:history|logs?|reports?|stats|tracking|records?|show|check|progress)\b/.test(q) ||
+      /\b(?:how to|how (?:do|can|should|would) i|what if|should|tips|advice|suggest|settings|privacy|where|why|pain|injur\w*|sore|hurt\w*|tired|dizz\w*|medication|worried|anxious|struggl\w*|guilty|vinyl|electricity|battery|computer|pc|calories|therapy|photo|exam|study)\b/.test(q))
+    return "chat";
+  const short = /^(?:(?:and|what about|how about|now|just|only|for|over|in|during) )*(?:the )?(?:(?:my )?(?:weight|weigh-ins?|energy|habits?|workouts?|training|exercise|muscles|streaks?|consistency|progress|stats|sessions?) ?)?(?:for |over |in |since |from )?(?:the )?(?:all[ -]time|lifetime|last (?:week|month|year)|this (?:week|month|year)|(?:last|past|previous) (?:\d+|\w+) (?:days?|weeks?|months?|years?)|today|yesterday|20\d\d(?:-\d\d-\d\d)?)?$/.test(q);
+  if (last?.report && short && /\b(?:weight|energy|habits?|workouts?|training|muscles|streaks?|week|month|year|days?|weeks|months|years|yesterday|today|time|lifetime|20\d\d)\b/.test(q))
+    return "follow";
+  if (/^(?:show|review|compare|analy[sz]e|summari[sz]e|display|pull up|look up|list|check|give me|tell me|let me see|can i see|i (?:want|would like) to (?:see|view|check|review|compare|know)|i['’]d like to see)\b/.test(q) &&
+      !/\b(?:how to|how i can|ways to|tutorial|guide|example|current workout|my plan|routine for|ideas|better habits|build|improve my|help me)\b/.test(q))
+    return "lookup";
+  if (/^(?:how (?:much|many|often|consistent|has|have|did|am|was)|when (?:was|did)|what (?:was|have i|did i|is my|are my)|what['’]s my|which .* (?:did|have) i|how are my|how[’\x27]s my|am i|have i|did i|has my|is my|are my)\b/.test(q) &&
+      !/\b(?:can i|will i|should|would|need|takes?|until|healthy|normal|enough|good|bad|too much|too little|safe|ideal|recommend|worth|to lose|to gain|to build|how much energy does|how much (?:does|did) (?:my|the|a) .+ weigh)\b/.test(q))
+    return "lookup";
+  if (/^(?:my |the )?[\w -]{0,55}\b(?:records?|personal bests?|history|stats|summary|trends?|breakdown|progress|reports?|streaks?)\b(?: (?:since|over|for|last|this|in|from) .+)?$/.test(q) &&
+      !/\b(?:i|i'm|feel|love|hate|want|need|broke|lost|about|struggling)\b/.test(q))
+    return "lookup";
+  if (short && /\b(?:weight|energy|habits?|workouts?|muscles|training|sessions?|consistency)\b/.test(q))
+    return "unclear";
+  return "chat";
+}
 function reportIntent(text, last, tool) {
   const q = text.toLowerCase().trim();
-  if (describesGoal(q)) return null;
+  const signal=historySignal(q,last);
+  if (signal==="chat" || signal==="unclear") return null;
   const strengthCheck = (/\b(?:am i|have i|did i|whether i|if i)\b[^.!?]{0,45}\bstronger\b/.test(q) || /\bhow much stronger (?:am|was) i\b/.test(q)) &&
     !/\b(?:how (?:can|do|should)|how much (?:time|longer)|until|need to|will i|can i get)\b/.test(q);
-  const follow =
-    last?.report &&
-    /^(?:and |what about |how about |now |just |only |for |over |last |this |all time|since |past )/.test(
-      q,
-    );
+  const follow = signal==="follow";
   const kinds = [];
   if (
-    !tool &&
     !follow &&
     /\b(?:today|yesterday|tomorrow)\b/.test(q) &&
     !/\b(?:habits?|weight|energy|streak|since|past|from)\b/.test(q)
   )
     return null;
   if (
-    !tool &&
     /\b(pain|injur\w*|dizz\w*|faint|sick|chest pressure|treatment|diagnos\w*|medication)\b/.test(
       q,
     )
@@ -189,7 +208,7 @@ function reportIntent(text, last, tool) {
   )
     kinds.push("exercise");
   if (
-    /\b(?:training|workouts?|sessions?|active minutes|fitness journey|lifetime stats|lifetime progress|my progress since|my progress over|training history|activity|consistency)\b/.test(
+    /\b(?:training|workouts?|sessions?|active minutes|fitness journey|lifetime stats|lifetime progress|my progress since|my progress over|training history|activity|consistency|consistent|my progress)\b/.test(
       q,
     ) &&
     (!kinds.length || /\b(?:and|also|plus)\b/.test(q))
@@ -201,31 +220,28 @@ function reportIntent(text, last, tool) {
     );
   if (
     !kinds.length &&
-    /\b(?:how (?:have|did|am) i (?:do|doing|done)|my progress|have i improved)\b/.test(
+    /\b(?:how (?:have|did|am) i (?:do|doing|done)|my progress|have i improved|show (?:me )?my last \d+ days)\b/.test(
       q,
     ) &&
     period
   )
     kinds.push("training");
   const request = strengthCheck ||
-    /\b(?:show|compare|track|analyse|analyze|trend|progress|logged|consisten\w*|record\w*|personal best|history|breakdown|how (?:often|many|much|consistent|has|have|did)|improved|neglect\w*|changed|review|lifetime|summary|streaks?|when was|what was)\b/.test(
+    /\b(?:show|compare|track|analyse|analyze|trend|progress|logged|consisten\w*|record\w*|personal best|history|breakdown|how (?:often|many|much|consistent|has|have|did)|improved|neglect\w*|changed|review|lifetime|summary|streaks?|when was|what was|what is|how are my|see my|know my|show me|which .+ have i|how[’\x27]s my)\b/.test(
       q,
     );
   if (
-    !tool &&
     /\b(?:start|create|add|set up|delete|change|edit|remove)\b.*\b(?:habit|goal|workout|weight)\b/.test(
       q,
     )
   )
     return null;
   if (
-    !tool &&
     !follow &&
     /\b(?:scheduled|upcoming|tomorrow|next week|planned)\b/.test(q)
   )
     return null;
   if (
-    !tool &&
     !follow &&
     (!kinds.length ||
       (!request && !period) ||
@@ -239,8 +255,7 @@ function reportIntent(text, last, tool) {
   )
     return { text: "I can only show history from your own account." };
   if (
-    !tool &&
-    (/\b(?:where|settings|how (?:do|can) i|should|advice|guide|how to|tips|suggest|make me|plan my|build me|can i|how many .+ left|have i done today)\b/.test(
+    (/\b(?:where|settings|how (?:do|can) i|should|advice|guide|how to|tips|suggest|make me|plan my|build me|can i (?!see\b)|how many .+ left|have i done today)\b/.test(
       q,
     ) ||
       (!period &&
@@ -262,7 +277,7 @@ function reportIntent(text, last, tool) {
     !/^(?:and |what about |how about )?(?:all time|lifetime)\??$/.test(q)
   )
     return null;
-  const chosen = kinds.length ? kinds : follow ? last.report.kinds : [tool];
+  const chosen = kinds.length ? kinds : last.report.kinds;
   if (!chosen.every((k) => Object.hasOwn(reportLabels, k))) return null;
   const range =
     follow && !period && !/\b(?:today|current)\b/.test(q)

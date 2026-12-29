@@ -232,6 +232,9 @@ function toolContent(card, i) {
   }
 }
 function companionExtras(m, i) {
+  if(m.clarification && i===messages.length-1 && !busy)
+    return `<div class="chips"><button type="button" class="secondary" data-act="resolve-intent" data-choice="chat">Just advice</button><button type="button" class="secondary" data-act="resolve-intent" data-choice="confirm">${m.clarification.kind==="workout"?"Preview workout":"Show my records"}</button></div>`;
+
   if (m.inventory && i === messages.length - 1)
     return `<div class="chips"><button type="button" class="secondary" data-rack-turn="${i}">Review dumbbells</button></div>`;
   const target = m.destination ? coachDestinations().get(m.destination) : null;
@@ -405,9 +408,11 @@ function factualTurn(text, previous) {
     )
   )
     return null;
+  if (/\b(?:left (?:side|arm|leg|hand|knee|foot|shoulder|means?)|morning routine|evening routine|skin ?care|right thing|skip(?:ping)?|instead of|if i|how (?:do|can) i|hurt\w*|pain|injur\w*|after i|once i|when i)\b/i.test(text))
+    return null;
   const follow = previous?.logDate;
   const question =
-    /\b(checked off|ticked off|finished|completed|left|remaining|still to do|still pending|still on (?:my|the) list|have i done|did i do)\b/i.test(
+    /\b(checked off|ticked off|finished|completed|did i (?:finish|complete)|left|remaining|still to do|still pending|still on (?:my|the) list|have i done|did i do)\b/i.test(
       text,
     );
   if (
