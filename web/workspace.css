@@ -469,7 +469,7 @@ main {
     font-size: 16px;
     gap: 5px;
   }
-  .sidebar .brand div:last-child {
+  .sidebar .brand .brandName {
     font-weight: 700;
   }
   .sidebar .brand .logo {
@@ -484,7 +484,7 @@ main {
   }
 }
 @media (max-width: 369px) {
-  .sidebar .brand div:last-child {
+  .sidebar .brand .brandName {
     display: none;
   }
   .sidebar .brand .logo {
@@ -962,7 +962,7 @@ body .visuallyHidden {
   color: #31226b;
 }
 @media (max-width: 515px) {
-  .sidebar .brand div:last-child { display: none; }
+  .sidebar .brand .brandName { display: none; }
 }
 
 #buddyButtonName {
