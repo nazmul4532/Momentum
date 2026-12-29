@@ -38,7 +38,11 @@ export async function checkJournal(page) {
     });
     console.log("Journal",metrics);
     if(process.env.MOMENTUM_SCREENSHOTS) await page.screenshot({path:process.env.TEMP+"/journal"+width+".png"});
-    for(const id of ["pageEdit","pageArchive","openHabits"]){
+    const mobile=width<=900;
+    assert.equal(await page.locator("#openHabits").isVisible(),!mobile);
+    assert.equal(await page.locator("#openDiary").isVisible(),!mobile);
+    if(mobile) assert(await page.locator("nav .nav:visible").count()<=5);
+    for(const id of ["pageEdit","pageArchive",...(mobile?[]:["openHabits"])]){
       assert(await page.locator("#"+id).evaluate(el=>{
         const r=el.getBoundingClientRect();
         return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
@@ -59,6 +63,14 @@ export async function checkJournal(page) {
   await page.setViewportSize({width:1280,height:760});
   for (const width of [390,1280]) {
     await page.setViewportSize({width,height:800});
+    if(width<=900){
+      await page.click(".dailyShortcuts [data-view=habits]");
+      await page.waitForSelector("#habitBoard:visible");
+      await page.click(".nav[data-view=today]");
+      await page.click(".dailyShortcuts [data-write-today]");
+      await page.waitForSelector("#pageEdit:visible");
+      await page.click(".nav[data-view=today]");
+    }
     await page.click(".dailyShortcuts [data-personal=goals]");
     const panel=page.locator("#personalPanel");
     const journal=await panel.locator("[data-write-today]").boundingBox();
