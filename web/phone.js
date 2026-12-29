@@ -134,6 +134,20 @@ async function phoneLink() {
       dialogHead("Phone access") + "<p>Unable to reach the PC.</p>";
   }
 }
+const familySection = {
+  title: "Family access",
+  description:
+    "Manage users, approve Google signup requests after matching their reference, invite or disable members",
+  async open() {
+    if (!ownerPC) return;
+    await profileDialog();
+    if (el("accountPanel").open) {
+      el("familySection")?.focus({ preventScroll: true });
+      el("familySection")?.scrollIntoView({ block: "start" });
+    }
+  },
+};
+el("profileButton").coachSections = () => (ownerPC ? [familySection] : []);
 async function profileDialog() {
   const dialog = el("accountPanel");
   if (!dialog.open) dialog.showModal();
@@ -145,7 +159,7 @@ async function profileDialog() {
  <p class="error" role="alert"></p>
  ${
    ownerPC
-     ? `<h3>Family access</h3><p>Each member has private workouts and a journal.</p><div id="joinRequests"></div><details><summary>Invite with a code</summary><p>Share privately. Valid once for 24 hours.</p>
+     ? `<h3 id="familySection" tabindex="-1">${familySection.title}</h3><p>Each member has private workouts and a journal.</p><div id="joinRequests"></div><details><summary>Invite with a code</summary><p>Share privately. Valid once for 24 hours.</p>
  <div class="familyButtons"><button class="secondary" id="invite">Create invite</button><button class="link" id="cancelInvites">Cancel pending invites</button></div>
  <output id="inviteCode"></output></details><div id="familyList"></div>`
      : ""

@@ -273,6 +273,7 @@ async function askCompanion(text) {
     $("#coachStream").scrollTop = 0;
     return;
   }
+  const destinations = coachDestinations();
   const facts = interactive ? companionFacts() : undefined;
   const history = messages.slice(-8).map((m) => ({
     role: m.role,
@@ -313,6 +314,7 @@ async function askCompanion(text) {
         model: state.profile.model,
         history,
         interactive,
+        navigation: coachMenu(destinations),
         context,
         prompt: text,
       }),
@@ -330,7 +332,10 @@ async function askCompanion(text) {
         chat: true,
         card,
         followups: interactive ? answer.followups : null,
-        ...(card ? localCardMessage(card) : {}),
+        suggested: true,
+        destination: destinations.has(answer.destination)
+          ? answer.destination
+          : null,
       });
     }
   } catch {

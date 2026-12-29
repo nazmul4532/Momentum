@@ -60,6 +60,8 @@ Open **Coach → Preferences** and choose Warm, Playful, Direct or Calm. **Use s
 
 For everyday advice, open **Coach → Turn on local AI**. Ask about anything from cooking to a tricky conversation. **Auto** recognizes common English workout requests. Choose **Chat** for answers only or **Workout** to explicitly request a preview. You can ask follow-up questions while reviewing a preview. Only applying a preview changes your workout.
 
+With local AI in **Auto**, ask where to find a feature. Coach can suggest a shortcut from your current menu. Tap it to open the screen. For example, on the owner’s PC, ask “Where can I allow users?” and tap **Open Family access**. Check the signup reference with your family member before approving.
+
 In **Auto**, try “Show my progress”, “Which badge is closest?” or “Show me how to do wall push-ups”. These direct lookups also work offline. Progress compares the seven days ending today with the preceding seven. A completed workout requires every movement in the day’s plan to be checked off. The app calculates all numbers.
 
 With local AI enabled, try “Make a packing checklist for a weekend trip” or “Quiz me on planets with flashcards”. Tick items inside the conversation or tap a card to reveal an answer. Suggested follow-ups fill the message box for review. Press **Send** to ask. Cards are temporary, and their contents may be inaccurate. **Chat** disables interactive cards.

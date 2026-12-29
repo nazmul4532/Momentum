@@ -64,7 +64,11 @@
           <div>Momentum</div>
         </div>
         <nav aria-label="Main navigation">
-          <button data-view="today" class="nav active">
+          <button
+            data-view="today"
+            aria-description="Daily routine, start a workout, plan a week, log activity and notes"
+            class="nav active"
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 10 12 3 21 10V21H15V14H9V21H3Z" />
             </svg>
@@ -81,12 +85,21 @@
               />
             </svg>
             Exercises</button
-          ><button data-view="history" class="nav">
+          ><button
+            data-view="history"
+            aria-description="Activity history, weights and achievements"
+            class="nav"
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M4 20V13M12 20V4M20 20V8" />
             </svg>
             Progress</button
-          ><button id="openDiary" class="nav" aria-haspopup="dialog">
+          ><button
+            id="openDiary"
+            aria-description="Private daily writing"
+            class="nav"
+            aria-haspopup="dialog"
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path
                 d="M6 3H20V21H6Q3 21 3 18V6Q3 3 6 3ZM3 18Q3 15 6 15H20M8 3V15M12 8H16"
@@ -144,11 +157,31 @@
               </button>
               <div popover id="userMenu">
                 <strong id="menuName"></strong>
-                <button data-personal="goals">Goals &amp; check-in</button>
-                <button data-personal="buddy">Coach preferences</button>
+                <button
+                  data-personal="goals"
+                  aria-description="Track habits, energy and daily reminders"
+                >
+                  Goals &amp; check-in
+                </button>
+                <button
+                  data-personal="buddy"
+                  aria-description="Personality, memories and reminders"
+                >
+                  Coach preferences
+                </button>
                 <button id="installApp" hidden>Install Momentum</button>
-                <button data-view="settings">Profile &amp; settings</button>
-                <button id="profileButton">Account &amp; security</button>
+                <button
+                  data-view="settings"
+                  aria-description="Customize for equipment, theme and sound. Workout goals, local AI model and data exports."
+                >
+                  Profile &amp; settings
+                </button>
+                <button
+                  id="profileButton"
+                  aria-description="Sign-in methods, password and sessions"
+                >
+                  Account &amp; security
+                </button>
                 <div id="deviceActions"></div>
                 <button id="menuLogout">Sign out</button>
               </div>

@@ -42,3 +42,9 @@ Follow the [security checklist](../SECURITY.md). The [backup installer](backups.
 ## Before committing
 
 Review git status --short and git diff --cached. Keep exports, recovery keys, client credentials, browser records, audio masters, local executable builds and private network configuration out of version control. Only publish assets you have permission to distribute. The recovery kit on the removable disk is separate from the source tree.
+
+## Coach navigation
+
+Coach reads available navigation buttons and dialog launchers through `coachDestinations()` in `web/coach-tools.js`. Give new screens a short static label and an optional `aria-description` describing their purpose. For nested sections, expose a permission-aware `coachSections` function on the launcher. Keep names, form values and account data out of menu metadata.
+
+Only expose controls that open a view. The client checks the current menu again on click. Keep all permission checks on the server. Auto uses a short local model call to select a destination or response type before composing the reply.

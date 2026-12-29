@@ -1,4 +1,53 @@
 "use strict";
+// Discover real navigation controls, never form fields, log entries, or arbitrary actions.
+function coachDestinations() {
+  const options = new Map();
+  const controls = document.querySelectorAll(
+    'nav .nav, #userMenu [data-view], #userMenu [data-personal], #profileButton, #tools [aria-haspopup="dialog"]:not(#userButton), #deviceActions [aria-haspopup="dialog"], #content [data-buddy]',
+  );
+  for (const button of controls) {
+    if (
+      button.disabled ||
+      button.hidden ||
+      button.closest("[hidden]") ||
+      button.hasAttribute("data-act")
+    )
+      continue;
+    const cat = button.hasAttribute("data-buddy");
+    const label = cat
+      ? "Training buddy"
+      : button.textContent.trim().replace(/\s+/g, " ");
+    const location = cat
+      ? "Tap your cat"
+      : button.closest("#userMenu")
+        ? "Top-right initial"
+        : button.closest("nav")
+          ? "Main navigation"
+          : "Tools";
+    const description = cat
+      ? "Customize buddy to change fur, eyes, name and scarf. Pet your cat or view XP and badges."
+      : button.getAttribute("aria-description") || "";
+    if (!label || options.has(label)) continue;
+    const path = location + " → " + label;
+    options.set(label, { path, description, open: () => button.click() });
+    for (const section of button.coachSections?.() || []) {
+      options.set(section.title, {
+        path: path + " → " + section.title,
+        description: section.description,
+        open: section.open,
+      });
+    }
+  }
+  return options;
+}
+
+function coachMenu(options) {
+  return [...options].map(([label, { path, description }]) => ({
+    label,
+    path,
+    description,
+  }));
+}
 // Compute personal facts from this account. Card data never supplies counts or IDs.
 function companionFacts() {
   const end = today();
@@ -163,10 +212,19 @@ function toolContent(card, i) {
   }
 }
 function companionExtras(m, i) {
+  const target = m.destination ? coachDestinations().get(m.destination) : null;
   const card = m.card ? toolContent(m.card, i) : "";
+  const optional = m.suggested && ["progress", "badges"].includes(m.card?.kind);
   const suggestions = i === messages.length - 1 && !busy ? m.followups : null;
   return (
-    (card ? `<div class="companionCard">${card}</div>` : "") +
+    (target
+      ? `<div class="companionCard"><small>${esc(target.path)}</small><div class="chips"><button type="button" class="secondary" data-act="open-destination" data-turn="${i}">Open ${esc(m.destination)}</button></div></div>`
+      : "") +
+    (card
+      ? optional
+        ? `<details class="companionCard"><summary>${m.card.kind === "progress" ? "View activity comparison" : "View badge progress"}</summary>${card}</details>`
+        : `<div class="companionCard">${card}</div>`
+      : "") +
     (suggestions?.length
       ? `<div class="chips">${suggestions.map((s, n) => `<button type="button" class="secondary" data-act="draft-question" data-index="${n}">${esc(s)}</button>`).join("")}</div>`
       : "")

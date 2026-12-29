@@ -292,6 +292,15 @@ document.addEventListener("click", async (e) => {
       paintCoach();
       $("#prompt").focus();
     }
+    if (a === "open-destination") {
+      const entry = coachDestinations().get(
+        messages[Number(b.dataset.turn)]?.destination,
+      );
+      if (!entry) return;
+      $("#coachPanel").close();
+      await entry.open();
+      return;
+    }
     if (a === "enable-chat") {
       if (!models.length) await refreshModels();
       if (!models.length) return navigate("settings");
@@ -452,7 +461,11 @@ document.addEventListener("change", async (e) => {
     try {
       if (t.files[0].size > 5000000) throw Error("Backup exceeds 5 MB.");
       let s = normalizeState(JSON.parse(await t.files[0].text()));
-      if (confirm("Replace fitness data, trackers, memories and reminders with this backup?")) {
+      if (
+        confirm(
+          "Replace fitness data, trackers, memories and reminders with this backup?",
+        )
+      ) {
         noteDrafts.clear();
         state = s;
         proposal = null;
