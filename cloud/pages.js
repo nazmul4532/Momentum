@@ -18,7 +18,7 @@ export function page(
   <p>Sign in or create your account to start training.</p>
   ${notice ? '<p role="alert">' + escapeText(notice) + "</p>" : ""}
   <form method="post" action="/beta/login"><label style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><input type="checkbox" name="profile" value="yes">Suggest my name from Google</label><button class="primary">Continue with Google</button></form>
-  <small>Choose cloud sync or train in this tab. Your Personal data stays on your PC.</small></main></body></html>`;
+  <small>The site admin can see your verified Google email to manage access, even if you train in this tab only.</small></main></body></html>`;
   const form = enabled
     ? `<h1>Ask a question</h1><p>Get a short explanation or a workout idea.</p>
  <form action="/beta/ask" method="post"><label for="question">Your training question</label>
@@ -38,21 +38,33 @@ ${notice ? '<p role="alert">' + escapeText(notice) + "</p>" : ""}
  ${form}
  ${signed ? '<form action="/beta/logout" method="post"><button>Sign out on all beta devices</button></form>' : ""}
  ${user ? "<p>Account code <code>" + escapeText(user.code) + "</code></p>" : ""}
- <details><summary>Beta privacy</summary><p>Momentum stores a pseudonymous account ID, account code, creation date, access status and daily usage counters. Sign out to revoke sessions. Hourly cleanup removes expired session identifiers and previous-day usage counts. No question or answer is stored in our database. This beta has no access to Personal accounts.</p></details>
+ <details><summary>Beta privacy</summary><p>Momentum stores an encrypted Google email for member administration, a pseudonymous account ID, account code, creation date, access status and daily usage counters. Sign out to revoke sessions. Hourly cleanup removes expired session identifiers and previous-day usage counts. No question or answer is stored in our database. This beta has no access to Personal accounts.</p></details>
  </main></body></html>`;
 }
 
 export function adminPage(rows, after, gpu, total) {
   const cards = rows
     .slice(0, 25)
-    .map(({ code, created, disabled }) => {
+    .map(({ code, created, disabled, email, unreadable }) => {
       const id = escapeText(code);
+      const joined = new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short"
+      }).format(created * 1000);
+      const identity = email ? escapeText(email) : "Email unavailable";
       return `<article>
-    <h2><code>${id}</code> · ${disabled ? "Disabled" : "Active"}</h2>
-    <p>Joined ${new Date(created * 1000).toISOString().slice(0, 10)}</p>
+    <h3><bdi>${identity}</bdi></h3>
+    <p>${disabled ? "Access disabled" : "Access enabled"} · Joined ${joined} (Dhaka)</p>
+    <p>Account code <code>${id}</code></p>
+    ${email ? "" : "<p>" + (unreadable ? "Could not read the saved email." : "Waiting for a verified email on the next Google sign-in.") + " Match the code in the member’s Cloud account before taking action.</p>"}
+    ${disabled ? `<form action="/beta/admin" method="post">
+    <input type="hidden" name="code" value="${id}">
+    <button name="op" value="enable">Restore access</button></form>` :
+    `<details><summary>Disable access</summary>
+    <p>This signs the member out on every device and blocks sign-in until you restore access.</p>
     <form action="/beta/admin" method="post">
     <input type="hidden" name="code" value="${id}">
-    <button name="op" value="${disabled ? "enable" : "disable"}">${disabled ? "Restore access" : "Disable access"}</button></form>
+    <label>Type ${id} to confirm<input name="confirm" pattern="${id}" required autocomplete="off"></label>
+    <button name="op" value="disable">Confirm disable</button></form></details>`}
     <details><summary>Delete account</summary>
     <p>Erases this cloud account, sessions and usage records. They can sign up again. To block sign-in, disable access instead.</p>
     <form action="/beta/admin" method="post">
@@ -63,7 +75,7 @@ export function adminPage(rows, after, gpu, total) {
     .join("");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
  <title>Momentum</title><link rel="stylesheet" href="/font.css"><style>
- body{background:#15182d;color:#f3f2ff;font:1rem/1.5 var(--ui-font, system-ui);margin:24px auto;padding:0 16px;max-width:640px}a{color:#c9c2ff}article{padding:18px;background:#232843;border-radius:16px;margin:16px 0}h2{font-size:1.1rem;margin:0}button,input{min-height:46px;box-sizing:border-box;border:0;border-radius:10px;padding:8px 16px;font:inherit;width:100%;margin:6px 0}button{color:white;background:#6854d7;cursor:pointer}summary{cursor:pointer;padding:12px 0;color:#ffa8bf}details button{background:#af2850}p{color:#c8cce2}
+ body{background:#15182d;color:#f3f2ff;font:1rem/1.5 var(--ui-font, system-ui);margin:24px auto;padding:0 16px;max-width:640px}a{color:#c9c2ff}article{padding:18px;background:#232843;border-radius:16px;margin:16px 0}h2,h3{font-size:1.1rem;margin:0;overflow-wrap:anywhere}article p{margin:6px 0}article details{border-top:1px solid #444968}article code{user-select:all}button,input{min-height:46px;box-sizing:border-box;border:0;border-radius:10px;padding:8px 16px;font:inherit;width:100%;margin:6px 0}button{color:white;background:#6854d7;cursor:pointer}summary{cursor:pointer;padding:12px 0;color:#ffa8bf}details button{background:#af2850}p{color:#c8cce2}
  html{scroll-padding-top:80px}header{position:sticky;top:0;background:#15182d;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #343952}header a{padding:12px 0}h1{font-size:1.25rem;margin:0}
  </style></head><body><main><header><a href="/beta">← Momentum</a><h1>Admin</h1></header>
  <article><h2>AI usage today</h2><p>${total} of 250 app requests · resets at midnight UTC</p>
@@ -77,7 +89,7 @@ export function adminPage(rows, after, gpu, total) {
  <p>Only your admin account can use this PC. Choose your route in Chat tools. Disabling stops active inference.</p>
  <form method="post" action="/beta/admin"><button name="op" ${!gpu.paired && !gpu.enabled ? "disabled style=opacity:.55" : ""} value="${gpu.enabled ? "gpuOff" : "gpuOn"}">${gpu.enabled ? "Disable" : "Enable"} GPU fallback</button></form></article>` : ""}
  <h2>Members</h2>
- <p>Match the code on the member’s Cloud account screen. Disabling signs them out on every device.</p>
+ <p>Emails are verified by Google at sign-in. Your admin account is excluded.</p>
  ${cards || "<p>No other accounts here.</p>"}
  ${after ? '<a href="/beta/admin">First page</a>' : ""}
  ${rows.length > 25 ? '<a style="float:right" href="/beta/admin?after=' + rows[24].code + '">Next page →</a>' : ""}

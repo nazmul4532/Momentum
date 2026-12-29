@@ -18,7 +18,7 @@ export function loginUrl(env, state, nonce, challenge, profile = false) {
     client_id: env.GOOGLE_CLIENT_ID,
     redirect_uri: env.ORIGIN + "/beta/callback",
     response_type: "code",
-    scope: profile ? "openid profile" : "openid",
+    scope: profile ? "openid email profile" : "openid email",
     nonce,
     state,
     code_challenge: challenge,
@@ -28,7 +28,7 @@ export function loginUrl(env, state, nonce, challenge, profile = false) {
   return url.href;
 }
 
-export async function verifyIdentity(token, client, nonce, resolver = keys, suggestions) {
+export async function verifyIdentity(token, client, nonce, resolver = keys, suggestions, contact) {
   const { payload } = await jwtVerify(token, resolver, {
     algorithms: ["RS256"],
     audience: client,
@@ -46,6 +46,11 @@ export async function verifyIdentity(token, client, nonce, resolver = keys, sugg
     (payload.azp !== undefined && payload.azp !== client)
   )
     throw Error("Invalid identity");
+  // Keep admin metadata separate from optional browser profile suggestions.
+  if (contact && (payload.email_verified === true || payload.email_verified === "true") &&
+      typeof payload.email === "string" && payload.email.length <= 254 &&
+      /^[^\s@\p{C}<>]+@[^\s@\p{C}<>]+$/u.test(payload.email))
+    contact.email = payload.email;
   if (suggestions) {
     for (const [key, claim] of [["firstName", "given_name"], ["lastName", "family_name"]]) {
       const value = payload[claim];
@@ -56,7 +61,7 @@ export async function verifyIdentity(token, client, nonce, resolver = keys, sugg
   return digest("google:" + payload.sub);
 }
 
-export async function exchange(env, code, verifier, nonce, suggestions) {
+export async function exchange(env, code, verifier, nonce, suggestions, contact) {
   const res = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     redirect: "manual",
@@ -82,5 +87,5 @@ export async function exchange(env, code, verifier, nonce, suggestions) {
           : "G4",
     );
   if (!result.id_token) throw Error("G5");
-  return verifyIdentity(result.id_token, env.GOOGLE_CLIENT_ID, nonce, keys, suggestions);
+  return verifyIdentity(result.id_token, env.GOOGLE_CLIENT_ID, nonce, keys, suggestions, contact);
 }

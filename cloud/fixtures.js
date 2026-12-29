@@ -64,7 +64,7 @@ export function harness(identity) {
     const r = await request("/beta/login", "", "");
     assert.equal(r.status, 303);
     const params = new URL(r.headers.get("Location")).searchParams;
-    assert.equal(params.get("scope"), "openid");
+    assert.equal(params.get("scope"), "openid email");
     assert.equal(params.get("code_challenge_method"), "S256");
     assert.equal(params.get("redirect_uri"), origin + "/beta/callback");
     const cookie = r.headers.get("Set-Cookie").split(";")[0];

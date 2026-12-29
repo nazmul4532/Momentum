@@ -1,6 +1,6 @@
 export { GpuRelay } from "./relay.js";
 import { relay, signedHost } from "./relay.js";
-import { store, nameHints } from "./storage.js";
+import { store, nameHints, saveMemberEmail, memberEmails } from "./storage.js";
 import { random, digest, loginUrl, exchange } from "./google.js";
 import { page, adminPage } from "./pages.js";
 
@@ -94,10 +94,12 @@ async function manageAccounts(req, env, url, actor) {
     const after = url.searchParams.get("after") || "";
     if (after && !/^[A-Za-z0-9_-]{12}$/.test(after)) return reply(400);
     const rows = await env.DB.prepare(
-      "SELECT code,created,disabled FROM accounts WHERE subject<>? AND code>? ORDER BY code LIMIT 26",
+      "SELECT a.code,a.created,a.disabled,r.data FROM accounts a LEFT JOIN records r " +
+      "ON r.account=a.code AND r.slot='admin-email' WHERE a.subject<>? AND a.code>? ORDER BY a.code LIMIT 26",
     )
       .bind(actor.subject, after)
       .all();
+    await memberEmails(env, rows.results);
     let gpu = null;
     if (env.GPU) {
       try { gpu = {...await (await relay(env,"status")).json(), paired:!!env.RELAY_TOKEN}; }
@@ -128,8 +130,8 @@ async function manageAccounts(req, env, url, actor) {
     !["disable", "enable", "delete"].includes(op)
   )
     return reply(400);
-  if (op === "delete" && data.get("confirm") !== code)
-    return reply(400, "Type the complete account code to delete.");
+  if (op !== "enable" && data.get("confirm") !== code)
+    return reply(400, "Type the complete account code to confirm.");
   const target = await env.DB.prepare(
     "SELECT subject FROM accounts WHERE code=? AND subject<>?",
   )
@@ -248,9 +250,10 @@ async function beta(req, env, url, identify) {
       .first();
     if (!consumed) return failed();
     const hints = state.startsWith("P") ? {} : undefined;
+    const contact = {};
     let subject;
     try {
-      subject = await identify(env, code, verifier, nonce, hints);
+      subject = await identify(env, code, verifier, nonce, hints, contact);
     } catch (error) {
       const stage = {
         ERR_JWKS_TIMEOUT: "K1",
@@ -286,6 +289,7 @@ async function beta(req, env, url, identify) {
         page(false, false, "Access disabled. Contact the administrator."),
         [cookie(flow, "", 0)],
       );
+    if (subject !== env.ADMIN_SUBJECT) await saveMemberEmail(env, issued.id, contact.email);
     const cookies = [cookie(flow, "", 0), cookie(session, token, 28800)];
     if (env.DATA_KEY && (hints?.firstName || hints?.lastName))
       cookies.push(cookie(hintCookie, await nameHints(env, token, hints, true), 120));

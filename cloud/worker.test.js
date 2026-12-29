@@ -24,6 +24,17 @@ test("signed synthetic Google token checks issuer, audience, age, nonce and subj
     await verifyIdentity(await token({}), "test", "once", keys.publicKey),
     await digest("google:id"),
   );
+  for (const [email, email_verified, expected] of [
+    ["person@example.org", true, "person@example.org"],
+    ["person@example.org", false, undefined],
+    ["bad address", true, undefined],
+    ["person@example.org", "false", undefined]
+  ]) {
+    const contact = {}, profile = {};
+    await verifyIdentity(await token({email, email_verified}), "test", "once", keys.publicKey, profile, contact);
+    assert.equal(contact.email, expected);
+    assert.deepEqual(profile, {});
+  }
   const hints = {};
   await verifyIdentity(await token({given_name:"A",family_name:"B"}), "test", "once", keys.publicKey, hints);
   assert.deepEqual(hints,{firstName:"A",lastName:"B"});
@@ -338,7 +349,7 @@ test("encrypted saves, revision conflicts, diary isolation, disable and erasure"
   await save(a, first, daily);
   assert.deepEqual((await (await save(a, first, read)).json()).history, []);
   assert.equal((await save(a, first, del)).status, 409);
-  await request("/beta/admin", admin, "op=disable&code=" + first);
+  await request("/beta/admin", admin, "op=disable&code=" + first + "&confirm=" + first);
   assert.equal((await save(a, first, read)).status, 401);
   assert.equal(
     (
@@ -401,7 +412,7 @@ test("Google name hints are optional, temporary and session bound", async()=>{
   env.ASSETS={fetch:async()=>new Response("__HINTS__")};
   const first=await request("/beta/login","","profile=yes");
   const params=new URL(first.headers.get("location")).searchParams;
-  assert.equal(params.get("scope"),"openid profile");
+  assert.equal(params.get("scope"),"openid email profile");
   const result=await request("/beta/callback?state="+params.get("state")+"&code=test",
     first.headers.get("Set-Cookie").split(";")[0]);
   const [,session,hint]=result.headers.getSetCookie().map(c=>c.split(";")[0]);
@@ -453,4 +464,38 @@ test("relay requires pinned host proof, fresh time and one-time use", async () =
   assert.equal(await signedHost(new Request(url+"/check",good),env),false);
   assert.equal(await signedHost(good,env),true);
   assert.equal(await signedHost(good,env),false);
+});
+
+test("verified email backfills only on sign-in and stays in admin", async () => {
+  let email;
+  const {db, env, login, request} = harness(async (_, id, verifier, nonce, hints, contact) => {
+    contact.email = email;
+    return digest("synthetic:" + id);
+  });
+  env.DATA_KEY = btoa("a".repeat(32));
+  env.ADMIN_SUBJECT = await digest("synthetic:admin");
+  const admin = await login("admin");
+  await login("member");
+  const page = async () => (await request("/beta/admin", admin)).text();
+  assert.match(await page(), /Email unavailable/);
+  const {code} = db.prepare("SELECT code FROM accounts WHERE subject<>?").get(env.ADMIN_SUBJECT);
+  email = "member@example.org";
+  const member = await login("member");
+  assert.equal((await request("/beta/admin", member)).status, 403);
+  assert.match(await page(), /member@example.org/);
+  const record = db.prepare("SELECT data FROM records WHERE account=?");
+  assert.ok(!Buffer.from(record.get(code).data).includes(email));
+  const response = await request("/beta/store",member,JSON.stringify({kind:"diary",day:"2026-12-30"}),
+    {"X-Momentum-Account":code,"Content-Type":"application/json"});
+  assert.deepEqual((await response.json()).days, []);
+  const fitness = await request("/beta/store",member,JSON.stringify({kind:"journal"}),
+    {"X-Momentum-Account":code,"Content-Type":"application/json"});
+  assert.equal((await fitness.json()).state, null);
+  email = "new@example.org";
+  await login("member");
+  assert.doesNotMatch(await page(), /member@example.org/);
+  assert.match(await page(), /new@example.org/);
+  assert.equal((await request("/beta/admin",admin,"op=disable&code="+code)).status,400);
+  assert.equal((await request("/beta/admin",admin,"op=delete&code="+code+"&confirm="+code)).status,303);
+  assert.equal(record.get(code), undefined);
 });

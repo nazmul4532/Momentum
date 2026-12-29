@@ -68,6 +68,46 @@ async function open(key, scope, row, diary = false) {
     : [decoder.decode(bytesOut)];
 }
 
+function dataKey(env) {
+  return crypto.subtle.importKey(
+    "raw",
+    Uint8Array.from(atob(env.DATA_KEY), (c) => c.charCodeAt(0)),
+    "AES-GCM",
+    false,
+    ["encrypt", "decrypt"],
+  );
+}
+
+// Reserved server-only slot. Neither the fitness nor the dated journal API can address it.
+export async function saveMemberEmail(env, session, email) {
+  if (!env.DATA_KEY) return;
+  const account = await env.DB.prepare(
+    "SELECT a.code FROM accounts a JOIN sessions s ON a.subject=s.subject WHERE s.id=? AND a.disabled=0"
+  ).bind(session).first();
+  if (!account) return;
+  const { code } = account;
+  if (!email) {
+    await env.DB.prepare("DELETE FROM records WHERE account=? AND slot='admin-email'").bind(code).run();
+    return;
+  }
+  const blob = await seal(await dataKey(env), code + "/admin-email", email);
+  await env.DB.prepare(
+    "INSERT INTO records(account,slot,revision,data) SELECT code,'admin-email',1,? FROM accounts " +
+    "WHERE code=? AND disabled=0 AND subject=(SELECT subject FROM sessions WHERE id=?) " +
+    "ON CONFLICT(account,slot) DO UPDATE SET data=excluded.data, revision=revision+1"
+  ).bind(blob, code, session).run();
+}
+
+export async function memberEmails(env, rows) {
+  if (!env.DATA_KEY) return;
+  const key = await dataKey(env);
+  await Promise.all(rows.slice(0,25).map(async row => {
+    if (!row.data) return;
+    try { row.email = await open(key, row.code + "/admin-email", row); }
+    catch { row.unreadable = true; }
+  }));
+}
+
 export async function store(req, env, user, sessionId) {
   if (!user || req.headers.get("X-Momentum-Account") !== user.code)
     return json({ error: "Sign in again." }, 401);
@@ -98,13 +138,7 @@ export async function store(req, env, user, sessionId) {
   const slot = diary ? day : "fitness",
     db = env.DB,
     code = user.code;
-  const key = await crypto.subtle.importKey(
-    "raw",
-    Uint8Array.from(atob(env.DATA_KEY), (c) => c.charCodeAt(0)),
-    "AES-GCM",
-    false,
-    ["encrypt", "decrypt"],
-  );
+  const key = await dataKey(env);
   const scope = code + "/" + slot;
   const active =
     "EXISTS(SELECT 1 FROM accounts JOIN sessions USING(subject) WHERE code=? AND disabled=0 AND id=? AND expires>unixepoch())";
@@ -180,7 +214,7 @@ export async function store(req, env, user, sessionId) {
             .prepare(
               "INSERT INTO records(account,slot,revision,data) SELECT ?,?,?,? WHERE " +
                 active +
-                " AND (SELECT count(*) FROM records WHERE account=?)<5001 ON CONFLICT(account,slot) DO NOTHING RETURNING revision",
+                " AND (SELECT count(*) FROM records WHERE account=? AND slot<>'admin-email')<5001 ON CONFLICT(account,slot) DO NOTHING RETURNING revision",
             )
             .bind(code, slot, next, blob, code, sessionId, code)
             .first()
@@ -210,7 +244,7 @@ export async function store(req, env, user, sessionId) {
   }
   const days = await db
     .prepare(
-      "SELECT slot FROM records WHERE account=? AND slot<>'fitness' ORDER BY slot DESC",
+      "SELECT slot FROM records WHERE account=? AND slot NOT IN ('fitness','admin-email') ORDER BY slot DESC",
     )
     .bind(code)
     .all();
