@@ -27,6 +27,7 @@ const assets = [
   "atlas",
   "home",
   "figure",
+  "angles",
   "motion",
   "library",
   "checkins",

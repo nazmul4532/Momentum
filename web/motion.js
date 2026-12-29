@@ -86,7 +86,7 @@ function demoPeriod(id, tempo) {
   const base = demoPeriods[id] || 2380;
   return tempo === "slow" ? base * 1.5 : tempo === "pause" ? base + 650 : base;
 }
-function demoFrame(id, elapsed, tempo) {
+function demoFrame(id, elapsed, tempo, dual = true) {
   const period = demoPeriod(id, tempo);
   const cycles = elapsed / period,
     phase = cycles % 1;
@@ -113,7 +113,7 @@ function demoFrame(id, elapsed, tempo) {
       swap(10, 18);
     }
   }
-  return pose(id, u, p);
+  return pose(id, u, p, dual ? exerciseAngle(id, u, p, !!(Math.floor(cycles) % 2)) : "");
 }
 // Solve an elbow or knee between two planted endpoints, preserving the bend direction.
 function bend(p, root, joint, end, upper, lower, sign) {
@@ -323,7 +323,8 @@ function demoGuide(id, tempo) {
   const hold = catalog[id].type === "hold";
   return `<div class="demo"><div class="still">${still}</div><div hidden class="motionStage"></div>
     <div class="demoControls"><button type="button" class="link playMotion" data-demo="${id}" data-tempo="${tempo === "slow" || tempo === "pause" ? tempo : "normal"}" aria-pressed="false">${hold ? "▶ Show breathing" : "▶ Play movement"}</button>
-    ${hold ? "<small hidden>Hold steady · Breathe normally</small>" : '<select hidden aria-label="Demo speed"><option value="0.75">0.75×</option><option selected value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select>'}</div></div>`;
+    ${hold ? "<small hidden>Hold steady · Breathe normally</small>" : '<select hidden aria-label="Demo speed"><option value="0.75">0.75×</option><option selected value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select>'}
+    ${angleKinds.has(id) ? '<button hidden type="button" class="link" data-angle aria-label="Second view" aria-pressed="true">2 views</button>' : ""}</div></div>`;
 }
 function autoDemo(dialog) {
   const button = dialog.querySelector("[data-demo]");
@@ -348,6 +349,15 @@ function playDemo(btn) {
     still = box.querySelector(".still"),
     dialog = box.closest("dialog");
   const control = btn.nextElementSibling;
+  const angle = box.querySelector("[data-angle]");
+  if (angle) {
+    angle.hidden = false;
+    angle.onclick = () => {
+      const dual = angle.getAttribute("aria-pressed") !== "true";
+      angle.setAttribute("aria-pressed", String(dual));
+      angle.textContent = dual ? "2 views" : "1 view";
+    };
+  }
   const original = btn.textContent;
   field.hidden = false;
   still.hidden = true;
@@ -360,6 +370,7 @@ function playDemo(btn) {
   function stop() {
     cancelAnimationFrame(task);
     field.hidden = control.hidden = true;
+    if (angle) angle.hidden = true;
     field.replaceChildren();
     still.hidden = false;
     btn.textContent = original;
@@ -382,7 +393,9 @@ function playDemo(btn) {
           !document.querySelector("dialog[open]:not(#session)"))
       ) {
         elapsed += delta * (Number(control.value) || 1);
-        field.innerHTML = demoFrame(id, elapsed, btn.dataset.tempo);
+        field.innerHTML = demoFrame(
+          id, elapsed, btn.dataset.tempo, angle?.getAttribute("aria-pressed") === "true",
+        );
       }
     }
     task = requestAnimationFrame(draw);
