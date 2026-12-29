@@ -965,3 +965,16 @@ body .visuallyHidden {
 @media (max-width: 515px) {
   .sidebar .brand div:last-child { display: none; }
 }
+
+#buddyButtonName {
+  display: block;
+  max-width: min(9em, 100%);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#coachPanel header div { min-width: 0; }
+#coachHeading, #buddyPreferences, #personalPanel .personalLinks button,
+#privacyTitle, .privacyBody .toggleRow span, .changeWorkout {
+  overflow-wrap: anywhere;
+}

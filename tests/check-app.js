@@ -73,6 +73,17 @@ assert.equal(run('catPresets.every(({catStyle,...legacy})=>catLook(legacy).catSt
 assert.equal(run('catLook({cat:"Pip",coat:"Silver"}).catStyle'),"Detailed");
 assert.equal(run('catLook({...catPresets[0],catStyle:"Detailed"}).catStyle'),"Detailed");
 assert.doesNotMatch(run("journey()"), /Neko/);
+run(`(()=>{
+  const previous = state.profile.cat;
+  for (const cat of [...catPresets.map(p => p.cat), "Kit <img> & Co"]) {
+    state.profile.cat = cat;
+    if (!renderToday().includes("Adjust with " + esc(cat)) ||
+        !reportPreferences(normalizePersonal()).includes("What " + esc(cat) + " can see") ||
+        !buddyPanel(normalizePersonal()).includes(esc(cat) + " · Personality"))
+      throw Error("Companion name mismatch");
+  }
+  state.profile.cat = previous;
+})()`);
 assert.equal(run('catLook().cat'),"Neko");
 assert.equal(run('catLook({coat:"invalid"}).coat'),"Midnight");
 assert.equal(run('savedCats(Array(20).fill(catPresets[0])).length'),8);
@@ -201,7 +212,7 @@ console.log("PASS: cross-year schedules, specific dates, invalid ranges and part
 run("navigate('coach')");
 assert.match(
   document.querySelector("#coachStream").innerHTML,
-  /Offline workout coach/,
+  /Offline mode/,
 );
 assert.match(run("renderCoach()"),/data-prompt="Show my progress"/);
 assert.match(run("renderCoach()"),/data-prompt="Show wall push-ups"/);

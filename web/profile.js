@@ -219,8 +219,8 @@ function openProfile(first = false, inventory = null) {
     el("gearHint").textContent =
       message || "Bodyweight warm-ups are always available.";
     el("focusHint").textContent = v.focuses.includes("Balanced variety")
-      ? "Balanced variety lets Coach choose."
-      : "Coach rotates your choices.";
+      ? "Balanced variety lets " + buddyLabel() + " choose."
+      : buddyLabel() + " rotates your choices.";
     for (const input of form.querySelectorAll("input[type=range]"))
       input.previousElementSibling.textContent = input.value + "%";
     if (!first) applyProfile(v);

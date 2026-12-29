@@ -293,8 +293,8 @@ function finishCheck() {
  <div class="ratings">${efforts.map((v, i) => `<button class="secondary" data-rate="${v}" aria-pressed="${d.effort === v}">${["Too easy", "Just right", "Too hard"][i]}</button>`).join("")}</div>
  <p id="responseNote" role="status"></p>
  <label class="feedbackField">Training preference<select id="trainingPreference"><option value="">No preference</option>${trainingPreferences.map((v) => `<option>${v}</option>`).join("")}</select></label>
- <label class="feedbackField">Anything else you want the coach to change?<textarea id="trainingRequest" rows="2" maxlength="360" placeholder="Optional · More leg work, shorter sets…"></textarea></label>
- <small>Freehand only and No jumping also update Profile. Your message goes to Coach when you request a plan.</small>
+ <label class="feedbackField">Anything else you want ${buddyName()} to change?<textarea id="trainingRequest" rows="2" maxlength="360" placeholder="Optional · More leg work, shorter sets…"></textarea></label>
+ <small>Freehand only and No jumping also update Profile. Your message goes to ${buddyName()} when you request a plan.</small>
  <div class="step-actions"><button class="primary" data-step="suggest">Preview next workout</button><button class="secondary" data-step="exit">Done</button></div>
  <button class="link" data-step="bonus">Something else today? · 2 min easy walk</button>`;
   el("trainingPreference").value = d.preference ?? coachingMemory().preference;
@@ -320,7 +320,7 @@ function updateFeedback() {
       easy: "Try a little more next time, keeping the same weights.",
       steady: "Keep the same level of effort and vary the movements.",
       hard: "Let’s ease back and leave time for recovery.",
-    }[d.effort] || "Rate this workout to help your coach plan the next one.";
+    }[d.effort] || "Rate this workout to help " + buddyLabel() + " plan the next one.";
   for (const b of session.querySelectorAll("[data-rate]"))
     b.setAttribute("aria-pressed", b.dataset.rate === d.effort);
   session.querySelector('[data-step="bonus"]').hidden = d.effort === "hard";

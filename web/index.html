@@ -104,7 +104,7 @@
             Progress</button
           ><button
             id="openDiary"
-            aria-description="Private daily journal entries by date. Coach cannot read your journal."
+            aria-description="Private daily journal entries by date. Journal entries stay out of AI prompts."
             class="nav"
             aria-haspopup="dialog"
           >
@@ -191,7 +191,7 @@
                   data-personal="buddy"
                   aria-description="Personality, memories and reminders"
                 >
-                  Coach preferences
+                  <span id="buddyPreferences">Preferences</span>
                 </button>
                 <button id="installApp" hidden>Install Momentum</button>
                 <button
@@ -217,21 +217,21 @@
       </main>
       <button
         id="coachButton"
-        aria-label="Coach"
-        title="Workout coach"
+        aria-label="Chat"
+        title="Open chat"
         data-act="coach"
         aria-haspopup="dialog"
       >
-        <img data-buddy-icon src="buddy.svg" width="28" height="28" alt="" />Coach
+        <img data-buddy-icon src="buddy.svg" width="28" height="28" alt="" /><span id="buddyButtonName">Chat</span>
       </button>
       <dialog id="coachPanel" aria-labelledby="coachHeading">
         <header>
           <div>
-            <h2 id="coachHeading">Coach</h2>
+            <h2 id="coachHeading">Chat</h2>
             <small id="coachDate"></small>
           </div>
           <button class="link" data-personal="buddy">Preferences</button
-          ><button class="close" data-close aria-label="Minimize coach">
+          ><button class="close" data-close aria-label="Minimize chat">
             ×
           </button>
         </header>
@@ -255,7 +255,7 @@
           </select>
           <textarea
             id="prompt"
-            aria-label="Message Coach"
+            aria-label="Message"
             rows="2"
             maxlength="1000"
             required

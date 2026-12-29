@@ -216,7 +216,7 @@ async function generateWeek(e) {
   for (const input of form.elements) input.disabled = true;
   output.classList.add("pendingLine");
   output.textContent = ai
-    ? "Your coach is building seven days…"
+    ? buddyLabel() + " is planning your week…"
     : "Preparing your week…";
   let source = "offline",
     chosen = [

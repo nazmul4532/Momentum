@@ -15,6 +15,14 @@ function detectDesktop(info) {
   el("quit").hidden = !desktop || !ownerPC || location.search !== "?studio";
 }
 function syncTools() {
+  const name = buddyLabel();
+  el("buddyButtonName").textContent = name;
+  el("coachHeading").textContent = name;
+  el("buddyPreferences").textContent = name + "’s preferences";
+  el("coachButton").title = "Chat with " + name;
+  el("prompt").setAttribute("aria-label", "Message " + name);
+  el("prompt").placeholder = "Ask " + name + "…";
+
   const button = el("coachButton");
   const received =
     messages.at(-1)?.role === "assistant" && !el("coachPanel").open && !busy;
@@ -26,11 +34,11 @@ function syncTools() {
   button.classList.toggle("replyReady", unread);
   button.setAttribute(
     "aria-label",
-    busy ? "Coach is thinking" : unread ? "Coach · New reply" : "Coach",
+    busy ? name + " is thinking" : unread ? name + " · New reply" : "Chat with " + name,
   );
   if (unread && !button.dataset.announced) {
     button.dataset.announced = "true";
-    notify("Coach replied");
+    notify(name + " replied");
   }
   if (!unread) delete button.dataset.announced;
   if (typeof aiBlock === "function" && aiBlock()) {
@@ -51,8 +59,8 @@ function syncTools() {
     : "AI off";
   el("power").setAttribute("aria-pressed", on);
   el("power").title = on
-    ? "Switch to the offline coach"
-    : "Use the local AI coach";
+    ? "Use " + name + " offline"
+    : "Enable local AI for " + name;
   el("theme").textContent =
     root.dataset.theme === "dark" ? "Light mode" : "Dark mode";
 }
@@ -80,7 +88,7 @@ el("power").onclick = () => {
   const enable = state.profile.mode !== "ai";
   switchAI(enable ? "ai" : "offline");
   if (enable && !state.profile.model) navigate("settings");
-  notify(enable ? "Local AI selected" : "Offline coach selected");
+  notify(enable ? "Local AI selected" : buddyLabel() + " is offline");
 };
 el("theme").onclick = () => {
   root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
