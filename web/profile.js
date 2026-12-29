@@ -284,6 +284,12 @@ function openProfile(first = false, inventory = null) {
       return fields.dumbbellKg.reportValidity();
     }
     Object.assign(state.profile, profileOptions({ ...options, dumbbellKg: sizes, setup: true }));
+    if (inventory !== null && messages.at(-1)?.inventory) {
+      delete messages.at(-1).inventory;
+      messages.at(-1).text = availableLoads().length
+        ? "Your dumbbells · " + availableLoads().join(", ") + " kg. Ask “What weight should I use today?”"
+        : "No dumbbell sizes enabled.";
+    }
     requestVersion++;
     busy = false;
     proposal = null;
