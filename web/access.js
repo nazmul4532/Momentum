@@ -131,7 +131,7 @@ function securityOptions(dialog, warn) {
   if (phone) return;
   area.insertAdjacentHTML(
     "beforeend",
-    '<details><summary>Connect my phone</summary><p>The owner must enable Phone access first. Open the private address on your phone and choose “Use a phone code”. Anyone with this code on your network can sign in as you.</p><button class="secondary" id="handoff">Create phone code</button><output id="handCode"></output></details>',
+    '<details><summary>Connect my phone</summary><p>Enable Phone access on the owner’s PC, then choose “Use a phone code” on your phone. Anyone on your network with this code can sign in as you.</p><button class="secondary" id="handoff">Create phone code</button><output id="handCode"></output></details>',
   );
   el("handoff").onclick = async () => {
     try {
@@ -164,7 +164,7 @@ function securityOptions(dialog, warn) {
   area.insertAdjacentHTML(
     "beforeend",
     `<details><summary>${title}</summary><form id="googlePanel" class="setting">
- ${config ? googleSetupSteps() : linked ? "<p>Removing Google signs you out everywhere. Use your Momentum password next time.</p>" : "<p>Enter your Momentum password again, press Link Google and choose your account. Keep this window open until you see “Google linked”. Momentum stores a digest of the account ID. It requests no email, profile or fitness data from Google.</p>"}
+ ${config ? googleSetupSteps() : linked ? "<p>Removing Google signs you out everywhere. Use your Momentum password next time.</p>" : "<p>Choose your Google account and keep this window open until “Google linked” appears. Momentum stores a digest of the account ID and requests no email, profile or fitness data.</p>"}
  <label>Momentum password<input type="password" required autocomplete="current-password"></label><button class="secondary">${title}</button><p role="alert" class="error"></p></form></details>`,
   );
   if (config)

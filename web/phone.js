@@ -112,8 +112,8 @@ async function phoneLink() {
            <img alt="Phone sign-in address" src="${esc(info.qr)}">
            <input readonly aria-label="Phone sign-in address" value="${esc(info.url)}">
            <p>In Android Chrome, choose ⋮ → Add to Home screen → Install.</p>
-           <p class="tip">Keep Momentum open or minimized. Closing it disconnects phones.</p>`
-        : `<p>Connect both devices to your personal Tailscale network. Enable HTTPS to get a sign-in QR code.</p>
+           <p class="tip">Keep Momentum open or minimized to stay connected.</p>`
+        : `<p>Connect both devices to your personal Tailscale network.</p>
            <small>Requires Tailscale HTTPS certificates. Certificate logs include your PC’s DNS name.</small>`) +
       `<button id="shareAction" class="${info.active ? "danger" : "primary"}">${info.active ? "Stop phone access" : "Enable HTTPS"}</button><p class="error" role="alert"></p>`;
     el("shareAction").onclick = async (e) => {
@@ -140,12 +140,12 @@ async function profileDialog() {
   dialog.innerHTML =
     dialogHead("Your account") +
     `<p><b>${esc(identity.name)}</b> · ${identity.owner ? "Owner" : identity.googleOnly ? "Family member · Google sign-in" : "Family member"}</p>
- <div class="familyButtons"><button class="primary" id="logout">Sign out</button>${ownerPC && location.search === "?studio" ? '<button class="secondary" id="lockHost">Sign out & minimize</button>' : ""}</div>
+ ${ownerPC && location.search === "?studio" ? '<div class="familyButtons"><button class="secondary" id="lockHost">Sign out & minimize</button></div>' : ""}
  <div id="security"></div><details><summary>Change password</summary><form id="passwordForm" class="setting"><label>Current password<input type="password" name="old" required autocomplete="current-password"></label><label>New password · 15 or more characters<input name="password" type="password" required minlength="15" maxlength="256" autocomplete="new-password"></label><button class="secondary">Change and sign out everywhere</button></form></details>
  <p class="error" role="alert"></p>
  ${
    ownerPC
-     ? `<h3>Family access</h3><p>Only you manage access. Workouts and journals stay private.</p><div id="joinRequests"></div><details><summary>Invite with a code</summary><p>Share the single-use code privately. It expires in 24 hours.</p>
+     ? `<h3>Family access</h3><p>Each member has private workouts and a journal.</p><div id="joinRequests"></div><details><summary>Invite with a code</summary><p>Share privately. Valid once for 24 hours.</p>
  <div class="familyButtons"><button class="secondary" id="invite">Create invite</button><button class="link" id="cancelInvites">Cancel pending invites</button></div>
  <output id="inviteCode"></output></details><div id="familyList"></div>`
      : ""
@@ -163,7 +163,6 @@ async function profileDialog() {
         }
       }
     };
-  el("logout").onclick = () => signOut(warn);
   if (identity.googleOnly) {
     const form = el("passwordForm");
     if (phone) form.closest("details").hidden = true;

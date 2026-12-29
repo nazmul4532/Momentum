@@ -6,7 +6,7 @@
 
 Open Momentum on the host PC. Enter your Momentum username and password, then choose **Sign in**. A linked Google account also works on the PC. Sessions expire after 12 hours or a server restart. If you see **Create owner account** unexpectedly, stop and check the Windows login and [database location](backups.md) before registering again.
 
-**Account** manages sign-in, sessions and family access. **Profile** manages training, volume, appearance and workout data. Choose **Account → Sign out** before another person uses the same browser. Changing your password ends all your sessions. **Sign out on all devices** is also available under Account.
+**Account** manages sign-in, sessions and family access. **Profile** manages training, volume, appearance and workout data. Open your initial at the top right and choose **Sign out** before another person uses the same browser. Changing your password ends all your sessions. **Sign out on all devices** is also available under Account.
 
 ## Invite someone with a password
 

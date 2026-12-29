@@ -93,7 +93,7 @@ function authScreen(action) {
     login = action === "login";
   gate.innerHTML = `<section class="login"><img src="buddy.svg" alt=""><div class="eyebrow">Momentum · Home fitness</div>
  <h1>${first ? "Set up your account" : login ? "Welcome back" : "Join your family"}</h1>
- <p>${first ? "Use this account for your own workouts. As owner, you also approve family members and control phone access." : login ? "Sign in to your private training journal." : "Use the one-time invitation from your Momentum owner."}</p>
+ ${login ? "" : first ? "<p>As owner, you manage family accounts and phone access.</p>" : "<p>Use your one-time invitation code.</p>"}
  <form id="enter"><label>Username<input required name="name" autocomplete="username" pattern="[A-Za-z0-9][A-Za-z0-9._\\-]{2,31}" title="3–32 letters, digits, dots, underscores or hyphens. Begin with a letter or number." autocapitalize="none" spellcheck="false" maxlength="32"></label>
  ${action === "join" ? '<label>Invitation code<input required name="code" autocomplete="off" autocapitalize="none" spellcheck="false"></label>' : ""}
  <label>Password<input required type="password" name="password" autocomplete="${login ? "current" : "new"}-password" minlength="15" maxlength="256"></label>
