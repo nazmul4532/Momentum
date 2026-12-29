@@ -68,7 +68,7 @@ function weightChart(rows) {
     (((dateSpan(rows[0].day, r.day) - 1) * 1000) / span).toFixed(2);
   const y = (v) => (((hi - v) * 200) / (hi - lo)).toFixed(2);
   const series = (key, color, width) =>
-    `<polyline fill="none" vector-effect="non-scaling-stroke" stroke="${color}" stroke-linejoin="round" stroke-width="${width}" points="${rows.map((r) => x(r) + "," + y(r[key])).join(" ")}"/>`;
+    `<polyline fill="none" vector-effect="non-scaling-stroke" stroke="${color}" stroke-dasharray="${key === "kg" ? "5 4" : "none"}" stroke-linejoin="round" stroke-width="${width}" points="${rows.map((r) => x(r) + "," + y(r[key])).join(" ")}"/>`;
   const ticks = [hi, (hi + lo) / 2, lo];
   const trend = rows.some((r) => r.samples > 1);
   return `<div class="weightLegend"><span>● Weigh-in</span>${trend ? "<span>━ 7-day average</span>" : ""}</div>
@@ -77,7 +77,7 @@ function weightChart(rows) {
     <div id="weightGraph" tabindex="0" role="slider" aria-label="Weigh-in by date" aria-valuemin="1" aria-valuemax="${rows.length}" aria-valuenow="${rows.length}" aria-valuetext="${weightDate(rows.at(-1).day)}, ${rows.at(-1).kg} kg">
     <svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
     <path d="M0 0H1000M0 100H1000M0 200H1000" stroke="var(--line)" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>
-    ${series("kg", "var(--green)", 2)}${trend ? series("average", "var(--weightLine)", 3) : ""}
+    ${series("kg", "var(--weightDot)", 2)}${trend ? series("average", "var(--weightLine)", 3) : ""}
     </svg>
     ${rows.map((r, i) => `<i data-sample="${i}" data-day="${r.day}" data-average="${r.average.toFixed(1)}" style="left:${+x(r) / 10}%;top:${+y(r.kg) / 2}%" ${i === rows.length - 1 ? 'class="picked"' : ""}></i>`).join("")}
     </div>
