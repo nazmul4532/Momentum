@@ -41,6 +41,16 @@ function weightSeries(weights, days, end) {
   }
   return results;
 }
+function weightSettings(hidden = state.personal?.hideWeight, weights = state.weights) {
+  const started = Object.keys(weights || {}).length > 0;
+  const action = started ? "Open weight tracker" : "Log first weight";
+  return `<div class="weightSettings">
+    <h3>Weight tracking</h3>
+    <label class="weightOption"><input type="checkbox" id="showWeight" ${hidden ? "" : "checked"}>Show Weight tab</label>
+    <small>Optional. Hiding the tab keeps your entries.</small>
+    <button type="button" id="openWeight" class="secondary" ${hidden ? "hidden" : ""} data-view="weight">${action} →</button>
+  </div>`;
+}
 function weightCard() {
   if (state.personal?.hideWeight) return "";
   const rows = weightSeries(state.weights || {}, 0, today()),
@@ -190,6 +200,7 @@ document.addEventListener("change", (e) => {
     state.personal ??= normalizePersonal();
     state.personal.hideWeight = !e.target.checked;
     el("weightNav").hidden = state.personal.hideWeight;
+    el("openWeight").hidden = state.personal.hideWeight;
     persist();
   }
 });

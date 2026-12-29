@@ -188,6 +188,10 @@ run(`(()=>{
   const rows=weightSeries(entries,7,"2026-12-30");
   if(rows.length!==2 || rows[0].average!==82 || rows[1].average!==81.5)
     throw Error("Rolling averages must use seven calendar days, ignoring gaps and future data");
+  if (!weightSettings(false,{}).includes("Log first weight") ||
+      !weightSettings(true,entries).includes('hidden data-view="weight"') ||
+      !weightSettings(false,entries).includes("Open weight tracker"))
+    throw Error("Profile must offer weight tracking after skipped setup");
   const chart=weightChart(weightSeries(entries,0,"2026-12-30"));
   if(/NaN|Infinity/.test(chart)||!chart.includes("left:12.5%"))throw Error("Uneven day spacing");
   if(!normalizePersonal({hideWeight:true}).hideWeight || normalizePersonal({hideWeight:true}).weightReports)

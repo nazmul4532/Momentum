@@ -168,4 +168,4 @@ Open your companion or **Progress** to see the last six weeks, current streak an
 
 Open **View all 72 badges** and tap a challenge to compare Bronze, Silver, Gold and Prism. There are 12 challenges and 24 individual milestones. Your existing workout history counts. Weight changes never earn badges.
 
-On **Today**, choose **Weight** to log a weigh-in or see your trend. If hidden, turn on **Show Weight tab** under Profile. The first weigh-in during setup is optional. Use the music note to open the player and the speaker to mute music independently of workout cues.
+On **Today**, choose **Weight** to log a weigh-in or see your trend. If hidden, turn on **Show Weight tab** under Profile. If you skip the optional first weigh-in, open **Profile & settings → Weight tracking**, enable **Show Weight tab** if needed, then select **Log first weight**. This leaves companion report permissions unchanged. Use the music note to open the player and the speaker to mute music independently of workout cues.
