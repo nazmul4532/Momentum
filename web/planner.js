@@ -141,99 +141,22 @@ function buildRoutine(block, minutes) {
   ];
 }
 let planning = false;
-// A training plan is seven consecutive local dates. Calendar reports and
-// explicit "this week" questions still use Monday through Sunday.
-function planDatesFrom(start) {
-  return Array.from({ length: 7 }, (_, i) => shift(start, i));
+function weekStartControl(id) {
+  return `<label>Week starts on<select id="${id}" name="weekStart">
+    <option>Monday</option><option ${state.personal?.weekStart === "Sunday" ? "selected" : ""}>Sunday</option>
+  </select></label>`;
 }
-function trainingWeek(day = selected) {
-  const starts = state.personal?.planStarts || {};
-  for (let i = 0; i < 7; i++) {
-    const start = shift(day, -i);
-    if (starts[start]) return planDatesFrom(start);
-  }
-  return weekKeys(day);
+function remainingWeek(start, weekStart) {
+  return weekKeys(start, weekStart).filter((k) => k >= start);
 }
-function saveWeekRange(keys) {
-  if (keys.length !== 7 || keys.some((day, i) => day !== shift(keys[0], i)))
-    return;
-  state.personal ??= normalizePersonal();
-  const starts = (state.personal.planStarts ??= {});
-  for (const start of Object.keys(starts)) {
-    if (start <= keys[6] && shift(start, 6) >= keys[0]) delete starts[start];
-  }
-  starts[keys[0]] = true;
-}
-function planRangeLabel(start) {
+function planRangeLabel(keys) {
   const label = (day) =>
     formatted(day, { weekday: "short", month: "short", day: "numeric" });
-  return label(start) + " – " + label(shift(start, 6));
-}
-// Keep planned strength sessions apart when a protected day falls in the
-// middle of the window. Count any retained strength work toward the target.
-function placeWeekBlocks(keys, chosen, target) {
-  const fixed = keys.filter(
-    (k) => lockedDay(k) && strengthPlan(getDay(k).plan),
-  );
-  const busy = new Set(fixed);
-  for (const k of [shift(keys[0], -1), shift(keys[6], 1)]) {
-    if (state.days[k] && strengthPlan(state.days[k].plan)) busy.add(k);
-  }
-  const strength = chosen.filter((b) => Object.hasOwn(blocks, b));
-  const available = keys.filter(
-    (k) => !lockedDay(k) && !busy.has(shift(k, -1)) && !busy.has(shift(k, 1)),
-  );
-  const goal = Math.max(0, target - fixed.length);
-  const preferred = keys.filter((k, i) => Object.hasOwn(blocks, chosen[i]));
-  let best = [],
-    cost = Infinity;
-  // At most seven dates, so evaluate all spaced placements and keep the
-  // closest match to the planner's original distribution.
-  function search(indices, at) {
-    const score = indices.reduce(
-      (total, k, i) =>
-        total +
-        Math.abs(keys.indexOf(k) - keys.indexOf(preferred[i])) +
-        (chosen[keys.indexOf(k)] === "rest" ? 4 : 0),
-      0,
-    );
-    if (
-      indices.length > best.length ||
-      (indices.length === best.length && score < cost)
-    ) {
-      best = indices;
-      cost = score;
-    }
-    if (indices.length >= goal || indices.length >= strength.length) return;
-    for (let i = at; i < available.length; i++) {
-      if (indices.length && shift(indices.at(-1), 1) === available[i]) continue;
-      search([...indices, available[i]], i + 1);
-    }
-  }
-  search([], 0);
-  const other = chosen.filter(
-    (b, i) => !lockedDay(keys[i]) && !Object.hasOwn(blocks, b),
-  );
-  const free = keys.length - keys.filter(lockedDay).length - best.length;
-  while (other.length > free)
-    other.splice(
-      Math.max(
-        0,
-        other.findIndex((b) => b !== "rest"),
-      ),
-      1,
-    );
-  while (other.length < free) other.splice(0, 0, "mobility");
-  return keys.map((k, i) =>
-    lockedDay(k)
-      ? chosen[i]
-      : best.includes(k)
-        ? strength.shift()
-        : other.shift(),
-  );
+  return keys.length === 1 ? label(keys[0]) + " · 1 day" :
+    label(keys[0]) + " – " + label(keys.at(-1)) + " · " + keys.length + " days";
 }
 function weekPanel() {
-  const week = trainingWeek();
+  const week = weekKeys();
   return `<section class="card planner"><div class="card-head"><div><h2>Weekly plan</h2><p>${formatted(week[0], { month: "short", day: "numeric" })} – ${formatted(week[6], { month: "short", day: "numeric" })}</p></div>
  <button class="secondary" data-act="plan-week">Plan my week</button></div>
  ${week
@@ -249,39 +172,34 @@ function openPlanner() {
   const ai = !aiBlock() && state.profile.mode === "ai" && state.profile.model;
   dialog.innerHTML = `<div class="modal-head"><h2>Plan my week</h2><button class="close" aria-label="Close" data-close>×</button></div>
  <form id="planOptions" class="setting">
- <label>Start date<input type="date" name="start" required min="${today()}" max="9999-12-25" value="${selected < today() ? today() : selected}"></label>
- <div class="weekStarts">${[
-   ["Today", today()],
-   ["Tomorrow", shift(today(), 1)],
-   ["Next Monday", shift(weekKeys(today())[0], 7)],
- ]
-   .map(
-     ([title, date]) =>
-       `<button class="secondary" type="button" data-start="${date}">${title}</button>`,
-   )
-   .join("")}</div>
+ ${weekStartControl("planWeekStart")}
+ <label>Plan from<input type="date" name="start" required min="${today()}" max="9999-12-25" value="${selected < today() ? today() : selected}"></label>
+ <div class="weekStarts"><button class="secondary" type="button" data-start="${today()}">Today</button>
+ <button class="secondary" type="button" data-start="" id="nextPlanWeek">Next week</button></div>
  <div id="planRange" aria-live="polite"></div>
  <label>Session target<select name="minutes">${[10, 15, 20, 25, 30].map((n) => `<option ${n === Math.min(30, Math.max(10, Math.round(state.profile.goal / 5) * 5)) ? "selected" : ""} value="${n}">${n} minutes</option>`).join("")}</select></label>
- <label>Strength days<select name="strength">${[1, 2, 3].map((n) => `<option ${n === Math.min(state.profile.weekly, 3) ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+ <label>Weekly strength target<select name="strength">${[1, 2, 3].map((n) => `<option ${n === Math.min(state.profile.weekly, 3) ? "selected" : ""}>${n}</option>`).join("")}</select></label>
  <label>Preference<select name="preference"><option value="profile">My profile · ${esc(styleText(state.profile))}</option><option>Balanced variety</option><option>More cycling</option><option>More walking</option><option>Bodyweight strength</option><option>Supported strength</option><option>Freehand</option><option>Dumbbells</option><option>Leg day</option><option>Arm workout</option><option>Core</option></select></label>
- <p>Seven days, including rest. Edits and logs stay intact.</p>
+ <p>Completed sessions count toward your goal. Edits and logs stay intact.</p>
  <button class="primary" type="submit">${ai ? "Generate with AI" : "Build offline plan"}</button></form><div id="weekResult" role="status"></div>`;
   dialog.showModal();
   dialog.scrollTop = 0;
   const form = el("planOptions"),
     field = form.elements.start;
   function update() {
+    const boundary = form.elements.weekStart.value;
+    el("nextPlanWeek").dataset.start = shift(weekKeys(today(), boundary)[0], 7);
     const valid =
       validDate(field.value) &&
       field.value >= today() &&
       field.value <= "9999-12-25";
     el("planRange").textContent = valid
-      ? planRangeLabel(field.value)
+      ? planRangeLabel(remainingWeek(field.value, boundary))
       : "Choose today or a later date.";
     for (const b of form.querySelectorAll("[data-start]"))
       b.setAttribute("aria-pressed", String(b.dataset.start === field.value));
   }
-  field.oninput = update;
+  form.elements.weekStart.onchange = field.oninput = update;
   form.onclick = (e) => {
     const b = e.target.closest("[data-start]");
     if (b) {
@@ -327,7 +245,11 @@ async function generateWeek(e) {
   memory.trainingStyle = style;
   if (["Freehand only", "No jumping"].includes(memory.preference))
     memory.preference = "";
-  const keys = planDatesFrom(start);
+  const boundary = values.weekStart;
+  const keys = remainingWeek(start, boundary);
+  const slots = scheduleSlots(keys, n, boundary);
+  const last = slots.at(-1);
+  if (last?.kind === "easy" && last.date === keys.at(-1)) last.kind = "rest";
   const ai = !aiBlock() && state.profile.mode === "ai" && state.profile.model;
   const output = el("weekResult");
   const version = requestVersion;
@@ -337,19 +259,15 @@ async function generateWeek(e) {
   output.textContent = ai
     ? buddyLabel() + " is planning your week…"
     : "Preparing your week…";
-  let source = "offline",
-    chosen = [
-      "foundation",
-      "walk",
-      n === 3 ? "supported" : "mobility",
-      n === 2 ? "bodyweight" : "bike",
-      n === 3 ? "bodyweight" : n === 2 ? "bike" : "stroll",
-      "mobility",
-      "rest",
-    ];
+  let source = "offline", lift = 0, cardio = 0;
+  let chosen = slots.map(({kind}) => {
+    if (kind === "strength") return ["foundation", "supported", "bodyweight"][lift++];
+    if (kind === "cardio") return cardio++ % 2 ? "bike" : "walk";
+    return kind === "rest" ? "rest" : "mobility";
+  });
   try {
-    if (ai && !keys.every(lockedDay)) {
-      const recent = keys.map((k) => {
+    if (ai && slots.length) {
+      const recent = weekKeys(start, boundary).map((k) => {
         const d = getDay(shift(k, -7));
         return { done: completed(d), minutes: activeMinutes(d) };
       });
@@ -357,6 +275,7 @@ async function generateWeek(e) {
         method: "POST",
         body: JSON.stringify({
           ...values,
+          slots,
           preference: pref === "profile" ? styleText(style) : pref,
           minutes,
           model: state.profile.model,
@@ -365,7 +284,7 @@ async function generateWeek(e) {
         }),
       });
       const answer = await response.json();
-      if (!response.ok || answer.blocks?.length !== 7) throw Error();
+      if (!response.ok || answer.blocks?.length !== slots.length) throw Error();
       chosen = answer.blocks;
       source = "ai";
     }
@@ -377,7 +296,7 @@ async function generateWeek(e) {
   }
   if (version !== requestVersion || !output.isConnected || !el("planner").open)
     return;
-  chosen = placeWeekBlocks(keys, chosen, n);
+  const byDate = new Map(slots.map((slot, i) => [slot.date, chosen[i]]));
   const preferences = {
     Freehand: ["freehand", "mat"],
     Dumbbells: ["lightweights", "dumbbells"],
@@ -389,9 +308,9 @@ async function generateWeek(e) {
     strengthSlot = 0,
     cardioSlot = 0;
   const used = new Set();
-  const days = keys.map((key, i) => {
-    if (lockedDay(key)) return { key, plan: getDay(key).plan, locked: true };
-    let block = chosen[i];
+  const days = keys.map((key) => {
+    if (!byDate.has(key) || lockedDay(key)) return { key, plan: getDay(key).plan, locked: true };
+    let block = byDate.get(key);
     const slot = Object.hasOwn(blocks, block)
       ? strengthSlot++
       : ["walk", "bike", "mix", "stroll", "lowimpact"].includes(block)
@@ -434,17 +353,21 @@ async function generateWeek(e) {
 
   form.hidden = true;
   el("planner").scrollTop = 0;
+  const kept = days.every((d) => d.locked);
   const strengthDays = days.filter((d) => strengthPlan(d.plan)).length;
-  const kept = days.filter((d) => d.locked).length;
+  const summary = kept ? "These days are already saved. Choose another date." :
+    `${strengthDays} strength ${strengthDays === 1 ? "day" : "days"} in this preview · ${minutes} min target`;
+  const sourceLabel = source === "ai" ? "AI plan · " + esc(state.profile.model) :
+    ai ? "AI unavailable. Here’s an offline plan to review." : "Offline plan";
   output.innerHTML =
-    `<h3>${planRangeLabel(start)}</h3>${kept === 7 ? "<p>All seven days are protected. Choose another start date.</p>" : strengthDays !== n ? `<p>${strengthDays} of ${n} requested strength days fit around your saved plans.</p>` : ""}${kept === 7 ? "" : `<p>${source === "ai" ? "AI plan · " + esc(state.profile.model) : ai ? "AI unavailable. Here’s an offline plan to review." : "Offline plan"} · ${minutes} min target</p>${memory.scaleBack ? "<p>Recent feedback is reflected in a lighter plan.</p>" : ""}`}` +
+    `<h3>${planRangeLabel(keys)}</h3><p>${summary}</p>${kept ? "" : `<p>${sourceLabel}${memory.scaleBack ? " · Lighter plan based on recent feedback" : ""}</p>`}` +
     days
       .map(
         ({ key, plan, locked }) =>
           `<div class="review"><b>${formatted(key, { weekday: "short", day: "numeric", month: "short" })} · ${planName({ plan })}${locked ? " · Kept" : ""}</b><p>${plan.map((x) => esc(catalog[x.id].name) + " " + dose(x)).join(" · ") || "Rest and recharge"}</p></div>`,
       )
       .join("") +
-    `<div class="step-actions"><button class="secondary" data-retry>Change options</button><button class="primary" data-saveweek ${days.every((d) => d.locked) ? "disabled" : ""}>Use this week</button></div>`;
+    `<div class="step-actions"><button class="secondary" data-retry>Change options</button><button class="primary" data-saveweek ${kept ? "disabled" : ""}>Use this week</button></div>`;
   output.querySelector("[data-retry]").onclick = () => {
     form.hidden = false;
     output.innerHTML = "";
@@ -453,7 +376,8 @@ async function generateWeek(e) {
     for (const { key, plan, locked } of days)
       if (!locked && !lockedDay(key))
         state.days[key] = { ...getDay(key), plan, source, touched: false };
-    saveWeekRange(keys);
+    state.personal ??= normalizePersonal();
+    state.personal.weekStart = boundary;
     persist();
     el("planner").close();
     setDate(start);

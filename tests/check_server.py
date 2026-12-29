@@ -141,7 +141,7 @@ with tempfile.TemporaryDirectory() as temp:
             days={},
             weights={"2026-01-01": 71},
             personal=dict(
-                planStarts={"2026-12-30": True},
+                weekStart="Sunday",
                 enabled=True,
                 weightReports=True,
                 habitReports=False,

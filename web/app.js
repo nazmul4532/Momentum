@@ -55,8 +55,8 @@ const strengthSession = (d) =>
       catalog[x.id].type !== "cardio" && catalog[x.id].pattern !== "Cardio",
   );
 const ratio = (a, b) => Math.min(100, b ? Math.round((a / b) * 100) : 0);
-function weekKeys(s = selected) {
-  let n = (parseDate(s).getDay() + 6) % 7;
+function weekKeys(s = selected, start = state.personal?.weekStart) {
+  const n = (parseDate(s).getDay() + (start === "Sunday" ? 0 : 6)) % 7;
   return Array.from({ length: 7 }, (_, i) => shift(s, i - n));
 }
 function planName(d) {
@@ -553,6 +553,8 @@ document.addEventListener("submit", async (e) => {
   }
   if (f.id === "settingsForm") {
     state.profile.goal = clamp($("#goal").value, 5, 120);
+    state.personal ??= normalizePersonal();
+    state.personal.weekStart = $("#weekStart").value;
     state.profile.weekly = clamp($("#weekly").value, 1, 6);
     persist();
     render();

@@ -771,35 +771,34 @@ run(`(()=>{
   if (ambiguousRequest("Make it easier",null,true)) throw Error("Existing preview");
 })()`);
 
-// Rolling windows are distinct from Monday-based reporting and calendar queries.
-assert.deepEqual(datesFor("Plan my week starting Wednesday"),Array.from(run("planDatesFrom('2026-12-30')")));
-assert.deepEqual(datesFor("Plan my week"),Array.from(run("planDatesFrom('2026-12-29')")));
+assert.deepEqual(datesFor("Plan my week starting Wednesday"),newYear);
+assert.deepEqual(datesFor("Plan my week"),["2026-12-29", ...newYear]);
 assert.equal(datesFor("Plan the rest of this week").length,6);
 assert.equal(datesFor("Plan next week")[0],"2027-01-04");
 run(`(()=>{
   const old=state;
   state=copy(defaults);
-  state.personal=normalizePersonal();
-  const first=shift(today(),14);
-  for(let i=0;i<7;i++){
-    const keys=planDatesFrom(shift(first,i));
-    saveWeekRange(keys);
-    if(!keys.every(day=>trainingWeek(day).join()===keys.join()))throw Error("Split week");
-    if(weekKeys(keys[0]).some((d,n)=>parseDate(d).getDay()!==(n+1)%7))throw Error("Calendar shifted");
-    if (scheduleSlots(keys).filter(s=>s.kind==="strength").length>3)throw Error("Too many strength days");
+  for(const start of ["Sunday","Monday"]){
+    state.personal=normalizePersonal({weekStart:start});
+    const keys=weekKeys(shift(today(),14));
+    if(parseDate(keys[0]).getDay()!==(start==="Sunday"?0:1))throw Error("Week start");
+    for(let i=0;i<7;i++){
+      const dates=remainingWeek(keys[i]);
+      if(dates.join()!==keys.slice(i).join())throw Error("Wrong boundary");
+      for(let mask=0;mask<128;mask++){
+        state.days={};
+        keys.forEach((k,j)=>{if(mask&(1<<j))state.days[k]={touched:true,plan:[]};});
+        const slots=scheduleSlots(dates,3);
+        if(slots.map(s=>s.date).join()!==dates.filter(k=>!state.days[k]).join())throw Error("Protected day");
+        const lifts=slots.filter(s=>s.kind==="strength");
+        if(lifts.length>3||lifts.some((l,n)=>lifts[n+1]?.date===shift(l.date,1)))throw Error("Recovery");
+      }
+    }
+    state.days={[keys[0]]:{plan:[{...item("wall"),done:true}]}};
+    if(scheduleSlots(keys.slice(2),1).some(s=>s.kind==="strength"))throw Error("Weekly target exceeded");
+    if(requestedDates("Plan my week",keys[6]).join()!==keys[6])throw Error("Last day");
+    if(requestedDates("Wednesday to Friday",keys[0]).some((d,i)=>parseDate(d).getDay()!==i+3))throw Error("Weekday");
   }
-  const keys=planDatesFrom(first);
-  const chosen=["foundation","walk","supported","bike","bodyweight","mobility","rest"];
-  for(let mask=0;mask<128;mask++){
-    state.days={};
-    keys.forEach((k,i)=>{if(mask&(1<<i))state.days[k]={touched:true,plan:[]};});
-    const blocksForWeek=placeWeekBlocks(keys,chosen,3);
-    const active=keys.map((d,i)=>!lockedDay(d)&&Object.hasOwn(blocks,blocksForWeek[i]));
-    if(blocksForWeek.some(b=>!b)||active.some((x,i)=>x&&active[i+1])||active.filter(Boolean).length>3)throw Error("Invalid placement");
-  }
-  state.days={[keys[1]]:{plan:[{...item("wall"),completedSets:1}]}};
-  const kept=placeWeekBlocks(keys,chosen,3);
-  if(!lockedDay(keys[1])||Object.hasOwn(blocks,kept[0])||Object.hasOwn(blocks,kept[2]))throw Error("Protected day");
   state=old;
 })()`);
-console.log("PASS: seven start days, cross-year planning and 128 protected-day combinations");
+console.log("PASS: both week starts, all remaining lengths and 128 protected-day combinations");

@@ -16,8 +16,7 @@ function habitStats(track, end, start = "") {
 }
 
 function habitWeek(day) {
-  const start = shift(day, -((parseDate(day).getDay() + 6) % 7));
-  return Array.from({ length: 7 }, (_, i) => shift(start, i));
+  return weekKeys(day);
 }
 
 function habitRows(tracks, dates, now) {
