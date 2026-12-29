@@ -6,6 +6,26 @@ function currentSchedule() {
     ? schedule
     : null;
 }
+// Calendar days include rest. Sessions refer to editable training dates.
+const dayCount =
+  /\b(?:next|for|plan(?: the)?)\s+(\d+|two|three|four|five|six|seven)\s*[- ]?(days?|(?:training|workout|exercise)\s+(?:days?|sessions?)|workouts?|sessions?)\b/i;
+function sessionCount(text) {
+  const match = text.match(dayCount);
+  return !!match && !/^days?$/i.test(match[2]);
+}
+function upcomingSessions(start, count) {
+  const dates = [];
+  for (let i = 0; i < 21 && dates.length < count; i++) {
+    const date = shift(start, i);
+    if (
+      date >= today() &&
+      !protectPlan(state.days[date]) &&
+      getDay(date).plan.length
+    )
+      dates.push(date);
+  }
+  return dates.length === count ? dates : [];
+}
 function requestedDates(text, anchor = selected) {
   // Expand shorthand such as "Jan 1–3" and "Dec 30, 31, Jan 1, 2 and 3".
   text = text.replace(
@@ -71,15 +91,14 @@ function requestedDates(text, anchor = selected) {
     return dates.at(-1) === keys[1] && dates.length <= 21 ? dates : [];
   }
   if (keys.length > 1) return [...new Set(keys)].sort();
-  const count = text.match(
-    /\b(?:next|for|plan(?: the)?)\s+(\d+|two|three|four|five|six|seven)\s*[- ]?days?\b/i,
-  );
+  const count = text.match(dayCount);
   if (count) {
     const n =
       Number(count[1]) ||
       ["zero", "one", "two", "three", "four", "five", "six", "seven"].indexOf(
         count[1].toLowerCase(),
       );
+    if (sessionCount(text)) return upcomingSessions(keys[0] || anchor, n);
     return n > 0 && n <= 21
       ? Array.from({ length: n }, (_, i) => shift(keys[0] || anchor, i))
       : [];
@@ -135,8 +154,16 @@ function scheduleSlots(dates) {
 }
 async function planDates(dates, text, style, version, prior) {
   const slots = scheduleSlots(dates);
+  const sessions = sessionCount(text) || prior?.sessions;
   const reply = (text) => messages.push({ role: "assistant", text });
   if (!dates.length || dates.length > 21 || !slots.length) {
+    if (sessions && !dates.length) {
+      reply(
+        "I couldn’t fit that many sessions within 21 days while keeping rest and saved days. Try fewer sessions or choose dates.",
+      );
+      paintCoach();
+      return;
+    }
     reply(
       !dates.length || dates.length > 21
         ? "Please specify up to 21 valid dates, for example Dec 30 through Jan 3."
@@ -222,6 +249,8 @@ async function planDates(dates, text, style, version, prior) {
         (slots.length === 1 && /\brest\b/i.test(text))
       )
         block = "rest";
+      if (sessions && block === "rest" && !/\brest\b/i.test(text))
+        block = "mobility";
       if (block === "lowimpact" && seenCardio.has(block)) block = "recovery";
       let plan =
         block === "recovery"
@@ -240,6 +269,7 @@ async function planDates(dates, text, style, version, prior) {
       return { date, block, plan };
     });
     schedule = {
+      sessions,
       rows,
       style,
       minutes,
@@ -251,6 +281,7 @@ async function planDates(dates, text, style, version, prior) {
     reply(
       (choices ? "Local AI" : "Offline planner") +
         " · Review each date below. " +
+        (sessions ? "Rest and saved days skipped. " : "") +
         (dates.length > rows.length
           ? "Past and saved days are protected. "
           : "") +

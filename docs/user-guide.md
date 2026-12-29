@@ -12,6 +12,8 @@ Neko, the fluffy black cat, appears during startup and sign-in. The progress bar
 
 Open **Coach** at the bottom right, above the phone navigation bar. While Coach is working you can minimize it. A spinning ring indicates a pending response and a mint dot marks a new reply. Reopen Coach on the same date to read it. Close it with × or Escape and reopen it on the same date to continue. Changing dates clears the conversation. Expand the equipment summary to see your current routine and coaching memory.
 
+In **Auto**, “Put together my next three training days” previews three upcoming sessions. Momentum looks up to 21 days ahead from the selected date, skipping past dates, rest days, logged activity and saved edits. If too few dates fit, it asks you to pick fewer sessions or give dates. “Plan the next three days” uses consecutive calendar dates instead, keeping protected days unchanged. Review the dates before applying. For discussion, choose **Chat** or say “No edits please.”
+
 Ask “Plan different workouts for Dec 30 through Jan 3”, “Plan Monday, Wednesday and Friday” or “Plan the next 5 days”. The last example starts on the selected date. Named dates, ISO dates and ranges support up to 21 days per preview. Coach rotates muscle groups and spaces out strength sessions. Gemma picks from training blocks when available. The offline planner works without Gemma. Expand dates to check exercises, ask “Make them easier” to revise the preview, then apply or dismiss it. Past dates, logged sessions and manual edits stay unchanged. Applying a schedule marks those dates as edited.
 
 ## Plan your week

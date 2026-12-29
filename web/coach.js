@@ -158,9 +158,13 @@ function offlineAnswer(t) {
 }
 // Prefer a measured local option only when a model needs to be chosen.
 function preferredModel(available, saved) {
-  return [saved, "qwen3.5:4b", "gemma3:4b"].find(
-    (name) => name && available.includes(name),
-  ) || available[0] || "";
+  return (
+    [saved, "qwen3.5:4b", "gemma3:4b"].find(
+      (name) => name && available.includes(name),
+    ) ||
+    available[0] ||
+    ""
+  );
 }
 async function refreshModels(setup = false) {
   const version = requestVersion;
@@ -200,11 +204,36 @@ async function refreshModels(setup = false) {
   } else if (typeof syncTools === "function") syncTools();
 }
 // Auto only treats direct workout requests as edits. Chat always stays read-only.
-function wantsWorkout(text, pending = false) {
-  const t = text
+function requestBody(text) {
+  return text
     .trim()
     .toLowerCase()
-    .replace(/^(?:please |(?:can|could|would|will) you (?:please )?)/, "");
+    .replace(/^(?:(?:can|could|would|will) you )?(?:please )?/, "");
+}
+function discussionOnly(text) {
+  return /\b(?:no (?:edits?|changes?)|don['’]t (?:edit|change|modify|move|replace|update)|do not (?:edit|change|modify|move|replace|update)|leave (?:it|(?:my|the) (?:routine|plan|workout|schedule)) (?:alone|unchanged)|just (?:discuss|explain|talk))\b/i.test(
+    text,
+  );
+}
+function directPlanRequest(text) {
+  const t = requestBody(text);
+  return (
+    !discussionOnly(t) &&
+    /^(?:put together|plan|draft|build|create|generate|design|make|schedule|prepare)\b/.test(
+      t,
+    ) &&
+    (sessionCount(t) ||
+      /\b(?:workouts?|training|exercises?|routines?|leg day|arm day|cardio|week|days?)\b/.test(
+        t,
+      )) &&
+    !/\b(?:message|text|email|post|story|poem|caption|about|discuss|if|whether)\b/.test(
+      t,
+    ) &&
+    wantsWorkout(text)
+  );
+}
+function wantsWorkout(text, pending = false) {
+  const t = requestBody(text);
   if (
     /\b(?:preferences?|settings?|checklists?|quiz|flashcards?|badges?|achievements?|progress|guides?|illustrations?|advice|tips|learn|understand|buy|shopping|explain|meal|meals|recipe|study|vacation|trip|budget|presentation|interview|meeting|homework|sleep routine|morning routine|evening routine|skincare|work schedule)\b/.test(
       t,
@@ -224,7 +253,7 @@ function wantsWorkout(text, pending = false) {
   )
     return false;
   if (
-    /^(?:plan|schedule|build|create|design|give me|generate|make|change|edit|adjust|replace|swap|add|remove|include|update|adapt|switch|i want|i need|suggest|prepare|write|set up)\b/.test(
+    /^(?:draft|put together|plan|schedule|build|create|design|give me|generate|make|change|edit|adjust|replace|swap|add|remove|include|update|adapt|switch|i want|i need|suggest|prepare|write|set up)\b/.test(
       t,
     ) &&
     /\b(workouts?|training|exercises?|routines?|sessions?|rest day|leg day|arm day|cardio|cycling|push[- ]?ups?|squats?|planks?|dumbbells?|freehand|bodyweight|reps?|sets?)\b/.test(
@@ -255,7 +284,7 @@ function wantsWorkout(text, pending = false) {
 async function askCompanion(text) {
   const token = requestVersion;
   const field = $("#prompt");
-  const interactive = $("#coachMode").value === "auto";
+  const interactive = $("#coachMode").value === "auto" && !discussionOnly(text);
   const direct = interactive && lookupCard(text);
   if (direct) {
     const card = { ...direct, facts: companionFacts() };
@@ -400,16 +429,18 @@ async function sendCoach(t, feedback = null, routed = false) {
   const base = trainingStyle(),
     exact = exactRoutine(t);
   const mode = $("#coachMode").value;
-  // Natural language goes to the companion. Keep exact doses, offline
-  // planning and the explicit Workout mode deterministic.
+  // Explicit drafts use the same validated planner in Auto and Workout.
+  // Leave indirect questions to the model and keep discussions read-only.
   if (
     !feedback &&
     !routed &&
     (mode === "chat" ||
       (mode !== "plan" &&
-        !exact &&
-        (state.profile.mode === "ai" ||
-          !wantsWorkout(t, !!(proposal || currentSchedule())))))
+        (discussionOnly(t) ||
+          (!exact &&
+            (state.profile.mode === "ai"
+              ? !directPlanRequest(t)
+              : !wantsWorkout(t, !!(proposal || currentSchedule())))))))
   )
     return askCompanion(t);
   const safe =

@@ -160,6 +160,27 @@ assert.match(run("trackingPanel(state.personal)"),/&lt;tag&gt;/);
 run("state.personal.enabled=false");
 assert.equal(run("coachPreferences().approvedMemories"),undefined);
 assert.equal(run("normalizeState(state).personal.tone"),"Playful");
+for (const request of ["Put together my next three training days please.", "Draft a short routine for this evening without jumping.", "Could you please create my next four workouts?", "Plan my next 3 sessions", "Plan the next 3 days."]) {
+  assert.equal(run("directPlanRequest("+JSON.stringify(request)+")"), true, request);
+}
+for (const request of ["What if I switched routines?", "Plan my meals for next week", "Draft a text about my workout", "Schedule a photo session", "Create a workout checklist", "Create a workout? No changes please."]) {
+  assert.equal(run("directPlanRequest("+JSON.stringify(request)+")"), false, request);
+}
+run(`(()=>{
+  const anchor = shift(today(), 28);
+  const original = state.days;
+  try {
+    state.days = {};
+    const eligible = Array.from({length: 15}, (_,i) => shift(anchor,i)).filter(k=>getDay(k).plan.length);
+    state.days[eligible[0]]={plan:[{...item("wall"),done:true}]};
+    state.days[eligible[2]]={plan:[],touched:true};
+    for(const text of ["next three training days","next 3 workouts","next three training sessions"]) {
+      if(requestedDates(text,anchor).join()!==[eligible[1],eligible[3],eligible[4]].join()) throw Error(text);
+    }
+    if(requestedDates("next 3 days",anchor).join()!==[anchor,shift(anchor,1),shift(anchor,2)].join())throw Error("calendar dates");
+    if(requestedDates("next 22 workouts",anchor).length)throw Error("too many sessions");
+  } finally {state.days=original;}
+})()`);
 const datesFor = text => Array.from(run("requestedDates("+JSON.stringify(text)+",'2026-12-29')") || []);
 const newYear=["2026-12-30","2026-12-31","2027-01-01","2027-01-02","2027-01-03"];
 for(const text of ["I don't want this for just today, I want it for Dec 30 Dec 31 Jan 1 Jan 2 and Jan 3.","Dec 30 through Jan 3","Dec 30, 31, Jan 1, 2 and 3","2026-12-30 to 2027-01-03","Wednesday to Sunday"])assert.deepEqual(datesFor(text),newYear);

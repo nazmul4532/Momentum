@@ -299,7 +299,7 @@ def companion_reply(model, turns, prompt, menu, interactive, owner, remote):
             )
     turns[0][
         "content"
-    ] += "\nAnswer in plain text. You have no access to the computer, files, applications, internet or other accounts. If a task is outside your capabilities, say so briefly, then offer a concrete alternative for that same task, such as editing text they paste. Never pivot to fitness. Do not guess live facts, current prices or events. If the user is vague and history does not identify the subject, ask ONE short clarifying question before giving advice. Never invent context or assume a scheduled activity was completed."
+    ] += "\nAnswer in plain text. For creative requests, immediately give a concrete idea or write the requested text using imagination. Suggesting a name, drafting a message or brainstorming needs no physical access or extra details. Mention access limits only when asked to actually inspect, change or send something externally. You cannot operate devices, browse, read files or access other accounts. Stay on the requested topic. Do not guess live facts, current prices or events. If the user is vague and history does not identify the subject, ask ONE short clarifying question before giving advice. Never invent context or assume a scheduled activity was completed."
     # The router may miss an indirect app question. Keep authority attached to
     # the authenticated session, independent of the model's chosen topic.
     turns[0]["content"] += (
