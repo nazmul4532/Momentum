@@ -1,3 +1,13 @@
+# Momentum public staging
+
+**Local planning branch. No public build is approved.** The inherited Windows application still targets the Personal environment. Do not run its launcher, installer, backup utilities or desktop server in this checkout. Do not serve the web directory. The repository contains shared source, including private-edition code. A guest build will need its own entry point.
+
+Read [the beta plan](docs/public-deployment.md) first. The origin is a local repository. To bring in a tested shared change, fetch the Personal main branch with `git fetch origin main`, inspect the commit and use `git cherry-pick -x <commit>`. Run tests against temporary data. Stage changes locally on public-staging.
+
+Run `python ops/check_guest.py --self-test` to test the file guard. A normal `python ops/check_guest.py` must fail until a dedicated flat guest-build directory exists and every file has an individually reviewed SHA-256 entry in guest-inventory.json. Review source, runtime network requests, data handling, headers and licenses independently. The guard checks file identity only. It cannot establish that a file is safe. There is no upload step.
+
+---
+
 # Momentum
 
 A Windows fitness companion with guided workouts, habits, goals, a private journal, family accounts and optional local AI with user-approved memory. Android installation uses private Tailscale HTTPS. The PC hosts the app. Family members can also use their own phones over Tailscale.

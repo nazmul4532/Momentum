@@ -55,3 +55,6 @@ MomentumRecovery/
 Keys/
 /Recovery/
 /RESTORE.txt
+
+/guest-build/
+!/guest-inventory.json
