@@ -259,15 +259,17 @@ function installCloudUI() {
     () => location.replace("/beta"),
     Math.max(0, identity.expires * 1000 - Date.now()),
   );
-  const info = document.createElement("small");
+  const info = document.createElement("details");
   info.className = "cloudHint";
-  info.textContent =
-    "Gemma 4 · 40/day. Cloudflare receives your request, recent questions and the last AI reply, buddy name, preferences and enabled memories." + (gpuAvailable ? " Optional GPU fallback in Cloud account." : "");
+  const summary = document.createElement("summary");
   const mode = document.createElement("strong");
   mode.id = "gpuTestStatus";
   mode.hidden = true;
-  mode.textContent = "Local GPU test · Workers AI bypassed. ";
-  info.prepend(mode);
+  mode.textContent = "GPU only · ";
+  summary.append(mode,"AI privacy & limits");
+  const detail = document.createElement("p");
+  detail.textContent = "Gemma 4 · 40/day. Cloudflare receives your request, recent questions and the last AI reply, buddy name, preferences and enabled memories." + (gpuAvailable ? " If you allow fallback, the site owner’s PC can also read this context." : "");
+  info.append(summary,detail);
   el("chatForm").before(info);
   if (document.body.dataset.admin === "yes") {
     const admin = el("adminTab");

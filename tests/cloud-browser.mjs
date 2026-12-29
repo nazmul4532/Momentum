@@ -1,3 +1,4 @@
+import {checkJournal} from "./journal.mjs";
 // All requests are intercepted, including identity and AI calls.
 import {chromium} from "playwright-core";
 import {readFile} from "node:fs/promises";
@@ -50,11 +51,15 @@ try{
   await p.reload();
   assert.equal(await p.inputValue("#note"),"private workout");
   assert(await p.locator("#adminTab").isVisible());
+  await checkJournal(p);
   cookie=await login("other");
   await p.reload();
   await setup();
   assert.equal(await p.inputValue("#note"),"");
   assert.equal(await p.locator("#adminTab").isVisible(),false);
+  await p.click("#openDiary");
+  await p.waitForSelector("#pageText:enabled");
+  assert.equal(await p.inputValue("#pageText"),"");
   assert.deepEqual(errors,[]);
   console.log("PASS: tab-only reset, transfer to sync, reload, member isolation and admin visibility");
 }finally{await b.close();db.close()}
