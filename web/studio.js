@@ -15,6 +15,24 @@ function detectDesktop(info) {
   el("quit").hidden = !desktop || !ownerPC || location.search !== "?studio";
 }
 function syncTools() {
+  const button = el("coachButton");
+  const received =
+    messages.at(-1)?.role === "assistant" && !el("coachPanel").open && !busy;
+  const unread =
+    received &&
+    (button.classList.contains("waiting") ||
+      button.classList.contains("replyReady"));
+  button.classList.toggle("waiting", busy);
+  button.classList.toggle("replyReady", unread);
+  button.setAttribute(
+    "aria-label",
+    busy ? "Coach is planning" : unread ? "Coach · New reply" : "Coach",
+  );
+  if (unread && !button.dataset.announced) {
+    button.dataset.announced = "true";
+    notify("Coach replied");
+  }
+  if (!unread) delete button.dataset.announced;
   const on = state.profile.mode === "ai";
   el("power").textContent = on
     ? busy

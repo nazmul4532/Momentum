@@ -64,6 +64,17 @@ async function postAccount(action, data = {}) {
   return result;
 }
 const account = (action, data) => postAccount("account/" + action, data);
+function pendingButton(button, label) {
+  const original = button.textContent;
+  button.disabled = true;
+  button.setAttribute("aria-busy", "true");
+  button.textContent = label;
+  return () => {
+    button.textContent = original;
+    button.removeAttribute("aria-busy");
+    button.disabled = false;
+  };
+}
 function authScreen(action) {
   const first = action === "setup",
     login = action === "login";
@@ -91,14 +102,18 @@ function authScreen(action) {
       return;
     }
     delete data.again;
-    form.querySelector("button").disabled = true;
+    error.textContent = "";
+    const restore = pendingButton(
+      form.querySelector("button"),
+      login ? "Signing in…" : "Creating account…",
+    );
     try {
       const response = await account(action, data);
       sessionStorage.setItem(sessionKey, response.token);
       location.reload();
     } catch (err) {
       error.textContent = err.message;
-      form.querySelector("button").disabled = false;
+      restore();
     }
   };
 }
@@ -108,7 +123,13 @@ async function boot() {
     const status = (deviceStatus = await account("status"));
     return authScreen(status.configured || status.remote ? "login" : "setup");
   }
+  document.getElementById("bootStatus").textContent =
+    "Opening your training day…";
   identity = await account("journal");
+  document.documentElement.classList.toggle(
+    "still",
+    identity.state?.profile?.still === true,
+  );
   phone = identity.remote;
   ownerPC = identity.owner && !phone;
   if (ownerPC && identity.revision === 0 && localStorage.getItem(legacyKey)) {
@@ -124,14 +145,26 @@ async function boot() {
     }
   }
   setTimeout(leave, Math.max(0, identity.expires * 1000 - Date.now()));
+  const progress = document.getElementById("bootProgress");
+  progress.max = assets.length;
+  progress.value = 0;
   for (const name of assets)
     await new Promise((ok, fail) => {
       const script = document.createElement("script");
       script.src = name + ".js";
-      script.onload = ok;
-      script.onerror = fail;
+      script.onload = () => {
+        progress.value++;
+        ok();
+      };
+      script.onerror = () =>
+        fail(
+          new Error(
+            "Momentum couldn’t finish loading. Check the PC connection and try again.",
+          ),
+        );
       document.head.append(script);
     });
+  document.body.classList.remove("locked");
   gate.remove();
   if (sessionStorage.getItem("momentum-link-complete")) {
     sessionStorage.removeItem("momentum-link-complete");
@@ -141,17 +174,19 @@ async function boot() {
       el("googleStatus")?.scrollIntoView({ block: "center" });
     }
   }
-  document.body.classList.remove("locked");
   if (!storageError && !state.profile.setup) openProfile(true);
 }
 window.addEventListener("pageshow", (e) => {
   if (e.persisted) location.reload();
 });
 boot().catch((err) => {
-  gate.textContent = err.message;
+  if (!gate.isConnected) return notify(err.message);
+  gate.innerHTML =
+    '<section class="login"><h1>Couldn’t open Momentum</h1><p role="alert"></p></section>';
+  gate.querySelector("p").textContent = err.message;
   const retry = document.createElement("button");
   retry.className = "secondary";
   retry.textContent = loginToken ? "Return to Momentum" : "Return to sign-in";
   retry.onclick = () => location.reload();
-  gate.append(retry);
+  gate.querySelector(".login").append(retry);
 });

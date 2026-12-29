@@ -25,7 +25,7 @@ class LocalOnly(HTTPRedirectHandler):
 opener = build_opener(ProxyHandler({}), LocalOnly())
 # Explicit public assets, shared by HEAD and GET.
 ASSETS = frozenset(
-    """Paw-Power-Loop.wav Paw-Power.mp3 access.js app.js atlas.css atlas.js auth.js buddy.svg checkins.js coach.js companion.js density.css diary.css diary.js editor.js family.css figure.js guides.js home.js index.html journey.css library.js motion.js movements.js music.js phone.js planner.js profile.css workspace.css schedule.js profile.js refine.css replan.js session.js sound.js studio.css studio.js style.css trail.svg training.css training.js views.js""".split()
+    """Paw-Power-Loop.wav Paw-Power.mp3 access.js app.js atlas.css atlas.js auth.js buddy.svg checkins.js coach.js companion.js density.css diary.css diary.js editor.js family.css figure.js guides.js home.js index.html journey.css library.js motion.js movements.js music.js phone.js planner.js profile.css workspace.css schedule.js profile.js refine.css replan.js session.js sound.js studio.css studio.js style.css trail.svg training.css training.js transitions.css views.js""".split()
 )
 
 

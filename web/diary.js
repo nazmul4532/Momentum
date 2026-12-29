@@ -12,7 +12,14 @@
   let day, version, original, days, writing, timer, loading, conflict, prompt;
   const entry = () => el("pageText");
   const changed = () => dialog.open && entry().value !== original;
-  const status = (text) => (el("pageStatus").textContent = text);
+  const status = (text) => {
+    const label = el("pageStatus");
+    label.textContent = text;
+    label.classList.toggle(
+      "pendingLine",
+      ["Saving…", "Opening…", "Deleting…"].includes(text),
+    );
+  };
   function update() {
     const body = entry().value.trim();
     el("wordCount").textContent =
@@ -79,11 +86,14 @@
     clearTimeout(timer);
     loading = true;
     entry().disabled = true;
+    const field = entry();
+    const current = () => dialog.open && field === entry();
+    field.setAttribute("aria-busy", "true");
     status("Opening…");
     update();
     try {
       const page = await account("diary", { day: k });
-      if (!dialog.open) return;
+      if (!current()) return;
       day = k;
       days = page.days;
       version = page.version;
@@ -102,14 +112,20 @@
       status(version ? "Saved on PC" : "A fresh page");
       dialog.scrollTop = 0;
     } catch (err) {
+      if (!current()) return;
       status("Couldn’t open that day. Try again.");
       entry().disabled = !days;
     } finally {
-      loading = false;
-      update();
+      if (current()) {
+        loading = false;
+        field.removeAttribute("aria-busy");
+        update();
+      }
     }
   }
   async function close() {
+    if (loading && entry().hasAttribute("aria-busy") && !changed())
+      return dialog.close();
     if (loading) return;
     if (!(await save()) || loading) return;
     dialog.close();
@@ -176,6 +192,7 @@
       clearTimeout(timer);
       loading = true;
       entry().disabled = true;
+      status("Deleting…");
       try {
         if (writing) await writing;
         await account("diary", { day, version, op: "delete" });
@@ -202,6 +219,7 @@
     close();
   };
   dialog.onclose = () => {
+    if (dialog.open) return;
     clearTimeout(timer);
     dialog.replaceChildren();
     original = version = "";

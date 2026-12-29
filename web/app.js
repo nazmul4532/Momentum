@@ -127,7 +127,8 @@ function dose(x) {
 }
 function setDate(s) {
   if (!validDate(s)) return;
-  if (selected !== s) {
+  const changed = selected !== s;
+  if (changed) {
     $("#prompt").value = "";
     proposal = null;
     messages = [];
@@ -137,6 +138,7 @@ function setDate(s) {
   }
   selected = s;
   render();
+  if (changed) $(".hero")?.classList.add("viewEnter");
 }
 function paintCoach() {
   $("#coachDate").textContent = formatted(selected, {
@@ -165,8 +167,10 @@ function navigate(v) {
     return;
   }
   if ($("#coachPanel").open) $("#coachPanel").close();
+  const changed = view !== v;
   view = v;
   render();
+  if (changed) $("#content").firstElementChild?.classList.add("viewEnter");
   if (typeof window !== "undefined") {
     window.scrollTo(0, 0);
     $("#heading").focus({ preventScroll: true });
@@ -252,9 +256,9 @@ document.addEventListener("click", (e) => {
         x.done = !x.done;
         persist();
         render();
-        $(`[data-act="toggle"][data-i="${b.dataset.i}"]`)?.focus({
-          preventScroll: true,
-        });
+        const check = $(`[data-act="toggle"][data-i="${b.dataset.i}"]`);
+        check?.focus({ preventScroll: true });
+        if (x.done) check?.classList.add("checkedNow");
         if (x.done && isSession(getDay())) celebrate();
       }
     }

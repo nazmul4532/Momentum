@@ -32,7 +32,7 @@ async function googleReturn() {
     !params.get("code")
   )
     throw Error("Google sign-in was cancelled or expired.");
-  gate.textContent =
+  document.getElementById("bootStatus").textContent =
     expected.action === "link"
       ? "Verifying your Google link… Keep Momentum open until you see Linked."
       : "Verifying Google sign-in…";
@@ -68,14 +68,26 @@ function signInOptions(form) {
     gate.querySelector("#googleJoin").onsubmit = async (e) => {
       e.preventDefault();
       const f = e.target;
+      const restore = pendingButton(
+        f.querySelector("button"),
+        "Opening Google…",
+      );
       try {
         await googleStart("join", undefined, f.querySelector("input").value);
       } catch (err) {
+        restore();
         f.querySelector(".error").textContent = err.message;
       }
     };
-    gate.querySelector(".provider").onclick = () =>
-      googleStart("start").catch((e) => (error.textContent = e.message));
+    gate.querySelector(".provider").onclick = async (event) => {
+      const restore = pendingButton(event.currentTarget, "Opening Google…");
+      try {
+        await googleStart("start");
+      } catch (e) {
+        restore();
+        error.textContent = e.message;
+      }
+    };
   }
   if (deviceStatus.remote) {
     form.insertAdjacentHTML(
@@ -85,6 +97,7 @@ function signInOptions(form) {
     gate.querySelector(".handoff form").onsubmit = async (e) => {
       e.preventDefault();
       const f = e.target;
+      const restore = pendingButton(f.querySelector("button"), "Connecting…");
       try {
         const r = await account("redeem", {
           code: f
@@ -95,6 +108,7 @@ function signInOptions(form) {
         sessionStorage.setItem(sessionKey, r.token);
         location.reload();
       } catch (err) {
+        restore();
         f.querySelector(".error").textContent = err.message;
       }
     };
@@ -173,6 +187,10 @@ function securityOptions(dialog, warn) {
     e.preventDefault();
     const form = e.target;
     if (!(await flush())) return;
+    const restore = pendingButton(
+      form.querySelector("button.secondary:not([type=button])"),
+      config ? "Setting up…" : linked ? "Unlinking…" : "Opening Google…",
+    );
     const password = form.querySelector("[type=password]").value;
     form.querySelector("[type=password]").value = "";
     try {
@@ -191,6 +209,7 @@ function securityOptions(dialog, warn) {
         leave();
       } else await googleStart("link", password);
     } catch (err) {
+      restore();
       form.querySelector(".error").textContent = err.message;
     }
   };

@@ -1,0 +1,296 @@
+﻿/* Motion is decorative. Text and controls remain usable without it. */
+#gate:has(.splash) {
+  background: radial-gradient(
+    ellipse at 50% 48%,
+    #5148a6 0%,
+    #292751 52%,
+    #171932 100%
+  );
+}
+.splash {
+  text-align: center;
+  width: min(330px, 90vw);
+  color: #fff;
+}
+.mascot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 12px;
+  width: 122px;
+  height: 122px;
+  border-radius: 50%;
+  background: #e5daff18;
+  box-shadow: 0 0 0 10px #c4bbff0d;
+}
+.mascot::before,
+.mascot::after {
+  content: "";
+  position: absolute;
+  width: 17px;
+  height: 17px;
+  clip-path: polygon(
+    50% 0,
+    64% 36%,
+    100% 50%,
+    64% 64%,
+    50% 100%,
+    36% 64%,
+    0 50%,
+    36% 36%
+  );
+  background: #c4f7ed;
+  top: 10px;
+  right: 3px;
+}
+.mascot::after {
+  top: 72px;
+  left: -6px;
+  width: 12px;
+  height: 12px;
+  background: #ffdf9a;
+}
+.splash h1 {
+  font-size: clamp(32px, 6vw, 42px);
+  color: inherit;
+  letter-spacing: -0.05em;
+  margin: 20px 0 6px;
+}
+#bootStatus {
+  color: #f0edff;
+  line-height: 1.55;
+  margin: 0 auto 16px;
+}
+#bootProgress {
+  display: block;
+  margin: auto;
+  width: 184px;
+  height: 5px;
+  appearance: none;
+  background: #ffffff29;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  color: #b7faea;
+  accent-color: #b7faea;
+}
+#bootProgress::-webkit-progress-bar {
+  background: transparent;
+}
+#bootProgress::-webkit-progress-value {
+  background: #b7faea;
+  border-radius: 8px;
+}
+#bootProgress::-moz-progress-bar {
+  background: #b7faea;
+  border-radius: 8px;
+}
+#bootProgress:indeterminate {
+  background: linear-gradient(95deg, #ffffff29 25%, #b7faea 50%, #ffffff29 75%);
+  background-size: 250% 100%;
+}
+.pendingLine::before,
+button[aria-busy="true"]::before,
+#coachButton.waiting::before {
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 8px;
+  vertical-align: -0.14em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+button[aria-busy="true"] {
+  cursor: progress;
+  opacity: 1;
+}
+#coachButton.waiting svg {
+  display: none;
+}
+#coachButton.waiting::before {
+  margin: 0;
+  width: 23px;
+  height: 23px;
+}
+#coachButton.replyReady::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 11px;
+  height: 11px;
+  background: #abf7da;
+  border: 2px solid #292751;
+  border-radius: 50%;
+}
+.thinking small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 6px;
+}
+.typing {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  margin-right: 8px;
+}
+.typing i {
+  background: var(--green);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+#pageText[aria-busy="true"] {
+  opacity: 0.55;
+}
+#coachPanel .thinking {
+  background: var(--pale);
+  color: var(--ink);
+}
+@keyframes welcomeHop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(-6px) rotate(-3deg);
+  }
+}
+@keyframes gleam {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@keyframes arrival {
+  from {
+    opacity: 0.35;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes sheetIn {
+  from {
+    opacity: 0.5;
+    transform: translateY(16px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes veil {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes orbitLoader {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes thinkingDot {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.55;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+@keyframes checkIn {
+  0% {
+    transform: scale(0.88);
+  }
+  58% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) {
+    & .mascot img {
+      animation: welcomeHop 1.6s ease-in-out 3;
+    }
+    & #bootProgress:indeterminate {
+      animation: gleam 1.4s ease-in-out infinite;
+    }
+    & .shell,
+    & #content > .viewEnter {
+      animation: veil 0.16s ease-out;
+    }
+    & .login,
+    & .hero.viewEnter,
+    & #userMenu:popover-open,
+    & #coachStream .proposal,
+    & #weekResult .review:first-child,
+    & #session #moveName,
+    & #session .ratings,
+    & #pageText:not(:disabled),
+    & .ripple-day[open] > p {
+      animation: arrival 0.2s ease-out;
+    }
+    & dialog[open] {
+      animation: sheetIn 0.19s cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    & dialog[open]::backdrop {
+      animation: veil 0.16s ease-out;
+    }
+    & #coachPanel[open] {
+      transform-origin: bottom right;
+    }
+    & #coachPanel .bubble:last-child {
+      animation: arrival 0.18s ease-out;
+    }
+    & .pendingLine::before,
+    & button[aria-busy="true"]::before,
+    & #coachButton.waiting::before {
+      animation: orbitLoader 0.8s linear infinite;
+    }
+    & .typing i {
+      animation: thinkingDot 1.12s ease-in-out infinite;
+    }
+    & .typing i:nth-child(2) {
+      animation-delay: 0.14s;
+    }
+    & .typing i:nth-child(3) {
+      animation-delay: 0.28s;
+    }
+    & .checkedNow,
+    & #coachButton.replyReady::after {
+      animation: checkIn 0.23s ease-out;
+    }
+    & #timeBar::-webkit-progress-value {
+      transition: width 0.14s linear;
+    }
+    & .bar i {
+      transition: width 0.25s ease-out;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  dialog::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}

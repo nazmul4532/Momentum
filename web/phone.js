@@ -98,7 +98,9 @@ function dialogHead(title) {
 async function phoneLink() {
   const dialog = el("pair");
   if (!dialog.open) dialog.showModal();
-  dialog.innerHTML = dialogHead("Phone access") + "<p>Checking the PC…</p>";
+  dialog.innerHTML =
+    dialogHead("Phone access") +
+    '<p class="pendingLine" role="status">Checking the PC…</p>';
   try {
     const info = await postAccount("sharing");
     dialog.innerHTML =

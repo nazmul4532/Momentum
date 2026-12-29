@@ -73,7 +73,7 @@ async function previewReplan() {
     if (!open.length) continue;
     panel.innerHTML =
       head +
-      `<p>Reviewing ${formatted(week[0])} – ${formatted(week[6])}…</p><p>Checking recovery days and preserving saved workouts.</p>`;
+      `<p role="status" class="pendingLine">Reviewing ${formatted(week[0])} – ${formatted(week[6])}…</p><p>Checking recovery days and preserving saved workouts.</p>`;
     let choices = null;
     if (state.profile.mode === "ai" && state.profile.model) {
       try {

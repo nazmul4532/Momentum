@@ -18,11 +18,21 @@
     <link rel="stylesheet" href="density.css" />
     <link rel="stylesheet" href="profile.css" />
     <link rel="stylesheet" href="workspace.css" />
+    <link rel="stylesheet" href="transitions.css" />
   </head>
   <body class="locked">
     <dialog id="customProfile" aria-labelledby="profileTitle"></dialog>
     <dialog id="styleScope" aria-labelledby="scopeTitle"></dialog>
-    <div id="gate" role="main">Opening Momentum…</div>
+    <div id="gate" role="main">
+      <section class="splash">
+        <div class="mascot" aria-hidden="true">
+          <img src="buddy.svg" width="84" height="84" alt="" />
+        </div>
+        <h1>Momentum</h1>
+        <p role="status" id="bootStatus">Opening Momentum…</p>
+        <progress id="bootProgress" aria-label="Loading Momentum"></progress>
+      </section>
+    </div>
     <div id="syncAlert" hidden>
       Another device saved first. Your changes are unsaved.
       <button>Export copy</button><button>Reload PC version</button>

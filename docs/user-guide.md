@@ -6,7 +6,9 @@
 
 Use **Today**, **Progress** and **Journal** in the sidebar or phone navigation bar. Open your initial at the top right for **Profile & settings**, **Account & security** or **Sign out**. **Begin workout** stays on the training card.
 
-Open **Coach** at the bottom right. Close it with × or Escape and reopen it on the same date to continue. Changing dates clears the conversation. Expand the equipment summary to see your current routine and coaching memory.
+Miso appears during startup. The progress bar tracks the app files once your account has loaded. In **Profile → Customize**, turn on **Reduce motion** for a quieter interface. Your device’s reduced-motion setting also applies.
+
+Open **Coach** at the bottom right. While Coach is working you can minimize it. A spinning ring indicates a pending response and a mint dot marks a new reply. Reopen Coach on the same date to read it. Close it with × or Escape and reopen it on the same date to continue. Changing dates clears the conversation. Expand the equipment summary to see your current routine and coaching memory.
 
 Ask “Plan different workouts for Dec 30 through Jan 3”, “Plan Monday, Wednesday and Friday” or “Plan the next 5 days”. The last example starts on the selected date. Named dates, ISO dates and ranges support up to 21 days per preview. Coach rotates muscle groups and spaces out strength sessions. Gemma picks from training blocks when available. The offline planner works without Gemma. Expand dates to check exercises, ask “Make them easier” to revise the preview, then apply or dismiss it. Past dates, logged sessions and manual edits stay unchanged. Applying a schedule marks those dates as edited.
 

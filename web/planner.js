@@ -205,6 +205,7 @@ async function generateWeek(e) {
   const version = requestVersion;
   planning = true;
   for (const input of form.elements) input.disabled = true;
+  output.classList.add("pendingLine");
   output.textContent = ai
     ? "Your coach is building seven days…"
     : "Preparing your week…";
@@ -243,6 +244,7 @@ async function generateWeek(e) {
   } catch {
   } finally {
     planning = false;
+    output.classList.remove("pendingLine");
     for (const input of form.elements) input.disabled = false;
   }
   if (version !== requestVersion || !output.isConnected || !el("planner").open)
