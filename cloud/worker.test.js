@@ -36,7 +36,13 @@ function harness() {
       batch: async (rows) => Promise.all(rows.map((row) => row.run())),
     },
     AI: {
-      run: async (_model, data) => ({ response: data.messages[1].content }),
+      run: async (model, data) => {
+        assert.equal(model, "@cf/google/gemma-4-26b-a4b-it");
+        assert.equal(data.max_tokens, 220);
+        return {
+          choices: [{ message: { content: data.messages[1].content } }],
+        };
+      },
     },
   };
   const worker = makeWorker(async (_env, code) => digest("synthetic:" + code));
@@ -274,4 +280,17 @@ test("open signup, admin isolation, disable, restore, delete and fresh registrat
   await login("first");
   assert.equal((await manage("delete")).status, 404);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM accounts").get().n, 3);
+});
+
+test("unavailable inference keeps workout access and never renders internal reasoning", async () => {
+  const { login, ask, env, request } = harness();
+  const sid = await login("tester");
+  env.ASSETS = { fetch: async () => new Response("workouts") };
+  env.AI.run = async () => ({
+    choices: [{ message: { reasoning_content: "internal" } }],
+  });
+  const result = await ask(sid);
+  assert.equal(result.status, 503);
+  assert.doesNotMatch(await result.text(), /internal/);
+  assert.equal((await request("/", sid)).status, 200);
 });

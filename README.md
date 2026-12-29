@@ -12,7 +12,7 @@ For a quick inspection open the generated guest-build/index.html in Chrome. The 
 
 The shared illustration library comes from reviewed Personal sources. To bring over a tested change, run `git fetch origin main` and inspect the diff before `git cherry-pick -x <commit>`. Review the resulting files individually before updating the SHA-256 inventory. Run `python ops/check_guest.py --self-test`. An inventory match only checks file identity. It cannot establish safety or release approval.
 
-Never serve the repository root, run the inherited Windows launcher from this checkout or publish the Personal backend. No upload or deployment is configured. Review [the public deployment plan](docs/public-deployment.md) before any release.
+Never serve the repository root, run the inherited Windows launcher from this checkout or publish the Personal backend. The separate Worker is staged without routes. Review [the public deployment plan](docs/public-deployment.md) before any release.
 
 ---
 

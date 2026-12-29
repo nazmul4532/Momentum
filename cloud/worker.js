@@ -299,7 +299,7 @@ async function beta(req, env, url, identify) {
       page(true, false, "Daily limit reached. Try again tomorrow."),
     );
   try {
-    const result = await env.AI.run("@cf/meta/llama-3.2-3b-instruct", {
+    const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
       messages: [
         {
           role: "system",
@@ -311,16 +311,16 @@ async function beta(req, env, url, identify) {
       max_tokens: 220,
       temperature: 0.3,
     });
-    if (typeof result?.response !== "string" || !result.response.trim())
-      throw Error();
-    return reply(200, page(true, true, "", result.response.slice(0, 2000)));
+    const answer = result?.choices?.[0]?.message?.content ?? result?.response;
+    if (typeof answer !== "string" || !answer.trim()) throw Error();
+    return reply(200, page(true, true, "", answer.slice(0, 2000), user, admin));
   } catch {
     return reply(
       503,
       page(
         true,
         false,
-        "Coach is unavailable. This attempt counted toward the limit.",
+        "Coach is temporarily unavailable. Workouts still work. This attempt counted toward the limit.",
       ),
     );
   }

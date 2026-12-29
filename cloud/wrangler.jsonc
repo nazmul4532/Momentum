@@ -27,5 +27,5 @@
       "simple": { "limit": 3, "period": 60 },
     },
   ],
-  "triggers": { "crons": ["17 * * * *"] },
+  "triggers": { "crons": [] },
 }

@@ -21,7 +21,7 @@ export function page(
  <textarea id="question" name="question" maxlength="480" rows="4" required placeholder="How can I make wall push-ups easier?"></textarea>
  <p><small>Only the question you submit goes to Cloudflare Workers AI. Leave out private details. AI answers can be wrong.</small></p>
  <button class="primary">Ask cloud Coach</button></form>
- <p><small>Up to 5 questions per day, subject to the shared limit. Resets at midnight UTC. Built with Llama.</small></p>`
+ <p><small>Up to 5 questions per day, subject to the shared limit. Resets at midnight UTC. Uses Gemma 4.</small></p>`
     : "<h1>Coach is offline</h1><p>Training sessions and the illustrated exercise library are available.</p>";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
  <title>Momentum · Coach beta</title>${signed ? '<link rel="stylesheet" href="/guest.css">' : "<style>body{background:#15182d;color:#f3f2ff;font:1rem/1.5 system-ui;padding:clamp(12px,5vw,64px)}header{display:flex;gap:12px;align-items:center}header span{margin-left:auto;color:#c9c2ff}main{padding-top:8vh}button{background:#6953df;color:white;font:inherit;font-weight:600;border:0;border-radius:14px;min-height:52px;cursor:pointer}small,details{color:#cbcce3}summary{cursor:pointer}</style>"}
