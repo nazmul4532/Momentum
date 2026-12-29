@@ -50,7 +50,7 @@ In **Coach**, choose a date and ask for an adjustment, for example “I only hav
 
 Choose **Today → Daily check-in** or open your avatar menu. Select Low, Steady or High energy. Add a habit with an optional target number of days. Tap its name to log today or select a weekday to change the last seven days. These records sync with your account and stay out of AI prompts.
 
-Choose **Reminders** to set one local time for any combination of energy check-ins, unfinished workouts, unchecked habits and a Sunday recap. Completed items drop out. The recap requires long-term workout reports. **Dismiss today** hides the group for this tab for the day. Disable reminders anytime from the same screen.
+Choose **Reminders** to set one local time for any combination of energy check-ins, unfinished workouts, unchecked habits and a Sunday recap. Open **Customize reminder topics** to adjust individual items. Completed items drop out. The recap requires long-term workout reports. **Dismiss today** hides the group for this tab for the day. Disable reminders anytime from the same screen.
 
 **Allow browser alerts** is optional and separate. It requests permission on this device for the signed-in session. Alerts only appear when the app is in the background and use generic wording. Keep the tab or installed app open. Browser sleep may delay reminders. **Download calendar reminder** provides an independent daily calendar event that also runs with Momentum closed. It cannot check completion. Manage imported events in your calendar.
 
@@ -126,7 +126,7 @@ Open **Profile → Workout companion → Coach diagnostics** for the last 50 AI 
 
 ## One-time privacy choices
 
-After initial training setup or on your next sign-in, choose whether to show weight reports, personalize AI chat with goal names and today’s energy, or open reminder setup. All three start unchecked for new accounts. **Keep current settings** or Escape records your decision without enabling anything. Choices sync per account after a successful save. Review them in **Coach → Preferences** or **Reminders**. Weight measurements and diary entries stay out of automatic AI prompts. Anything you type directly in chat may be processed by the local model.
+On first setup, **Personalize Neko** enables local weight reports and chat context for enabled goal names and energy. Expand **Choose separately** to pick just one. **Daily reminder** groups four topics into one nudge at your chosen time. Both options start unchecked for new users. Existing choices stay in effect. **Keep current settings** or Escape records your decision without enabling anything. Choices sync per account after a successful save. Review them in **Coach → Preferences** or **Reminders**. Weight measurements and diary entries stay out of automatic AI prompts. Anything you type directly in chat may be processed by the local model.
 
 ## Personal reports
 
@@ -145,3 +145,7 @@ A model can suggest a report type when the request is indirect. The app checks p
 ## Pause local AI
 
 On the owner PC, open **Admin → Local AI → Pause AI**. This stops the managed model worker for all sessions, including active requests, and blocks chat generation and AI planning across restarts. **Resume AI** permits the next request to start the worker. The switch does not disable the GPU itself, other applications, or offline reports, guides and planning.
+
+### Automatic offline mode
+
+Three consecutive worker availability failures or confirmed CPU-only model completions switch the Windows host and connected sessions to offline tools for five minutes. Invalid user input and busy responses do not trigger this. After the wait, one incoming AI request can test recovery. A failed test starts another wait. No polling loads the model. Manual owner pause always wins. The cooldown lives in memory and does not change your saved model or preferences. Cached tabs learn about availability on their next successful sync or AI response. CPU-only detection depends on Ollama reporting zero VRAM for the requested model.
