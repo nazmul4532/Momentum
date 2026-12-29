@@ -58,6 +58,8 @@ with tempfile.TemporaryDirectory() as folder:
             equipment=["Freehand", "Dumbbells", "discard"],
             focuses=["Core", "Arm workout", "discard"],
         ),
+        personal=dict(hideWeight=True),
+        weights={"2026-12-01":71.2},
         messages=["discard"],
     )
     for bad in ["x" * 19, "🐈" * 10, "A\u202eB", "\ud800", {}, " "]:
@@ -68,6 +70,8 @@ with tempfile.TemporaryDirectory() as folder:
     result = act("journal", t=family)["state"]
     assert (
         "discard" not in str(result)
+        and result["personal"]["hideWeight"] is True
+        and result["weights"]["2026-12-01"] == 71.2
         and result["profile"]["cat"] == "O'Miso & <Kit>"
         and result["profile"]["myCats"][0]["markings"] == "Tabby"
         and result["profile"]["catStyle"] == "Headband"

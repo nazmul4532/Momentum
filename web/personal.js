@@ -18,6 +18,7 @@ function normalizePersonal(p = {}) {
           )
         : ["check"],
     history: p?.history !== false,
+    hideWeight: p?.hideWeight === true,
     weightReports: p?.weightReports === true,
     habitReports: p?.habitReports !== false,
     energyReports: p?.energyReports !== false,

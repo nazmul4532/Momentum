@@ -187,6 +187,8 @@ function navigate(v) {
 }
 function render() {
   applyProfile();
+  $("#weightNav").hidden = !!state.personal?.hideWeight;
+  if (view === "weight" && state.personal?.hideWeight) view = "history";
   $("#adminTab").hidden = typeof ownerPC === "undefined" || !ownerPC;
   document.querySelectorAll(".nav").forEach((b) => {
     const current = b.dataset.view === view;
@@ -194,17 +196,18 @@ function render() {
     if (current) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
   });
-  $("#topDate").textContent = formatted(selected, {
+  $("#topDate").textContent = formatted(view === "weight" ? today() : selected, {
     weekday: "long",
     month: "short",
     day: "numeric",
     year: "numeric",
   });
-  $("#calendarButton").hidden = view === "settings" || view === "admin";
+  $("#calendarButton").hidden = view === "weight" || view === "settings" || view === "admin";
   if (!$("#calendarDialog").open) $("#date").value = selected;
   $("#heading").textContent = {
     today: "Your training day",
     history: "Your progress",
+    weight: "Body weight",
     settings: "Profile & settings",
     admin: "Admin",
   }[view];
@@ -216,6 +219,7 @@ function render() {
     {
       today: renderToday,
       history: renderHistory,
+      weight: renderWeight,
       settings: renderSettings,
       admin: () => (ownerPC ? adminPage() : ""),
     }[view]();

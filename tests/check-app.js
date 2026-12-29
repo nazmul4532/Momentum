@@ -48,6 +48,7 @@ for (const name of [
   "angles",
   "motion",
   "library",
+  "weight",
   "checkins",
   "cats",
   "companion",
@@ -182,6 +183,16 @@ assert.equal(run("coachPreferences().approvedMemories[0]"),"short replies");
 assert.equal(run("state.personal.remind"),"");
 assert.equal(run("Object.keys(state.personal.tracks[0].hits).length"),0);
 assert.match(run("trackingPanel(state.personal)"),/&lt;tag&gt;/);
+run(`(()=>{
+  const entries={"2026-12-22":91,"2026-12-23":83,"2026-12-29":81,"2026-12-30":82,"2027-01-01":90};
+  const rows=weightSeries(entries,7,"2026-12-30");
+  if(rows.length!==2 || rows[0].average!==82 || rows[1].average!==81.5)
+    throw Error("Rolling averages must use seven calendar days, ignoring gaps and future data");
+  const chart=weightChart(weightSeries(entries,0,"2026-12-30"));
+  if(/NaN|Infinity/.test(chart)||!chart.includes("left:12.5%"))throw Error("Uneven day spacing");
+  if(!normalizePersonal({hideWeight:true}).hideWeight || normalizePersonal({hideWeight:true}).weightReports)
+    throw Error("Independent tracker visibility");
+})()`);
 assert.equal(run('habitWeek("2027-01-01").join()'),"2026-12-28,2026-12-29,2026-12-30,2026-12-31,2027-01-01,2027-01-02,2027-01-03");
 assert.equal(run('habitStats({hits:{"2026-12-31":true,"2027-01-01":true,"2027-01-04":true}},"2027-01-01").current'),2);
 assert.match(run('habitRows(state.personal.tracks,habitWeek(today()),today())'),/&lt;tag&gt;/);

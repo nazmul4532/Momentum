@@ -1,44 +1,5 @@
 ﻿"use strict";
 const efforts = ["easy", "steady", "hard"];
-function normalizeWeights(input) {
-  const entries = {};
-  for (const [day, value] of Object.entries(input || {})) {
-    if (validDate(day) && Number.isFinite(value) && value > 0 && value <= 999)
-      entries[day] = Math.round(value * 10) / 10;
-  }
-  return entries;
-}
-function weightCard() {
-  const weights = state.weights || {};
-  const dates = Object.keys(weights)
-    .filter((k) => k <= today())
-    .sort();
-  const recent = dates.slice(-14),
-    values = recent.map((k) => weights[k]);
-  const low = Math.min(...values),
-    range = Math.max(0.1, Math.max(...values) - low);
-  const points = values.map((v, i) => [
-    6 + (i * 308) / Math.max(1, values.length - 1),
-    65 - (52 * (v - low)) / range,
-  ]);
-  const date = selected > today() ? today() : selected;
-  return `<section class="card weights"><div class="card-head"><div><h2>Weight log</h2><p>${recent.length ? "Latest · " + formatted(recent.at(-1), { month: "short", day: "numeric", year: "numeric" }) : "One entry per day."}</p></div>
- <strong>${values.length ? values.at(-1).toFixed(1) + " kg" : "—"}</strong></div>
- ${points.length > 1 ? `<svg viewBox="0 0 320 76" role="img" aria-label="Last ${values.length} entries in kilograms: ${values.join(", ")}"><path d="M6 13H314 M6 39H314 M6 65H314" stroke="var(--line)" stroke-dasharray="4 3"/><polyline fill="none" stroke="var(--green)" stroke-width="2.5" points="${points.map((v) => v.join(",")).join(" ")}"/>${points.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="3.5" fill="var(--green)"><title>${recent[i]} · ${values[i]} kg</title></circle>`).join("")}</svg><div class="ends"><small>${recent[0]}</small><small>${recent.at(-1)}</small></div>` : ""}
- <form id="weightLog" class="field"><label>Date<input type="date" name="day" required max="${today()}" value="${date}"></label><label>Weight (kg)<input required name="kg" type="number" inputmode="decimal" min="0.1" max="999" step="0.1" placeholder="kg" value="${weights[date] ?? ""}"></label><button class="primary">Save</button></form>
- ${
-   dates.length
-     ? `<details><summary>View all entries (${dates.length})</summary>${dates
-         .reverse()
-         .map(
-           (k) =>
-             `<div class="history-row"><button data-weigh="${k}">${k}</button><b>${weights[k].toFixed(1)} kg</b><button data-remove-weight="${k}">Remove</button></div>`,
-         )
-         .join("")}</details>`
-     : ""
- }
- <p>Optional. No effect on XP or coaching.</p></section>`;
-}
 function effortPicker(day) {
   return `<div class="effort"><h3>How did it feel?</h3><div>${efforts.map((value) => `<button class="secondary" data-effort="${value}" aria-pressed="${day.effort === value}">${value}</button>`).join("")}</div><p>${buddyName()} adapts future plans.</p></div>`;
 }
@@ -196,38 +157,8 @@ function memoryPanel() {
    .join("")}
  <p>Manage report access in ${buddyName()}’s preferences. Journal entries stay private.</p></section>`;
 }
-document.addEventListener("change", (e) => {
-  if (e.target.form?.id === "weightLog" && e.target.name === "day")
-    e.target.form.elements.kg.value = state.weights?.[e.target.value] ?? "";
-});
-document.addEventListener("submit", (e) => {
-  if (e.target.id !== "weightLog") return;
-  e.preventDefault();
-  const k = e.target.elements.day.value,
-    kg = Number(e.target.elements.kg.value);
-  if (!validDate(k) || k > today() || !(kg > 0 && kg <= 999)) return;
-  state.weights ??= {};
-  state.weights[k] = Math.round(kg * 10) / 10;
-  persist();
-  render();
-  notify("Weight saved for " + k);
-});
 document.addEventListener("click", (e) => {
-  const { weigh, removeWeight, effort } = e.target.dataset;
-  if (weigh) {
-    const form = el("weightLog");
-    form.elements.day.value = weigh;
-    form.elements.kg.value = state.weights[weigh];
-    form.elements.kg.focus();
-  }
-  if (
-    removeWeight &&
-    confirm("Remove the weight entry for " + removeWeight + "?")
-  ) {
-    delete state.weights[removeWeight];
-    persist();
-    render();
-  }
+  const { effort } = e.target.dataset;
   if (efforts.includes(effort)) {
     const day = writeDay();
     day.effort = day.effort === effort ? "" : effort;

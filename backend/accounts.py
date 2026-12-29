@@ -163,6 +163,7 @@ def minimal_journal(state):
             "privacyReviewed",
             "chatContext",
             "history",
+            "hideWeight",
             "weightReports",
             "habitReports",
             "energyReports",
