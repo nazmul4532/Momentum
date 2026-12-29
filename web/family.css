@@ -135,3 +135,51 @@
     padding: 36px 12px;
   }
 }
+
+.adminPage {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: start;
+}
+.adminPage > section:first-child {
+  grid-column: 1/-1;
+}
+.adminPage h2,
+.adminPage .error:empty,
+#inviteCode:empty {
+  margin: 0;
+}
+.adminPage .card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.adminPage p {
+  margin: 12px 0 0;
+}
+.adminRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.adminRow b,
+.adminRow h2 {
+  flex: 1;
+  min-width: 120px;
+}
+.adminRow button,
+.adminPage .familyButtons button {
+  min-height: 44px;
+}
+#joinRequests .adminRow,
+#familyList .adminRow {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 760px) {
+  .adminPage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

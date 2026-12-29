@@ -6,11 +6,11 @@
 
 Open Momentum on the host PC. Enter your Momentum username and password, then choose **Sign in**. A linked Google account works on the PC and the private HTTPS phone address. Sessions expire after 12 hours or a server restart. If you see **Create owner account** unexpectedly, stop and check the Windows login and [database location](backups.md) before registering again.
 
-**Account** manages sign-in, sessions and family access. **Profile** manages training, volume, appearance and workout data. Open your initial at the top right and choose **Sign out** before another person uses the same browser. Changing your password ends all your sessions. **Sign out on all devices** is also available under Account.
+**Admin** in the main navigation manages family access on the owner’s PC. **Account & security** manages personal sign-in and sessions. **Profile** manages training, volume, appearance and workout data. Open your initial at the top right and choose **Sign out** before another person uses the same browser. Changing your password ends all your sessions. **Sign out on all devices** is also available under Account.
 
 ## Invite someone with a password
 
-1. As the owner on the PC, choose **Account → Family access → Use an invitation code instead → Create invite**.
+1. As the owner on the PC, choose **Admin → Invite with a code → Create invite**.
 2. Share the code privately. It works once for 24 hours. Use **Cancel pending invites** to invalidate unused codes.
 3. The member selects **Have an invitation? Join here**, enters the code and creates their own credentials.
 4. Each person has separate workouts, progress, coaching context, preferences and journal entries. **Disable access** signs a member out and preserves their records.
@@ -26,7 +26,7 @@ Open Momentum on the host PC. Enter your Momentum username and password, then ch
    If verification reports a clock error, open **Windows Settings → Time & language → Date & time → Sync now**. Return to Momentum and start **Link Google** again. Momentum allows up to 15 seconds of clock drift for newly issued tokens and rejects expired tokens.
 4. Next time use **Sign in with Google** on the PC or phone. Keep your local password for recovery if you have one. To enable both methods after joining through Google, sign in with Google on the PC and open **Account → Add a Momentum password** within five minutes. Pick a unique password, separate from Google. Saving it signs you out on all devices. Sign back in with either method on either device. Unlinking under Account signs you out everywhere. Google sign-in needs internet access. It uses [OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect), authorization code with PKCE, state and nonce. Login and linking request openid. Signup also requests profile for your display name. Momentum retains a digest of Google's subject ID and discards provider tokens. No workout information is sent to Google.
 
-A new member can choose **Sign up with Google** on the welcome screen on the PC or phone. No invitation code or Momentum password is required. Momentum uses the Google profile name if available and generates a unique username. The owner sees this username and an approval reference. Names never link accounts. Edit your display name in Profile after approval. Verify their displayed reference under **Account → Family access** before approving. Requests expire after 48 hours. After approval, the member uses **Sign in with Google**. Someone who already has a local profile should link it instead of requesting another account.
+A new member can choose **Sign up with Google** on the welcome screen on the PC or phone. No invitation code or Momentum password is required. Momentum uses the Google profile name if available and generates a unique username. The owner sees this username and an approval reference. Names never link accounts. Edit your display name in Profile after approval. Verify their displayed reference under **Admin → Pending requests** before approving. Requests expire after 48 hours. After approval, the member uses **Sign in with Google**. Someone who already has a local profile should link it instead of requesting another account.
 
 ## Android and iPhone
 

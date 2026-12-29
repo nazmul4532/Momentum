@@ -18,7 +18,7 @@ Sign in to the Windows account that will host your family’s data. Open **Momen
 4. If Momentum finds earlier browser records, import only records that belong to you. Wait for the PC save to finish.
 5. Select all available equipment and workout interests, or skip setup. For example, choose **Freehand** and **Dumbbells**, then **Leg day**, **Core** and **Arm workout**. **Balanced variety** resets the interests. Use **No jumping** for lower-impact options. Change these later in **Profile → Customize**.
 
-Google, a phone and an AI model are optional. Use **Account** for sign-in and family controls, and **Profile** for personal settings.
+Google, a phone and an AI model are optional. Use **Account & security** for sign-in, **Admin** for family access and **Profile & settings** for personal settings.
 
 ## 3. Try your first session
 
@@ -32,4 +32,4 @@ If the folder is empty, see [Check a backup](backups.md). On a newly built insta
 
 ## 5. Come back or add family
 
-Next time, use **Sign in** with your Momentum credentials. To add another person, use **Account → Family access** and follow the [family and phone guide](accounts-and-phones.md).
+Next time, use **Sign in** with your Momentum credentials. To add another person, open **Admin** on the owner’s PC and follow the [family and phone guide](accounts-and-phones.md).

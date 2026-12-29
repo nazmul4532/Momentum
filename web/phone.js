@@ -134,20 +134,6 @@ async function phoneLink() {
       dialogHead("Phone access") + "<p>Unable to reach the PC.</p>";
   }
 }
-const familySection = {
-  title: "Family access",
-  description:
-    "Manage users, approve Google signup requests after matching their reference, invite or disable members",
-  async open() {
-    if (!ownerPC) return;
-    await profileDialog();
-    if (el("accountPanel").open) {
-      el("familySection")?.focus({ preventScroll: true });
-      el("familySection")?.scrollIntoView({ block: "start" });
-    }
-  },
-};
-el("profileButton").coachSections = () => (ownerPC ? [familySection] : []);
 async function profileDialog() {
   const dialog = el("accountPanel");
   if (!dialog.open) dialog.showModal();
@@ -156,14 +142,7 @@ async function profileDialog() {
     `<p><b>${esc(identity.name)}</b> · ${identity.owner ? "Owner" : identity.googleOnly ? "Family member · Google sign-in" : "Family member"}</p>
  ${ownerPC && location.search === "?studio" ? '<div class="familyButtons"><button class="secondary" id="lockHost">Sign out & minimize</button></div>' : ""}
  <div id="security"></div><details><summary>Change password</summary><form id="passwordForm" class="setting"><label>Current password<input type="password" name="old" required autocomplete="current-password"></label><label>New password · 15 or more characters<input name="password" type="password" required minlength="15" maxlength="256" autocomplete="new-password"></label><button class="secondary">Change and sign out everywhere</button></form></details>
- <p class="error" role="alert"></p>
- ${
-   ownerPC
-     ? `<h3 id="familySection" tabindex="-1">${familySection.title}</h3><p>Each member has private workouts and a journal.</p><div id="joinRequests"></div><details><summary>Invite with a code</summary><p>Share privately. Valid once for 24 hours.</p>
- <div class="familyButtons"><button class="secondary" id="invite">Create invite</button><button class="link" id="cancelInvites">Cancel pending invites</button></div>
- <output id="inviteCode"></output></details><div id="familyList"></div>`
-     : ""
- }`;
+ <p class="error" role="alert"></p>`;
   const warn = (err) =>
     (dialog.querySelector(":scope > .error").textContent = err.message);
   if (el("lockHost"))
@@ -214,12 +193,32 @@ async function profileDialog() {
     }
   };
   securityOptions(dialog, warn);
+}
+
+function adminPage() {
+  return `<div class="adminPage">
+ <section class="card"><div class="adminRow"><h2>Pending requests</h2><button class="secondary" id="refreshMembers">Refresh</button></div>
+ <p role="alert" class="error"></p><div id="joinRequests" role="status">Loading requests…</div></section>
+ <section class="card"><h2>Family members</h2><div id="familyList">Loading members…</div></section>
+ <section class="card"><h2>Invite with a code</h2><p>Single use · Expires in 24 hours</p>
+ <div class="familyButtons"><button class="secondary" id="invite">Create invite</button><button class="link" id="cancelInvites">Cancel pending invites</button></div>
+ <output id="inviteCode"></output></section></div>`;
+}
+
+function bindAdmin() {
+  const page = document.querySelector(".adminPage");
+  const warn = (err) => {
+    page.querySelector(".error").textContent = err.message;
+  };
+  const requests = el("joinRequests"),
+    list = el("familyList"),
+    code = el("inviteCode");
+
   if (!ownerPC) return;
   el("invite").onclick = async () => {
     try {
       const info = await account("invite");
-      el("inviteCode").innerHTML =
-        `<input aria-label="One-time code" readonly value="${esc(info.code)}"><small>Share privately. This code won’t be shown again.</small>`;
+      code.innerHTML = `<input aria-label="One-time code" readonly value="${esc(info.code)}"><small>Share privately. This code won’t be shown again.</small>`;
     } catch (err) {
       warn(err);
     }
@@ -227,56 +226,68 @@ async function profileDialog() {
   el("cancelInvites").onclick = async () => {
     try {
       await account("cancel-invites");
-      el("inviteCode").textContent = "All unused codes cancelled.";
+      code.textContent = "All unused codes cancelled.";
     } catch (err) {
       warn(err);
     }
   };
-  try {
-    const { members, pending } = await account("members");
-    el("joinRequests").innerHTML = identity.google
-      ? pending.length
-        ? "<p>Check the reference with your family member before approving.</p>" +
-          pending
-            .map(
-              (r) =>
-                `<div class="review"><b>${esc(r.name)} · ${esc(r.ref)}</b><button class="secondary" data-approve="yes" data-ref="${esc(r.ref)}">Approve</button><button class="link" data-approve="no" data-ref="${esc(r.ref)}">Decline</button></div>`,
-            )
-            .join("")
-        : "<p>No pending Google requests.</p>"
-      : "<p>Enable Google sign-in to accept requests.</p>";
-    el("joinRequests").onclick = async (e) => {
-      const { ref, approve } = e.target.dataset;
-      if (!ref) return;
-      try {
-        await account("review-google", { ref, approve: approve === "yes" });
-        profileDialog();
-      } catch (err) {
-        warn(err);
-      }
-    };
-    el("familyList").innerHTML =
-      members
-        .map(
-          (m) =>
-            `<div class="history-row"><b>${esc(m.name)}</b><button data-member="${esc(m.name)}">${m.disabled ? "Restore access" : "Disable access"}</button></div>`,
-        )
-        .join("") || "<p>No family members yet.</p>";
-    el("familyList").onclick = async (e) => {
-      const member = members.find((m) => m.name === e.target.dataset.member);
-      if (!member) return;
-      try {
-        await account("access", {
-          name: member.name,
-          disabled: !member.disabled,
-        });
-        profileDialog();
-      } catch (err) {
-        warn(err);
-      }
-    };
-  } catch (err) {
-    warn(err);
+  const refresh = el("refreshMembers");
+  refresh.onclick = loadMembers;
+  loadMembers();
+  async function loadMembers() {
+    if (!ownerPC || !page.isConnected) return;
+    refresh.disabled = true;
+    page.querySelector(".error").textContent = "";
+    try {
+      const { members, pending } = await account("members");
+      requests.innerHTML = identity.google
+        ? pending.length
+          ? "<p>Check the reference with your family member before approving.</p>" +
+            pending
+              .map(
+                (r) =>
+                  `<div class="adminRow"><b>${esc(r.name)} · ${esc(r.ref)}</b><button class="secondary" data-approve="yes" data-ref="${esc(r.ref)}">Approve</button><button class="link" data-approve="no" data-ref="${esc(r.ref)}">Decline</button></div>`,
+              )
+              .join("")
+          : "<p>No pending Google requests.</p>"
+        : "<p>Set up Google sign-in under Account &amp; security to accept requests.</p>";
+      requests.onclick = async (e) => {
+        const { ref, approve } = e.target.dataset;
+        if (!ref) return;
+        try {
+          await account("review-google", { ref, approve: approve === "yes" });
+          await loadMembers();
+        } catch (err) {
+          warn(err);
+        }
+      };
+      list.innerHTML =
+        members
+          .map(
+            (m) =>
+              `<div class="adminRow"><b>${esc(m.name)}</b><button class="secondary" data-member="${esc(m.name)}">${m.disabled ? "Restore access" : "Disable access"}</button></div>`,
+          )
+          .join("") || "<p>No family members yet.</p>";
+      list.onclick = async (e) => {
+        const member = members.find((m) => m.name === e.target.dataset.member);
+        if (!member) return;
+        try {
+          await account("access", {
+            name: member.name,
+            disabled: !member.disabled,
+          });
+          await loadMembers();
+        } catch (err) {
+          warn(err);
+        }
+      };
+    } catch (err) {
+      requests.textContent = "Couldn’t load requests.";
+      list.textContent = "Couldn’t load members.";
+      warn(err);
+    } finally {
+      refresh.disabled = false;
+    }
   }
 }
 el("syncLabel").hidden = !ownerPC;

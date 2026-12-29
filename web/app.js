@@ -163,6 +163,7 @@ function paintCoach() {
   if (typeof syncTools === "function") syncTools();
 }
 function navigate(v) {
+  if (v === "admin" && !ownerPC) return;
   if (v === "coach") {
     const panel = $("#coachPanel");
     if (!panel.open) panel.showModal();
@@ -185,6 +186,7 @@ function navigate(v) {
 }
 function render() {
   applyProfile();
+  $("#adminTab").hidden = typeof ownerPC === "undefined" || !ownerPC;
   document.querySelectorAll(".nav").forEach((b) => {
     const current = b.dataset.view === view;
     b.classList.toggle("active", current);
@@ -197,12 +199,13 @@ function render() {
     day: "numeric",
     year: "numeric",
   });
-  $("#calendarButton").hidden = view === "settings";
+  $("#calendarButton").hidden = view === "settings" || view === "admin";
   if (!$("#calendarDialog").open) $("#date").value = selected;
   $("#heading").textContent = {
     today: "Your training day",
     history: "Your progress",
     settings: "Profile & settings",
+    admin: "Admin",
   }[view];
   if (typeof syncTools === "function") syncTools();
   $("#content").innerHTML =
@@ -213,7 +216,9 @@ function render() {
       today: renderToday,
       history: renderHistory,
       settings: renderSettings,
+      admin: () => (ownerPC ? adminPage() : ""),
     }[view]();
+  if (view === "admin" && ownerPC) bindAdmin();
   if ($("#coachPanel").open) paintCoach();
 }
 function exportData() {

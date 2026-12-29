@@ -127,6 +127,12 @@ run("noteDrafts.clear()");
 console.log("PASS: workout note draft isolation, escaping and focus after checking an exercise");
 run("navigate('history')");
 assert.match(document.querySelector("#content").innerHTML, /17 min/);
+run("var ownerPC = false; navigate('today'); navigate('admin')");
+assert.equal(run("view"), "today");
+assert.equal(document.querySelector("#adminTab").hidden, true);
+run("ownerPC = true; render()");
+assert.equal(document.querySelector("#adminTab").hidden, false);
+run("ownerPC = false");
 run("navigate('settings')");
 assert.match(
   document.querySelector("#content").innerHTML,
