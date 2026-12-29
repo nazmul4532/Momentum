@@ -46,7 +46,6 @@
 #personalPanel .inlineChoice,
 .personalLinks,
 .memoryRow,
-.track > div,
 .voiceRow {
   display: flex;
   align-items: center;
@@ -65,36 +64,8 @@
   font-size: 0.88rem;
   padding: 8px;
 }
-#personalPanel .memoryRow,
-.track {
-  padding: 10px 0;
-  border-bottom: 1px solid var(--line);
-  overflow-wrap: anywhere;
-}
-.memoryRow span,
-.track .secondary {
-  flex: 1;
-  min-width: 0;
-  text-align: left;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-#personalPanel .weekHits {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
-}
-.weekHits button {
-  border: 1px solid var(--line);
-  background: var(--panel);
-  color: inherit;
-  border-radius: 10px;
-  padding: 0;
-}
-.track progress {
-  width: 100%;
-  accent-color: #5842ca;
-}
+#personalPanel .memoryRow {padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.memoryRow span{flex:1;min-width:0;text-align:left;white-space:normal;overflow-wrap:anywhere}
 #personalPanel #scheduleFile {
   margin-top: 8px;
 }
@@ -212,3 +183,51 @@
 .privacyDetails summary,.reportPrefs summary{cursor:pointer;min-height:44px;display:list-item;line-height:1.6;padding:10px 0;font-weight:650}
 #welcomeTime:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}
 #welcomeTime input[type="time"]{box-sizing:border-box;width:10rem;max-width:100%;font:inherit;font-size:16px;padding:8px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
+
+/* Habit calendar and editor */
+#habitBoard,#habitEditor { width:min(96vw,650px);max-height:90dvh;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:22px;color:var(--ink);background:var(--panel);padding:0;}
+#habitBoard header {position:sticky;top:0;z-index:1;background:var(--panel);border-bottom:1px solid var(--line);padding:16px 20px 10px}
+.habitLine,.habitWeek,.habitMeta,.habitTarget {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.habitLine h2,.habitLine h3{margin:0;overflow-wrap:anywhere;text-align:left}
+.habitLine h3{font-size:17px}
+#habitCount,#habitStatus,#habitBoard small,.habitMeta,.habitTarget {color:var(--muted);font-size:13px}
+#habitStatus{text-align:right;overflow-wrap:anywhere}
+#habitBoard button,#habitEditor button {min-height:44px;min-width:44px}
+#addHabit,#habitForm .primary{margin-left:auto}
+.habitWeek{margin:10px 0;font-size:14px;text-align:center}
+.habitWeek button.secondary {padding:0;font-size:23px}
+.habitWeek button:disabled,.habitDays button:disabled{opacity:.45;cursor:default}
+#habitList{padding:4px 20px 16px}
+.habitCard {padding:8px 0 17px}
+.habitCard+.habitCard{border-top:1px solid var(--line)}
+.habitMeta{flex-wrap:wrap;justify-content:flex-start;gap:4px 16px}
+.habitMeta b{color:var(--ink)}
+.habitTarget{margin-top:8px}
+.habitTarget progress{flex:1;min-width:0;height:9px;accent-color:var(--action)}
+.habitDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px}
+.habitDays button {display:grid;justify-items:center;gap:4px;font:inherit;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:13px;padding:8px 0;}
+#habitBoard .habitDays button{min-width:0}
+.habitDays button[aria-current]{border-color:var(--action);box-shadow:inset 0 0 0 1px var(--action)}
+#habitBoard .habitDays button[aria-pressed=true],#habitBoard .habitDays button[aria-pressed=true] small{background:#5743ca;color:white}
+.habitDays span{font-size:18px;line-height:1}
+.habitEmpty{text-align:center;padding:22px 0}
+.habitEmpty p{color:var(--muted)}
+#habitEditor{width:min(94vw,410px);padding:18px}
+#habitForm,#habitForm label{display:grid;gap:10px;min-width:0}
+#habitForm{margin-top:12px;gap:20px}
+#habitForm input {padding:12px;background:var(--panel);color:inherit;min-width:0;border:1px solid var(--line);border-radius:12px;font-size:16px}
+#personalPanel .habitLine{margin-top:14px}
+#personalPanel .habitLine h3{margin:0}
+#personalPanel .checkLink {width:100%;margin:16px 0 4px}
+#personalPanel .quickHabits{margin-top:8px}
+#personalPanel .quickHabits button {overflow-wrap:anywhere;text-align:left;white-space:normal}
+@media(max-width:500px){
+ #habitBoard header{padding:12px 10px 8px}
+ #habitList{padding:0 10px 12px}
+ .habitDays{gap:3px}
+ #habitBoard .habitDays small{font-size:11px}
+ .habitWeek{font-size:12px;gap:3px}
+ .habitMeta{font-size:12px;gap:4px 9px}
+ #habitBoard h2{font-size:21px}
+ #addHabit{padding:8px}
+}

@@ -136,7 +136,7 @@
     conflict = loading = false;
     days = null;
     prompt = parseDate(day).getDate() % prompts.length;
-    dialog.innerHTML = `<div class="modal-head"><div><div class="eyebrow">Only you · ${esc(identity.name)}</div><h2 id="diaryTitle">My journal</h2></div><button class="close" id="pageClose" aria-label="Close journal">×</button></div>
+    dialog.innerHTML = `<div class="modal-head"><div><div class="eyebrow">Only you · ${esc(profileLabel())}</div><h2 id="diaryTitle">My journal</h2></div><button class="close" id="pageClose" aria-label="Close journal">×</button></div>
    <div class="pageDates"><button id="pagePrev" aria-label="Previous journal day">‹</button><input id="pageDate" type="date" aria-label="Journal date"><button id="pageNext" aria-label="Next journal day">›</button><button id="pageToday">Today</button></div>
    <div class="paperGrid"><section><h3 id="pageHeading">Opening…</h3>
    <div class="idea"><span id="pagePrompt">${prompts[prompt]}</span><button class="link" id="pageIdea" aria-label="Try another prompt">↻</button></div>

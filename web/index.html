@@ -47,6 +47,21 @@
       <button>Export copy</button><button>Reload PC version</button>
     </div>
     <dialog id="privacyWelcome" aria-labelledby="privacyTitle"></dialog>
+    <dialog id="habitBoard" aria-labelledby="habitTitle">
+      <header><div class="habitLine"><div><h2 id="habitTitle">My habits</h2><small id="habitCount"></small></div>
+      <button id="addHabit" class="primary" data-add-habit>+ Add habit</button><button type="button" class="close" data-close aria-label="Close habits">×</button></div>
+      <div class="habitWeek"><button id="habitPrev" class="secondary" aria-label="Previous week">‹</button><b id="habitRange" aria-live="polite"></b><button id="habitNext" class="secondary" aria-label="Next week">›</button><button id="habitToday" class="link">Today</button></div>
+      <div class="habitLine"><small>Tap a day to mark or undo.</small><small id="habitStatus" role="status"></small></div></header>
+      <div id="habitList"></div>
+    </dialog>
+    <dialog id="habitEditor" aria-labelledby="habitEditorTitle">
+      <div class="habitLine"><h2 id="habitEditorTitle">New habit</h2><button type="button" class="close" data-close aria-label="Cancel">×</button></div>
+      <form id="habitForm">
+        <label>Habit name<input id="habitName" maxlength="64" required autocomplete="off" placeholder="Read for 10 minutes"></label>
+        <label>Target days (optional)<input id="habitTarget" type="number" min="1" max="365" placeholder="Leave blank for ongoing"></label>
+        <div class="habitLine"><button type="button" class="link" id="removeHabit">Delete habit</button><button class="primary">Save habit</button></div>
+      </form>
+    </dialog>
     <dialog id="personalPanel" aria-labelledby="personalTitle"></dialog>
     <dialog id="diary" aria-labelledby="diaryTitle"></dialog>
     <dialog id="accountPanel" aria-label="Your account"></dialog>
@@ -85,8 +100,8 @@
             Exercises</button
           ><button
             class="nav"
-            data-personal="goals"
-            aria-description="Track habits, goals, daily energy and reminders"
+            id="openHabits" data-habits
+            aria-description="Track habits, daily checkmarks, targets and streaks"
             aria-haspopup="dialog"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">

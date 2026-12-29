@@ -406,15 +406,7 @@ function makeReport(kinds, range, ids = [], question = "") {
           question.toLowerCase().includes(t.name.toLowerCase()),
         );
       for (const t of named.length ? named : tracks) {
-        const hits = Object.keys(t.hits).filter(contains).sort();
-        let run = 0,
-          best = 0,
-          prev;
-        for (const k of hits) {
-          run = prev && shift(prev, 1) === k ? run + 1 : 1;
-          best = Math.max(run, best);
-          prev = k;
-        }
+        const { hits, best, current } = habitStats(t, end, start);
         const span = start
           ? dateSpan(start, end)
           : hits.length
@@ -435,7 +427,7 @@ function makeReport(kinds, range, ids = [], question = "") {
             " · Best streak " +
             best +
             " · Current " +
-            (prev === end ? run : 0) +
+            current +
             (t.target ? " · Goal " + t.target + " days" : ""),
         );
         if (hits.length) add(t.name, hits.length);

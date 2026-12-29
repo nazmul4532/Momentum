@@ -52,6 +52,7 @@ for (const name of [
   "cats",
   "companion",
   "profile",
+  "habits",
   "personal",
   "training",
   "views",
@@ -181,6 +182,10 @@ assert.equal(run("coachPreferences().approvedMemories[0]"),"short replies");
 assert.equal(run("state.personal.remind"),"");
 assert.equal(run("Object.keys(state.personal.tracks[0].hits).length"),0);
 assert.match(run("trackingPanel(state.personal)"),/&lt;tag&gt;/);
+assert.equal(run('habitWeek("2027-01-01").join()'),"2026-12-28,2026-12-29,2026-12-30,2026-12-31,2027-01-01,2027-01-02,2027-01-03");
+assert.equal(run('habitStats({hits:{"2026-12-31":true,"2027-01-01":true,"2027-01-04":true}},"2027-01-01").current'),2);
+assert.match(run('habitRows(state.personal.tracks,habitWeek(today()),today())'),/&lt;tag&gt;/);
+assert.match(run('habitRows(state.personal.tracks,habitWeek("2027-01-01"),"2027-01-01")'),/data-date="2027-01-02"[^>]*disabled/);
 run("state.personal.enabled=false");
 assert.equal(run("coachPreferences().approvedMemories"),undefined);
 assert.equal(run("normalizeState(state).personal.tone"),"Playful");
