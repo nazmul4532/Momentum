@@ -47,7 +47,7 @@ Review git status --short and git diff --cached. Keep exports, recovery keys, cl
 
 Coach reads available navigation buttons and dialog launchers through `coachDestinations()` in `web/coach-tools.js`. Give new screens a short static label and an optional `aria-description` describing their purpose. For nested sections, expose a permission-aware `coachSections` function on the launcher. Keep names, form values and account data out of menu metadata.
 
-Only expose controls that open a view. The client checks the current menu again on click. Keep all permission checks on the server. In Auto, a short local model call can suggest an optional tool. Ordinary conversation uses plain text with workout context and recent turns. Only app help needs a second screen selection. Structured cards fall back to plain text when parsing fails. Keep restricted destinations recognizable for help, and use the authenticated session to decide which shortcuts are allowed. The browser computes personal activity cards locally. Auto can pass an indirect workout request to the existing preview flow. Chat skips tool selection and stays text-only.
+Only expose controls that open a view. The client checks the current menu again on click. Keep all permission checks on the server. In Auto, a short local model call can suggest an optional tool. Ordinary conversation uses plain text with workout context and recent turns. For app help the model can select a screen from the current menu. Momentum then shows the menu description and path directly. Structured cards fall back to plain text when parsing fails. Keep restricted destinations recognizable for help, and use the authenticated session to decide which shortcuts are allowed. The browser computes personal activity cards locally. Auto can pass an indirect workout request to the existing preview flow. Chat skips tool selection and stays text-only.
 
 When testing coaching, use disposable owner and family sessions. Check a multi-turn conversation about motivation, a request for advice without editing, a question about the selected routine, an explicit workout request, a non-fitness question and an owner-only task. Check the text, attached controls and whether a preview actually appeared. A correct tool label alone does not establish a useful reply.
 
@@ -56,3 +56,33 @@ When testing coaching, use disposable owner and family sessions. Check a multi-t
 On Windows, run `python tests/evaluate_coach.py gemma3:4b` in the build environment for an optional live check. It starts the restricted local worker and uses synthetic data with no account database. It checks unexpected actions and prints replies for human review. Vary wording, include topic changes and follow-ups, and hold back some prompts from tuning. Look for inappropriate assumptions, factual errors and irrelevant tool suggestions. A clean run does not guarantee correct answers.
 
 Auto selects general, training or app context. The general and app paths omit the structured workout log from the answer prompt. The current conversation and enabled companion memory can still contain fitness information. A user can always switch to Chat for a plain reply or Workout for a preview.
+
+### Comparing local models
+
+On Windows with an NVIDIA GPU, close Momentum, leave other GPU applications idle and run one installed model at a time in the build environment. The optional report path must be new.
+
+~~~powershell
+python tests/benchmark_coach.py gemma3:4b "$env:TEMP/gemma-run.json"
+python tests/benchmark_coach.py qwen3:4b-instruct "$env:TEMP/qwen-run.json"
+python tests/benchmark_coach.py qwen3.5:4b "$env:TEMP/qwen35-run.json"
+~~~
+
+The test uses a restricted worker and synthetic conversations, roles, workout and menu. It scores the app action on 20 turns. A preview match means the planner was requested. Check the actual workout separately in a browser. Read the transcripts for wrong assumptions, invented UI, continuity and confusing scheduled work with completed work. Keep a separate set of previously unseen questions. A rerun on examples used to adjust prompts is a regression check.
+
+The startup timer includes launching the worker and a short warmup. The median covers full responses on the 15 expected conversational turns, including role checks. GPU memory is a sampled change from the whole device's baseline via nvidia-smi. Other applications can affect it. Ollama's [loaded model estimate](https://docs.ollama.com/api/ps) is recorded separately. RAM sums sampled process working sets in the Windows job and may count shared pages more than once. CPU is average job time across all logical processors, including startup. Repeat before comparing small differences. First loads can be slower.
+
+Design references include [evaluating outcomes and transcripts](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents), [selecting relevant context](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) and [Ollama thinking controls](https://docs.ollama.com/capabilities/thinking).
+
+#### Example comparison on a 16 GB RTX 4060 Ti and 32 GB system RAM
+
+These are single reruns on Windows with a warm disk cache, 8192 tokens of context and one model loaded at a time. The app build overlapped part of testing. Timing varies by machine and background load.
+
+| Local model | Expected action | Startup | Median reply | Peak GPU delta | Peak worker working set | Average CPU |
+| --- | --- | --- | --- | --- | --- | --- |
+| Gemma 3 4B | 16/20 | 7.04 s | 1.33 s | 4015 MiB | 1811 MiB | 15.5% |
+| Qwen3 4B Instruct | 18/20 | 5.96 s | 1.00 s | 3823 MiB | 1171 MiB | 9.5% |
+| Qwen3.5 4B | 20/20 | 7.13 s | 1.30 s | 4031 MiB | 1764 MiB | 15.2% |
+
+Initial action counts before revising context selection were 17, 18 and 19 respectively. The best rerun still included a vague answer to a family permissions question. An additional set of 10 unseen questions on Qwen3.5 during development produced 9 expected actions, missing a request about customizing the cat. Check the first reply after installation separately. One Qwen3.5 run took 16 seconds to load and nearly 10 seconds to answer the first question. No inference subscription is needed. Download size and local electricity use still matter.
+
+After that comparison, the answer prompt gained the authenticated role and a compact index of visible screens for general conversation. The final Qwen3.5 rerun matched 20/20 actions with a 1.45 s median, 7.16 s startup, 4025 MiB peak GPU delta, 1709 MiB peak working set and 15.4% average CPU. The family role question was answered correctly. An easier-workout request got a questionable suggestion to shorten rest periods. The score measures routing only. Model suggestions still require judgment. In a browser retest the app described the cat settings in text without attaching the shortcut.

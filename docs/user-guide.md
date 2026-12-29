@@ -76,6 +76,8 @@ The offline coach works immediately. For conversational coaching, install [Ollam
 ollama pull gemma3:4b
 ~~~
 
+For a more conversational option, try [Qwen3.5 4B](https://ollama.com/library/qwen3.5:4b) with `ollama pull qwen3.5:4b` (about 3.3 GB). Skip the download if it already appears in Refresh models. Momentum disables extended thinking for this model to keep replies quick. You can switch back to Gemma without losing your profile.
+
 Choose **Profile → Workout companion → Refresh models** and select the downloaded model. The desktop app starts local inference on demand and releases its managed AI process after 90 idle seconds. Switch to offline mode to keep using the built-in planner without a model. Momentum sends workout context to the local coach. Private journal text and scale readings stay out of that context.
 
 ## Profile and progress
