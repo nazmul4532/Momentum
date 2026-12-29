@@ -13,6 +13,7 @@ const ownerPC = false,
   loginToken = accountCode;
 const cloudAI = document.body.dataset.coach === "yes";
 const gpuAvailable = document.body.dataset.relay === "yes";
+let localOnly = false;
 function profileDialog() {
   const box = el("accountPanel");
   box.innerHTML =
@@ -28,6 +29,17 @@ function profileDialog() {
     box.insertAdjacentHTML("beforeend", `<label class="toggleRow"><span><b>Allow GPU fallback</b>
       <small>If Cloud AI fails, send the same request and context to the site owner’s PC. The owner could read this data. You can turn this off anytime.</small></span>
       <input type="checkbox" id="gpuConsent"></label>`);
+    if (document.body.dataset.admin === "yes") {
+      box.insertAdjacentHTML("beforeend", `<label class="toggleRow"><span><b>Test with GPU only</b>
+        <small>This tab only. Skip Workers AI, even if the PC is offline. App limits still apply.</small></span>
+        <input type="checkbox" id="gpuOnly"></label>`);
+      const test = box.querySelector("#gpuOnly");
+      test.checked = localOnly;
+      test.onchange = () => {
+        localOnly = test.checked;
+        el("gpuTestStatus").hidden = !localOnly;
+      };
+    }
     const toggle = box.querySelector("#gpuConsent");
     toggle.checked = state.profile.gpuFallback === true;
     toggle.onchange = () => {
@@ -159,7 +171,7 @@ async function api(path, opts = {}) {
   const r = await fetch("/beta/ask", {
     method: "POST",
     headers: { Accept: "application/json", "X-Momentum-Account": accountCode,
-      ...(gpuAvailable && state.profile.gpuFallback === true ? {"X-Momentum-Fallback":"allow"} : {}) },
+      ...(localOnly ? {"X-Momentum-Fallback":"only"} : gpuAvailable && state.profile.gpuFallback === true ? {"X-Momentum-Fallback":"allow"} : {}) },
     body,
     redirect: "manual",
   });
@@ -251,6 +263,11 @@ function installCloudUI() {
   info.className = "cloudHint";
   info.textContent =
     "Gemma 4 · 40/day. Cloudflare receives your request, recent questions and the last AI reply, buddy name, preferences and enabled memories." + (gpuAvailable ? " Optional GPU fallback in Cloud account." : "");
+  const mode = document.createElement("strong");
+  mode.id = "gpuTestStatus";
+  mode.hidden = true;
+  mode.textContent = "Local GPU test · Workers AI bypassed. ";
+  info.prepend(mode);
   el("chatForm").before(info);
   if (document.body.dataset.admin === "yes") {
     const admin = el("adminTab");

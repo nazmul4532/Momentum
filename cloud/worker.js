@@ -103,10 +103,19 @@ async function manageAccounts(req, env, url, actor) {
       try { gpu = {...await (await relay(env,"status")).json(), paired:!!env.RELAY_TOKEN}; }
       catch { gpu = {unavailable:true}; }
     }
-    return reply(200, adminPage(rows.results, after, gpu));
+    const usage = await env.DB.prepare(
+      "SELECT COALESCE(SUM(used),0)+COALESCE((SELECT used FROM retired_usage WHERE day=?),0) AS total FROM budgets WHERE day=?"
+    ).bind(Math.floor(now()/86400),Math.floor(now()/86400)).first();
+    return reply(200, adminPage(rows.results, after, gpu, usage.total));
   }
   const data = await readForm(req);
   if (data instanceof Response) return data;
+  if (data.get("op") === "gpuTest" && env.GPU && env.RELAY_TOKEN) {
+    if (!(await env.ASK_LIMIT.limit({key:actor.subject})).success) return limited();
+    const r = await relay(env,"ask",[{role:"system",content:"Keep it brief."},
+      {role:"user",content:"Give one short reason to keep a training log."}]);
+    return r.ok ? redirect("/beta/admin") : reply(503,"GPU test unavailable. Check the switch and PC status.");
+  }
   if (env.GPU && ["gpuOn","gpuOff"].includes(data.get("op"))) {
     if (data.get("op") === "gpuOn" && !env.RELAY_TOKEN) return reply(409, "Pair the host PC first.");
     const response = await relay(env, data.get("op") === "gpuOn" ? "enable" : "disable");
@@ -318,6 +327,8 @@ async function beta(req, env, url, identify) {
   const asJSON = req.headers.get("Accept") === "application/json";
   if (asJSON && req.headers.get("X-Momentum-Account") !== user.code)
     return reply(403);
+  const localOnly = asJSON && req.headers.get("X-Momentum-Fallback") === "only";
+  if (localOnly && !admin) return reply(403);
   if (!aiOn(env)) return reply(503, page(true, false));
   if (!(await env.ASK_LIMIT.limit({ key: user.subject })).success)
     return limited();
@@ -378,6 +389,26 @@ async function beta(req, env, url, identify) {
             : question,
         },
       ];
+  const tryGpu = async () => {
+    if (env.GPU && env.RELAY_TOKEN && asJSON && (localOnly || req.headers.get("X-Momentum-Fallback") === "allow")) {
+      try {
+        const active = await currentUser(req, env);
+        if (active?.subject === user.subject) {
+          const local = await relay(env, "ask", messages);
+          if (local.ok && (await currentUser(req, env))?.subject === user.subject)
+            return Response.json({reply:await local.text()}, {
+              headers:{"Cache-Control":"private, no-store", "X-Momentum-Provider":"local"}
+            });
+        }
+      } catch { /* Fall back to the built-in planner. */ }
+    }
+    return null;
+  };
+  return routeInference(env, messages, localOnly, tryGpu, asJSON, user, admin);
+}
+
+async function routeInference(env, messages, localOnly, tryGpu, asJSON=true, user=null, admin=false) {
+  if (localOnly) return await tryGpu() || reply(503,"Host GPU unavailable");
   try {
     const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
       messages,
@@ -399,18 +430,8 @@ async function beta(req, env, url, identify) {
       );
     return reply(200, page(true, true, "", answer.slice(0, 2000), user, admin));
   } catch {
-    if (env.GPU && env.RELAY_TOKEN && asJSON && req.headers.get("X-Momentum-Fallback") === "allow") {
-      try {
-        const active = await currentUser(req, env);
-        if (active?.subject === user.subject) {
-          const local = await relay(env, "ask", messages);
-          if (local.ok && (await currentUser(req, env))?.subject === user.subject)
-            return Response.json({reply:await local.text()}, {
-              headers:{"Cache-Control":"private, no-store", "X-Momentum-Provider":"local"}
-            });
-        }
-      } catch { /* Fall back to the built-in planner. */ }
-    }
+    const fallback = await tryGpu();
+    if (fallback) return fallback;
     return reply(
       503,
       page(
@@ -430,6 +451,24 @@ export function makeWorker(identify = exchange) {
         if (!env.ORIGIN?.startsWith("https://") || url.origin !== env.ORIGIN)
           return reply(403);
         if (!ready(env)) return unavailable();
+        // A paired operator can run only these synthetic probes. No account, D1
+        // data or provider binding is available to the diagnostic router.
+        if (url.pathname === "/relay/check") {
+          if (req.method !== "POST" || req.headers.has("Origin") || !env.GPU || !env.RELAY_TOKEN ||
+              await digest(req.headers.get("Authorization") || "") !== await digest("Bearer " + env.RELAY_TOKEN))
+            return reply(403);
+          if (!(await env.ASK_LIMIT.limit({key:"relay-health"})).success) return limited();
+          const only = url.searchParams.get("mode") === "only";
+          const sample = [{role:"system",content:"Reply in one brief sentence."},
+            {role:"user",content:only ? "Why record workouts?" : "What makes a goal specific?"}];
+          let attempts = 0;
+          const fake = {AI:{run(){attempts++;throw Error("Simulated outage");}}};
+          const r = await routeInference(fake,sample,only,async()=>{
+            const res = await relay(env,"ask",sample);
+            return res.ok && (await res.text()).trim() ? new Response("ok") : null;
+          });
+          return Response.json({ok:r.ok,simulatedAttempts:attempts},{status:r.ok?200:503});
+        }
         if (url.pathname === "/relay") {
           if (!env.GPU || !env.RELAY_TOKEN || req.method !== "GET" ||
               req.headers.get("Upgrade")?.toLowerCase() !== "websocket" ||

@@ -5,6 +5,7 @@ export class GpuRelay {
     this.pending = null;
     ctx.blockConcurrencyWhile(async () => {
       this.enabled = (await ctx.storage.get("enabled")) === true;
+      this.stats = await ctx.storage.get("stats") || {};
     });
   }
   finish(value = "") {
@@ -12,6 +13,13 @@ export class GpuRelay {
     if (!job) return;
     this.pending = null;
     clearTimeout(job.timer);
+    const day = Math.floor(Date.now()/86400000);
+    if (day !== this.stats.day) this.stats = {day,ok:0,failed:0};
+    this.stats[value ? "ok" : "failed"]++;
+    this.stats.ms = Math.max(0,Date.now()-job.start);
+    this.stats.vram = job.vram || 0;
+    this.stats.load = job.load || 0;
+    this.ctx.storage.put("stats",this.stats);
     job.resolve(value);
   }
   async fetch(req) {
@@ -37,17 +45,17 @@ export class GpuRelay {
       return new Response("OK");
     }
     if (path === "/status")
-      return Response.json({enabled:this.enabled, connected:!!ws, busy:!!this.pending});
+      return Response.json({enabled:this.enabled, connected:!!ws, busy:!!this.pending, stats:this.stats.day === Math.floor(Date.now()/86400000) ? this.stats : {}});
     if (path !== "/ask") return new Response(null, {status:404});
     const messages = await req.json();
     if (!this.enabled || !ws || this.pending || ws.readyState !== 1)
       return new Response(null, {status:503});
     const id = crypto.randomUUID();
     const result = await new Promise(resolve => {
-      this.pending = {id, ws, resolve, timer:setTimeout(() => {
+      this.pending = {id, ws, start:Date.now(), resolve, timer:setTimeout(() => {
         this.finish();
         try { ws.send(JSON.stringify({cancel:id})); } catch {}
-      }, 45000)};
+      }, 60000)};
       try { ws.send(JSON.stringify({id, messages})); } catch { this.finish(); }
     });
     return new Response(result, {status:result ? 200 : 503});
@@ -55,8 +63,12 @@ export class GpuRelay {
   webSocketMessage(ws, raw) {
     if (!this.enabled || this.pending?.ws !== ws || typeof raw !== "string" || raw.length > 14000) return;
     try {
-      const {id, answer} = JSON.parse(raw);
-      if (id === this.pending.id && typeof answer === "string") this.finish(answer.trim().slice(0,2000));
+      const {id, answer, vram, load} = JSON.parse(raw);
+      if (id === this.pending.id && typeof answer === "string") {
+        if(Number.isInteger(vram) && vram>0 && vram<100000) this.pending.vram=vram;
+        if(Number.isInteger(load) && load>=0 && load<=100) this.pending.load=load;
+        this.finish(answer.trim().slice(0,2000));
+      }
     } catch {}
   }
   webSocketClose(ws) {

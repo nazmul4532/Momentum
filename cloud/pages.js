@@ -42,7 +42,7 @@ ${notice ? '<p role="alert">' + escapeText(notice) + "</p>" : ""}
  </main></body></html>`;
 }
 
-export function adminPage(rows, after, gpu) {
+export function adminPage(rows, after, gpu, total) {
   const cards = rows
     .slice(0, 25)
     .map(({ code, created, disabled }) => {
@@ -66,8 +66,14 @@ export function adminPage(rows, after, gpu) {
  body{background:#15182d;color:#f3f2ff;font:1rem/1.5 var(--ui-font, system-ui);margin:24px auto;padding:0 16px;max-width:640px}a{color:#c9c2ff}article{padding:18px;background:#232843;border-radius:16px;margin:16px 0}h2{font-size:1.1rem;margin:0}button,input{min-height:46px;box-sizing:border-box;border:0;border-radius:10px;padding:8px 16px;font:inherit;width:100%;margin:6px 0}button{color:white;background:#6854d7;cursor:pointer}summary{cursor:pointer;padding:12px 0;color:#ffa8bf}details button{background:#af2850}p{color:#c8cce2}
  html{scroll-padding-top:80px}header{position:sticky;top:0;background:#15182d;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #343952}header a{padding:12px 0}h1{font-size:1.25rem;margin:0}
  </style></head><body><main><header><a href="/beta">← Momentum</a><h1>Admin</h1></header>
+ <article><h2>AI usage today</h2><p>${total} of 250 app requests · resets at midnight UTC</p>
+ <small>40 per account. Includes failed attempts and GPU-only chat. Cloudflare tracks its own usage separately.</small></article>
  ${gpu?.unavailable ? "<p>GPU controls temporarily unavailable.</p>" : gpu ? `<article><h2>GPU fallback</h2>
  <p role="status">${gpu.enabled ? "Enabled" : "Disabled"} · ${gpu.connected ? (gpu.busy ? "Processing" : "PC connected") : gpu.paired ? "PC offline" : "PC not paired"}</p>
+ <p>${gpu.stats?.ok || 0} replies · ${gpu.stats?.failed || 0} failed or cancelled today</p>
+ ${gpu.stats?.ms ? `<p>Last job · ${(gpu.stats.ms/1000).toFixed(1)} s</p>` : ""}
+ ${gpu.stats?.vram ? `<small>Peak on this PC during the job · ${gpu.stats.vram} MiB VRAM · ${gpu.stats.load}% GPU (all apps)</small>` : ""}
+ ${gpu.connected && gpu.enabled ? '<form method="post" action="/beta/admin"><button name="op" value="gpuTest">Test local GPU only</button></form>' : ""}
  <p>When Cloud AI fails, members who allow fallback can use the host PC. Disabling cancels active fallback and unloads its model.</p>
  <form method="post" action="/beta/admin"><button name="op" ${!gpu.paired && !gpu.enabled ? "disabled style=opacity:.55" : ""} value="${gpu.enabled ? "gpuOff" : "gpuOn"}">${gpu.enabled ? "Disable" : "Enable"} GPU fallback</button></form></article>` : ""}
  <h2>Members</h2>

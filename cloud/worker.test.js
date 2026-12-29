@@ -494,3 +494,21 @@ test("Google name hints are optional, temporary and session bound", async()=>{
   assert.match(response.headers.get("Set-Cookie"),/Max-Age=0/);
   assert.equal(await (await request("/",await login("other")+"; "+hint)).text(),"");
 });
+
+test("admin GPU-only requests never use Workers AI, even on failure",async()=>{
+  const {env,db,request,login}=harness();
+  const sid=await login("admin");
+  const code=db.prepare("SELECT code FROM accounts").get().code;
+  let paid=0, online=false;
+  env.AI.run=async()=>{paid++;throw Error()};
+  env.GPU={idFromName:n=>n,get:()=>({fetch:async()=>new Response("local reply",{status:online?200:503})})};
+  env.RELAY_TOKEN="fixture";
+  const ask=()=>request("/beta/ask",sid,"question=Hello",{
+    Accept:"application/json","X-Momentum-Account":code,"X-Momentum-Fallback":"only"});
+  assert.equal((await ask()).status,403);
+  env.ADMIN_SUBJECT=await digest("synthetic:admin");
+  assert.equal((await ask()).status,503);
+  online=true;
+  assert.equal((await (await ask()).json()).reply,"local reply");
+  assert.equal(paid,0);
+});
