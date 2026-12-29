@@ -56,6 +56,16 @@ def minimal_journal(state):
         days={},
     )
 
+    for key, limit in (("name", 50), ("firstName", 40), ("lastName", 40), ("nickname", 18)):
+        if key not in state["profile"]:
+            continue
+        value = state["profile"][key]
+        if (not isinstance(value, str) or
+            re.search(r"[\x00-\x1f\x7f-\x9f\u061c\u200b\u200e\u200f\u2028-\u202e\u2066-\u2069\ud800-\udfff\ufeff]", value) or
+            len(value.encode("utf-16-le")) > 2 * limit):
+            raise Failure(400, "Invalid profile name.")
+        result["profile"][key] = value.strip()
+
     sizes = state["profile"].get("dumbbellKg")
     if isinstance(sizes, list) and len(sizes) <= 32 and all(
         type(n) in (int, float) and 0 < n <= 200 and round(n, 1) == n for n in sizes
@@ -485,7 +495,11 @@ class Accounts:
                         subject,
                         name,
                         time.time() + 172800,
-                        signin.seal(display, subject) if display else None,
+                        signin.seal("profile-v1:" + json.dumps({
+                            "name": display,
+                            "firstName": flow.get("firstName", ""),
+                            "lastName": flow.get("lastName", ""),
+                        }), subject) if display else None,
                     ),
                 )
                 return {"pending": {"name": name, "ref": ref}}
@@ -750,9 +764,9 @@ class Accounts:
                         )
                         if req["display"]:
                             display = signin.unseal(req["display"], req["subject"])
-                            initial = dict(
-                                version=1, profile={"name": display}, days={}
-                            )
+                            profile = (json.loads(display[len("profile-v1:"):])
+                                       if display.startswith("profile-v1:{") else {"name": display})
+                            initial = dict(version=1, profile=profile, days={})
                             db.execute(
                                 "UPDATE users SET journal=?,revision=1 WHERE id=?",
                                 (

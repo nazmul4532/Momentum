@@ -158,4 +158,8 @@ def _verified_subject(flow, code):
             name = profile.get("name") or profile.get("given_name")
             if isinstance(name, str) and "@" not in name:
                 flow["display"] = " ".join(name.split())[:50]
+                for src, dst in (("given_name", "firstName"), ("family_name", "lastName")):
+                    part = profile.get(src)
+                    if isinstance(part, str) and "@" not in part:
+                        flow[dst] = " ".join(part.split())[:40]
         return hashlib.sha256(("google:" + claims["sub"]).encode()).digest()

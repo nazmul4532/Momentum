@@ -282,7 +282,8 @@ function normalizeState(s) {
       profile: {
         ...catLook(p),
         myCats: savedCats(p.myCats),
-        name: String(p.name || "").slice(0, 50),
+        name: cleanProfileText(p.name, 50),
+        ...profileNames(p),
         ...profileOptions(p),
         goal: clamp(p.goal || 20, 5, 120),
         weekly: clamp(p.weekly || 3, 1, 6),

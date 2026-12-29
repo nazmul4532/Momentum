@@ -13,11 +13,13 @@ function detectDesktop(info) {
   el("quit").hidden = !desktop || !ownerPC || location.search !== "?studio";
 }
 function profileLabel() {
-  return state.profile?.name?.trim() || identity.name;
+  const p = state.profile || {};
+  return p.nickname || p.firstName || p.lastName || p.name?.trim() || identity.name;
 }
 function syncTools() {
   const display = profileLabel();
   el("avatar").textContent = Array.from(display)[0]?.toUpperCase() || "?";
+  el("userName").title = display;
   el("userName").textContent = el("menuName").textContent = display;
   el("userButton").setAttribute("aria-label", display + " · Profile and account");
   const name = buddyLabel();
