@@ -3,7 +3,9 @@ function stat(label, value, unit, pct, detail) {
   return `<div class="stat"><div class="label">${label}</div><b>${value} <span>${unit}</span></b><div class="bar"><i style="width:${pct}%"></i></div><p style="font-size:11px">${detail}</p></div>`;
 }
 function timeLabel(d) {
-  const ms = (d.sessions || []).reduce((sum, v) => sum + v.work + v.rest, 0);
+  return clockLabel(timedLog(d));
+}
+function clockLabel(ms) {
   return (
     Math.floor(ms / 60_000) +
     ":" +
@@ -61,15 +63,27 @@ function renderToday() {
  ${heroBuddy()}</section>
 <div class="quickline"><span>${total ? `<b>${done}/${total}</b> exercises` : "<b>Rest</b> day"}</span><span><b>${m}/${state.profile.goal}</b> min</span><span><b>${weekly}/${state.profile.weekly}</b> strength this week</span></div>
  ${selected === today() ? dailyLink() : ""}
- <div class="layout daily"><div class="stack day-main"><section class="card" id="workout"><div class="card-head"><div><h2>Workout routine</h2><b class="elapsed">◷ ${timeLabel(d)} tracked</b></div><button class="secondary" data-act="edit">Edit routine</button></div>
+ <div class="layout daily"><div class="stack day-main"><section class="card" id="workout"><div class="card-head"><div><h2>Workout routine</h2><b class="elapsed">◷ ${clockLabel(timedLog(d,"work"))} guided · ${clockLabel(timedLog(d,"rest"))} rest</b></div><button class="secondary" data-act="edit">Edit routine</button></div>
  ${d.plan.length ? d.plan.map(exerciseRow).join("") : '<div class="empty">No exercises scheduled.</div>'}
  <button class="link changeWorkout" data-act="coach">Adjust with ${buddyName()} →</button><div class="tip">Strength days · Warm up 5 min. Start light and rest 60–90 sec between sets. Stop for pain, dizziness or unusual breathlessness.</div></section>
  ${completed(d) || timedLog(d) ? effortPicker(d) : ""} ${total < 4 ? activityLog(d) : ""}<section class="card"><h2>Workout notes</h2><form id="noteForm"><label class="caption"><textarea aria-label="Workout notes" id="note" rows="2" maxlength="2000" placeholder="What stood out?">${esc(noteDrafts.get(selected) ?? d.note)}</textarea></label><div class="noteActions"><button class="secondary" type="submit">Save note</button><span id="noteStatus" role="status">${noteDrafts.has(selected) ? "Unsaved draft" : ""}</span></div></form></section>
  </div><div class="stack"><div class="card milestones"><div class="card-head"><h2>Next milestone</h2></div>${journey()}${badgeShelf(progressFor(), true)}</div>${weekPanel()}${total >= 4 ? activityLog(d) : ""}</div></div>`;
 }
 function activityLog(d) {
-  return `<section class="card goals"><div class="card-head"><div><h2>Activity log</h2></div></div><label><input type="checkbox" id="recovery" ${d.recovery ? "checked" : ""}><span>Recovery & self-care</span></label><form class="field" id="minutesForm"><label>Untracked minutes<input id="extraMinutes" type="number" min="0" max="600" required value="${d.extra}" aria-label="Additional active minutes not included in workout"></label><button class="secondary" type="submit">Save</button></form></section>
- `;
+  const work = timedLog(d, "work"), rest = timedLog(d, "rest");
+  const checked = manualMinutes(d) - (d.extra || 0);
+  return `<section class="card goals"><div class="card-head"><h2>Activity log</h2></div>
+    <div class="activityTimes">
+      <div><small>Active time</small><strong>${clockLabel(activeTime(d))}</strong></div>
+      <div><small>Guided</small><strong>${clockLabel(work)}</strong></div>
+      <div><small>Rest</small><strong>${clockLabel(rest)}</strong></div>
+    </div>
+    <small>${work ? "Guided time included automatically." : "Start a guided workout to log time automatically."}${checked ? " Includes " + checked + " min checked off manually." : ""}</small>
+    <details class="otherActivity"><summary>${d.extra ? d.extra + " extra min · Edit" : "Add other activity"}</summary>
+      <form class="field" id="minutesForm"><label>Extra minutes<input id="extraMinutes" type="number" min="0" max="600" required value="${d.extra || 0}" aria-label="Additional active minutes outside the workout"></label><button class="secondary" type="submit">Save</button></form>
+    </details>
+    <label><input type="checkbox" id="recovery" ${d.recovery ? "checked" : ""}><span>Recovery & self-care</span></label>
+  </section>`;
 }
 function renderHistory() {
   let ks = Array.from({ length: 7 }, (_, i) => shift(selected, i - 6)),
@@ -79,14 +93,15 @@ function renderHistory() {
       .filter((k) => state.days[k].touched && k <= selected)
       .sort()
       .reverse(),
-    sum = values.reduce((a, b) => a + b, 0),
+    sum = Math.floor(ks.reduce((total, k) => total + activeTime(getDay(k)), 0) / 60000),
+    activeDays = ks.filter((k) => activeTime(getDay(k)) > 0).length,
     sessions = ks.filter((k) => isSession(getDay(k))).length;
-  return `<div class="stats">${stat("7-day movement", sum, "min", ratio(sum, state.profile.goal * 7), "Ending " + formatted(selected, { month: "short", day: "numeric" }))}${stat("7-day workouts", sessions, "sessions", ratio(sessions, 7), "Fully completed routines")}${stat("Active days", values.filter((x) => x > 0).length, "/ 7", ratio(values.filter((x) => x > 0).length, 7), "Any logged activity")}</div><section class="card"><div class="card-head"><div><h2>Daily minutes</h2></div></div><div class="history-bars">${ks.map((k, i) => `<div class="history-col"><b>${values[i]}</b><div class="track" title="${values[i]} minutes"><i style="height:${ratio(values[i], max)}%"></i></div><span>${formatted(k, { weekday: "short" })}</span></div>`).join("")}</div></section><div class="progress-extras">${weightCard()}<section class="card"><h2>Achievements</h2>${journey()}${badgeShelf(progressFor(), true)}</section></div><section class="card history-list"><h2>Workout history</h2><h3 class="elapsed">${timeLabel({ sessions: ks.flatMap((k) => getDay(k).sessions || []) })} tracked in 7 days</h3>${
+  return `<div class="stats">${stat("7-day movement", sum, "min", ratio(sum, state.profile.goal * 7), "Ending " + formatted(selected, { month: "short", day: "numeric" }))}${stat("7-day workouts", sessions, "sessions", ratio(sessions, 7), "Fully completed routines")}${stat("Active days", activeDays, "/ 7", ratio(activeDays, 7), "Any logged activity")}</div><section class="card"><div class="card-head"><div><h2>Daily minutes</h2></div></div><div class="history-bars">${ks.map((k, i) => `<div class="history-col"><b>${values[i]}</b><div class="track" title="${values[i]} minutes"><i style="height:${ratio(values[i], max)}%"></i></div><span>${formatted(k, { weekday: "short" })}</span></div>`).join("")}</div></section><div class="progress-extras">${weightCard()}<section class="card"><h2>Achievements</h2>${journey()}${badgeShelf(progressFor(), true)}</section></div><section class="card history-list"><h2>Workout history</h2><h3 class="elapsed">${timeLabel({ sessions: ks.flatMap((k) => getDay(k).sessions || []) })} tracked in 7 days, including rest</h3>${
     entries.length
       ? entries
           .map((k) => {
             let d = getDay(k);
-            return `<div class="history-row"><div><h3>${formatted(k)}</h3><p>${planName(d)} · ${activeMinutes(d)} active min · ${timeLabel(d)} tracked · ${completed(d)}/${d.plan.length} exercises${d.note ? " · " + esc(d.note.slice(0, 80)) : ""}</p>${(d.sessions || []).map((v) => `<small class="log">${new Date(v.start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · ${duration(v.work)} work · ${duration(v.rest)} rest</small>`).join("")}</div><button data-act="open-day" data-date="${k}">Open ›</button></div>`;
+            return `<div class="history-row"><div><h3>${formatted(k)}</h3><p>${planName(d)} · ${clockLabel(activeTime(d))} active · ${clockLabel(timedLog(d,"rest"))} rest · ${completed(d)}/${d.plan.length} exercises${d.note ? " · " + esc(d.note.slice(0, 80)) : ""}</p>${(d.sessions || []).map((v) => `<small class="log">${new Date(v.start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · ${duration(v.work)} work · ${duration(v.rest)} rest</small>`).join("")}</div><button data-act="open-day" data-date="${k}">Open ›</button></div>`;
           })
           .join("")
       : '<div class="empty">Your logged workouts will appear here.</div>'

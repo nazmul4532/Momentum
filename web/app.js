@@ -22,9 +22,9 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-function timedLog(day) {
+function timedLog(day, part) {
   return (day.sessions || []).reduce(
-    (sum, entry) => sum + entry.work + entry.rest,
+    (sum, entry) => sum + (part ? entry[part] || 0 : (entry.work || 0) + (entry.rest || 0)),
     0,
   );
 }
@@ -35,16 +35,17 @@ function notify(t) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove("show"), 3300);
 }
+function manualMinutes(d) {
+  // Only use the planned duration when a timed item was checked off manually.
+  return (d.extra || 0) + d.plan.reduce(
+    (sum, x) => sum + (x.done && !x.logged ? x.minutes || 0 : 0), 0,
+  );
+}
+function activeTime(d) {
+  return timedLog(d, "work") + manualMinutes(d) * 60000;
+}
 function activeMinutes(d) {
-  const measured = (d.sessions || []).reduce(
-    (sum, entry) => sum + entry.work,
-    0,
-  );
-  return (
-    d.extra +
-    Math.floor(measured / 60000) +
-    d.plan.filter((x) => x.done && !x.logged).reduce((s, x) => s + x.minutes, 0)
-  );
+  return Math.floor(activeTime(d) / 60000);
 }
 const completed = (d) => d.plan.filter((x) => x.done).length;
 const isSession = (d) => d.plan.length > 0 && completed(d) === d.plan.length;
@@ -534,7 +535,7 @@ document.addEventListener("submit", async (e) => {
     writeDay().extra = clamp($("#extraMinutes").value, 0, 600);
     persist();
     render();
-    $("#extraMinutes").focus({ preventScroll: true });
+    $(".otherActivity summary").focus({ preventScroll: true });
     notify("Activity saved");
   }
   if (f.id === "noteForm") {

@@ -82,9 +82,9 @@ function stopClock() {
   if (intervalStart) commitTime();
   workoutAudio.cancel();
 }
-function commitTime() {
+function commitTime(keepRunning = false, now = Date.now()) {
   if (!intervalStart || !record) return;
-  const elapsed = Math.max(0, Date.now() - intervalStart);
+  const elapsed = Math.max(0, now - intervalStart);
   const used = limit ? Math.min(remaining, elapsed) : elapsed;
   stepTime += used;
   record[stage === "rest" ? "rest" : "work"] += used;
@@ -94,8 +94,9 @@ function commitTime() {
     if (limit) x.part = (x.part || 0) + used;
   }
   remaining = Math.max(0, remaining - used);
-  intervalStart = 0;
-  if (!limit || remaining > 0) workoutAudio.cancel();
+  // Move the time origin forward without restarting the scheduled audio cue.
+  intervalStart = keepRunning ? now : 0;
+  if (!keepRunning && (!limit || remaining > 0)) workoutAudio.cancel();
   persist();
 }
 function finishRecord() {
@@ -125,9 +126,14 @@ function startClock() {
 }
 function updateClock() {
   if (!record || clockEnded || !el("clock")) return;
-  const elapsed = intervalStart ? Math.max(0, Date.now() - intervalStart) : 0;
+  const now = Date.now();
+  let elapsed = intervalStart ? Math.max(0, now - intervalStart) : 0;
+  if (elapsed >= 60000 && (!limit || elapsed < remaining)) {
+    commitTime(true, now);
+    elapsed = 0;
+  }
   const live = limit ? Math.min(remaining, elapsed) : elapsed;
-  el("totalElapsed").textContent = duration(record.work + record.rest + live);
+  el("totalElapsed").textContent = duration(record.work + (stage === "rest" ? 0 : live));
   el("clock").textContent = limit
     ? duration(Math.max(0, remaining - live + 999))
     : duration(stepTime + live);
@@ -226,7 +232,7 @@ function showStage(next, auto = true) {
             : " reps");
   session.innerHTML =
     sessionHead(
-      `${completed(d)} / ${d.plan.length} done · <span id="totalElapsed"></span>`, true,
+      `${completed(d)} / ${d.plan.length} done · <span id="totalElapsed"></span> active`, true,
     ) +
     `
  <h2 id="moveName" tabindex="-1">${esc(title)}</h2><b class="set-label">${doseLabel}</b>
@@ -288,7 +294,7 @@ function finishCheck() {
   session.innerHTML =
     sessionHead("After your workout") +
     `<h2 id="moveName" tabindex="-1">How did that feel?</h2>
- <p>${completed(d)} exercises · ${timeLabel(d)} tracked today</p>
+ <p>${completed(d)} exercises · ${clockLabel(timedLog(d, "work"))} guided · ${clockLabel(timedLog(d, "rest"))} rest</p>
  <div class="ratings">${efforts.map((v, i) => `<button class="secondary" data-rate="${v}" aria-pressed="${d.effort === v}">${["Too easy", "Just right", "Too hard"][i]}</button>`).join("")}</div>
  <p id="responseNote" role="status"></p>
  <label class="feedbackField">Training preference<select id="trainingPreference"><option value="">No preference</option>${trainingPreferences.map((v) => `<option>${v}</option>`).join("")}</select></label>
@@ -362,7 +368,10 @@ session.onclose = () => {
 };
 window.addEventListener("pagehide", endSession);
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && record) {
+  if (document.hidden && intervalStart && record) {
+    updateClock();
+    if (intervalStart && Date.now() > intervalStart) commitTime(true);
+  } else if (!document.hidden && record) {
     keepAwake();
     updateClock();
   }

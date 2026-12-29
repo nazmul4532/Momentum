@@ -816,3 +816,42 @@ run(`(()=>{
   state=old;
 })()`);
 console.log("PASS: both week starts, all remaining lengths and 128 protected-day combinations");
+
+// Exercise the real timer with a controlled clock, including checkpoint, pause,
+// rest and resuming a rep-based exercise without waiting for wall time.
+{
+  const day = {extra:0, plan:[{id:"walk",minutes:5,done:false}],sessions:[]};
+  let now = 1000, saves = 0;
+  const testDoc = {addEventListener(){}};
+  const controls = new Map();
+  const ctx = vm.createContext({
+    el: id => {if (!controls.has(id)) controls.set(id,node());return controls.get(id)},
+    document:testDoc,window:{addEventListener(){}},Date:{now:()=>now},
+    getDay:()=>day, workoutAudio:{cancel(){}}, persist:()=>saves++,
+  });
+  const tick = code => vm.runInContext(code,ctx);
+  tick(fs.readFileSync(path.join(__dirname,"../web/session.js"),"utf8"));
+  tick('stage="move"; index=0; record={work:0,rest:0}; getDay().sessions.push(record); intervalStart=Date.now();limit=remaining=300000;');
+  now+=65000;tick("updateClock()");
+  assert.equal(saves,1);
+  assert.equal(day.plan[0].part,65000);
+  now+=10000;tick("commitTime()");
+  now+=120000;tick("updateClock()");
+  assert.equal(day.sessions[0].work,75000);
+  tick('stage="rest";limit=remaining=60000;intervalStart=Date.now()');
+  now+=11000;tick("updateClock();commitTime()");
+  assert.equal(controls.get("totalElapsed").textContent,"01:15");
+  day.plan[0].done=true;
+  day.plan.push({id:"air",minutes:0,done:false});
+  tick('stage="move";index=1;limit=0;intervalStart=Date.now()');
+  now+=46000;tick("commitTime();commitTime()");
+  assert.equal(day.sessions[0].rest,11000);
+  assert.equal(day.sessions[0].work,121000);
+  assert.equal(run("activeMinutes("+JSON.stringify(day)+")"),2);
+  const log=run("activityLog("+JSON.stringify(day)+")");
+  assert.match(log,/2:01/);
+  assert.match(log,/0:11/);
+  day.extra=5;
+  assert.equal(run("activeMinutes("+JSON.stringify(day)+")"),7);
+  console.log("PASS: guided time, checkpoints, pauses, rest, reps and separate manual minutes");
+}
