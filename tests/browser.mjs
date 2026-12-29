@@ -1,3 +1,4 @@
+import {checkJournal} from "./journal.mjs";
 import {chromium} from "playwright-core";
 import {spawn} from "node:child_process";
 import {once} from "node:events";
@@ -33,6 +34,7 @@ try {
   await page.waitForSelector("#note");
   assert.equal(await page.inputValue("#note"),"Sample <workout>");
   assert.equal(await page.textContent("#userName"),"Coach <3");
+  await checkJournal(page);
   for(const [width,height] of [[320,650],[390,800],[812,375],[1280,760]]) {
     await page.setViewportSize({width,height});
     await page.waitForTimeout(240);

@@ -650,11 +650,11 @@
 .weightRanges{gap:3px}
 .weightRanges button{border:0;border-radius:12px;color:var(--ink);background:var(--track);font-weight:650;min-width:44px;padding:6px 10px}
 .weightRanges [aria-pressed=true]{background:var(--action);color:white}
-.weightStats{display:grid;grid-template-columns:1.3fr 1.2fr 1fr;margin:18px 0;gap:6px}
+.weightStats{display:grid;grid-template-columns:1.3fr 1.2fr 1fr;margin:10px 0;gap:6px}
 .weightStats strong{display:block;font-size:clamp(17px,2vw,26px);margin:5px 0}
 .weightLegend{justify-content:flex-start;gap:16px;font-size:13px;color:var(--weightDot);font-weight:650}
 .weightLegend span+span{color:var(--weightLine)}
-.weightPlot{display:flex;margin:22px 10px 12px 0;gap:12px;height:clamp(160px,25vh,260px)}
+.weightPlot{display:flex;margin:22px 10px 12px 0;gap:12px;height:clamp(175px,33dvh,360px)}
 .weightTicks{display:flex;justify-content:space-between;flex-direction:column;text-align:right;font-size:12px;color:var(--muted);margin:-7px 0}
 #weightGraph{position:relative;flex:1;min-width:0;cursor:crosshair}
 #weightGraph svg{width:100%;height:100%;display:block}
