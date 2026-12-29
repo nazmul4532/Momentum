@@ -103,6 +103,13 @@ function requestedDates(text, anchor = selected) {
       ? Array.from({ length: n }, (_, i) => shift(keys[0] || anchor, i))
       : [];
   }
+  if (
+    /\b(?:my week|(?:a|one|the|next) week (?:starting|from|beginning)|weekly (?:plan|routine))\b/i.test(
+      text,
+    ) &&
+    !/\b(?:rest of|this week|next week$)\b/i.test(text)
+  )
+    return planDatesFrom(keys[0] || anchor);
   if (keys.length === 1 && !matches[0]?.[5])
     return keys[0] === anchor ? null : keys;
   if (/\bnext week\b/i.test(text)) return weekKeys(shift(anchor, 7));
@@ -132,12 +139,17 @@ function scheduleSlots(dates) {
   const locked = (k) => k < today() || protectPlan(state.days[k]);
   const slots = [],
     strength = new Set();
+  const rolling = dates.length === 7 && dates[6] === shift(dates[0], 6);
   const fixed = (k) =>
-    (!dates.includes(k) || locked(k)) && strengthPlan(getDay(k).plan);
+    (!dates.includes(k) || locked(k)) &&
+    (!rolling || !!state.days[k]) &&
+    strengthPlan(getDay(k).plan);
   let easy = 0;
   for (const k of dates) {
     if (locked(k)) continue;
-    const used = weekKeys(k).filter((d) => strength.has(d) || fixed(d)).length;
+    const used = (rolling ? dates : weekKeys(k)).filter(
+      (d) => strength.has(d) || fixed(d),
+    ).length;
     const prev = shift(k, -1);
     let kind = "strength";
     if (
@@ -398,6 +410,7 @@ function applySchedule() {
       source: s.source,
       touched: true,
     };
+  saveWeekRange(s.dates);
   if (pendingStyle?.scope === "save")
     Object.assign(state.profile, pendingStyle.style);
   pendingStyle = null;

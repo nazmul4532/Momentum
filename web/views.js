@@ -45,10 +45,10 @@ function renderToday() {
     done = completed(d),
     total = d.plan.length,
     m = activeMinutes(d),
-    weekly = weekKeys().filter((k) => strengthSession(getDay(k))).length;
+    weekly = trainingWeek().filter((k) => strengthSession(getDay(k))).length;
   const finished = isSession(d);
   const next = d.plan.find((x) => !x.done);
-  return `<div class="week">${weekKeys()
+  return `<div class="week">${trainingWeek()
     .map(
       (k) =>
         `<button class="day ${k === selected ? "selected" : ""} ${isSession(getDay(k)) ? "logged" : ""}" aria-pressed="${k === selected}" data-act="day" data-date="${k}" ${k === today() ? 'aria-current="date"' : ""}><span>${formatted(k, { weekday: "short" })}</span> <strong>${parseDate(k).getDate()}</strong><em class="visuallyHidden"> ${formatted(k, { month: "long", year: "numeric" })}${isSession(getDay(k)) ? ", completed" : ""}</em><i aria-hidden="true">${isSession(getDay(k)) ? "✓" : ""}</i></button>`,
