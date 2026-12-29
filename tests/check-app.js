@@ -486,6 +486,9 @@ run(`(()=>{
  state.profile.name="O'Neil & <family>";
  const html=renderSettings();
  if(html.includes("<family>")||!html.includes("&lt;family&gt;"))throw Error("Profile encoding");
+ if (!html.includes("Edit profile") || html.includes('id="profileName"') ||
+     !["goals","buddy","reminders"].every(key=>profileCard().includes('data-personal="'+key+'"')))
+   throw Error("Profile actions");
  state.profile.name=old;
 })()`);
 run(`(()=>{
