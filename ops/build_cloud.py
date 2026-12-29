@@ -36,7 +36,7 @@ html = html.replace('<div id="content">','<p id="cloudNotice" class="cloudNotice
 html = html.replace("Account &amp; security","Cloud account").replace("local AI","cloud AI")
 parts = ["(async()=>{", (root/"cloud/browser.js").read_text(encoding="utf8"), (root/"cloud/sync.js").read_text(encoding="utf8")]
 modules = """studio guides planner session movements atlas home figure angles motion library
-checkins cats companion sound music profile personal training views editor
+checkins cats companion sound music profile habits personal training views editor
 coach-tools analytics coach replan schedule diary app""".split()
 for module in modules:
     text = web(module+".js")
