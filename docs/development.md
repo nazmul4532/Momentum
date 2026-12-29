@@ -147,3 +147,7 @@ Before each release and after dependency changes, run `powershell.exe -NoProfile
 The audit runs the regression suite, checks the lockfile and installed build packages against advisory data, checks native libraries in both executables, then rebuilds every retained encrypted backup in temporary storage. Dependency lookups use the network and disclose package identifiers. The recovery drill uses the local recovery key and leaves the live database alone. A missing drive or an empty backup folder fails the check. No scheduled job is installed.
 
 Dashboard CPU is worker job CPU time divided by elapsed time and logical processor count. RAM sums process working sets at response time, which can double-count shared pages. Measurements exclude GPU memory. Request duration runs from fetch to receipt of the response headers. HTTP and network errors count as failures. Content checks have a separate counter. Only the desktop owner receives worker headers.
+
+## Neko icons
+
+Run `node ops/build-icons.js` with Chrome and playwright-core available to regenerate the 192 and 512 pixel web app images and multi-size Windows ICO from web/buddy.svg. Rebuild the desktop executable after changing the icon. The client tests check that the default customizable cat and the SVG match.

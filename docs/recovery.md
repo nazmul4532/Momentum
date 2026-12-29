@@ -73,3 +73,9 @@ if ($LASTEXITCODE -ne 0) { throw 'Restore stopped. Check the destination and ori
 3. On a new PC, restore the original **Recovery-Key.txt** and matching **drive.json** to `%LOCALAPPDATA%\MomentumRecovery` before installing the task. The prepared kit contains `G:\Momentum\Recovery\drive.json`. Keep the registered disk's `drive-id` intact. Follow [task installation](backups.md) from the trusted kit root or built repository. If the registration is missing, preserve the original disk and key and use a fresh destination for new backups.
 4. Reconfirm the [personal Tailscale network](accounts-and-phones.md) before enabling phone access. Reinstall any local AI models you need.
 5. Confirm a verified backup on normal desktop exit before retiring the old PC. A restored copy does not recover changes made after the selected snapshot.
+
+## Separate Momentum Cloud key
+
+The Personal archives do not contain cloud accounts or the cloud database. The Cloudflare Worker uses its own 32-byte DATA_KEY. The Windows-protected deployment copy is stored outside version control in `.secrets/cloud-storage.dpapi` under the Personal checkout. The offline copy is `G:\Momentum\Keys\Cloud-storage-key.sealed`. It requires the matching Personal recovery key. Losing the Worker secret and both copies makes encrypted cloud records unrecoverable.
+
+For an authorized restore, keep the site closed and restore the correct D1 snapshot first. The sealed file uses a 12-byte nonce followed by AES-GCM ciphertext and tag. The protection key is the base64-decoded Recovery-Key.txt and associated data is the UTF-8 label `Momentum Cloud storage key v1`. Decryption returns the original base64 DATA_KEY string. Transfer it directly into the Worker secret through a trusted local process. Never print it, paste it in chat, or commit it. Verify a test account before restoring access and reconcile subsequent deletions. The sealed key is not a copy of D1.
