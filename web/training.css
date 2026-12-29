@@ -294,7 +294,8 @@ html[data-mobile] #quit {
     gap: 6px;
   }
   .hero-actions button {
-    font-size: 12px !important;
+    font-size: clamp(0.8125rem, 3.6vw, 0.9375rem);
+    min-height: 44px;
     padding: 12px 9px !important;
   }
   .exercise {
@@ -363,9 +364,6 @@ html[data-mobile] #quit {
   }
   .hero {
     padding: 15px;
-  }
-  .hero-actions button {
-    font-size: 11px !important;
   }
   .hero h2 {
     font-size: 24px;
