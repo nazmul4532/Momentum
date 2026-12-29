@@ -383,23 +383,53 @@ async function signOut(warn) {
 el("menuLogout").onclick = () => signOut((err) => notify(err.message));
 el("avatar").textContent = identity.name.slice(0, 1).toUpperCase();
 el("userName").textContent = el("menuName").textContent = identity.name;
-el("userMenu").addEventListener("click", (e) => {
-  if (e.target.closest("button")) el("userMenu").hidePopover();
-});
-function positionAccountMenu() {
-  const trigger = el("userButton").getBoundingClientRect();
-  const menu = el("userMenu");
-  const height = menu.offsetHeight;
-  menu.style.top =
-    Math.max(8, Math.min(trigger.bottom + 6, innerHeight - height - 8)) + "px";
-  menu.style.right = Math.max(8, innerWidth - trigger.right) + "px";
+const accountMenu = el("userMenu"), accountTrigger = el("userButton");
+const nativeMenu = typeof accountMenu.showPopover === "function";
+function menuVisible() {
+  return nativeMenu ? accountMenu.matches(":popover-open") : !accountMenu.hidden;
 }
-el("userMenu").addEventListener("toggle", () => {
-  if (el("userMenu").matches(":popover-open")) positionAccountMenu();
+function closeAccountMenu() {
+  if (nativeMenu) accountMenu.hidePopover();
+  else {
+    accountMenu.hidden = true;
+    accountTrigger.setAttribute("aria-expanded", "false");
+  }
+}
+function positionAccountMenu() {
+  if (!menuVisible()) return;
+  const trigger = accountTrigger.getBoundingClientRect();
+  const height = accountMenu.offsetHeight;
+  accountMenu.style.top =
+    Math.max(8, Math.min(trigger.bottom + 6, innerHeight - height - 8)) + "px";
+  accountMenu.style.right = Math.max(8, innerWidth - trigger.right) + "px";
+}
+if (nativeMenu) accountMenu.addEventListener("toggle", positionAccountMenu);
+else {
+  accountMenu.removeAttribute("popover");
+  accountTrigger.removeAttribute("popovertarget");
+  accountTrigger.setAttribute("aria-controls", "userMenu");
+  closeAccountMenu();
+  accountTrigger.onclick = () => {
+    if (menuVisible()) return closeAccountMenu();
+    accountMenu.hidden = false;
+    accountTrigger.setAttribute("aria-expanded", "true");
+    positionAccountMenu();
+  };
+  const dismissOutside = e => {
+    if (menuVisible() && !el("accountControls").contains(e.target)) closeAccountMenu();
+  };
+  document.addEventListener("pointerdown", dismissOutside);
+  document.addEventListener("focusin", dismissOutside);
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape" || !menuVisible()) return;
+    closeAccountMenu();
+    accountTrigger.focus();
+  });
+}
+accountMenu.addEventListener("click", e => {
+  if (e.target.closest("button")) closeAccountMenu();
 });
-window.addEventListener("resize", () => {
-  if (el("userMenu").matches(":popover-open")) positionAccountMenu();
-});
+window.addEventListener("resize", positionAccountMenu);
 el("profileButton").onclick = profileDialog;
 el("accountPanel").addEventListener("close", () =>
   el("userButton").focus({ preventScroll: true }),
@@ -411,7 +441,7 @@ function arrangeNavigation() {
   const tools = el("tools");
   const accountControls = el("accountControls");
   const controls = [el("theme"), el("syncLabel"), el("quit")];
-  if (el("userMenu").matches(":popover-open")) el("userMenu").hidePopover();
+  if (menuVisible()) closeAccountMenu();
   if (compactNav.matches) {
     el("deviceActions").append(...controls);
     tools.append(accountControls);
