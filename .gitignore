@@ -68,3 +68,5 @@ Keys/
 !/cloud/package-lock.json
 /cloud/wrangler.local.*
 !/cloud/schema.sql
+
+/cloud-build/

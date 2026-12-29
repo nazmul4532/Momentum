@@ -54,7 +54,7 @@ async function currentUser(req, env) {
   return (
     valid(token) &&
     (await env.DB.prepare(
-      "SELECT subject, code FROM sessions JOIN accounts USING(subject) WHERE id=? AND expires>? AND disabled=0",
+      "SELECT subject, code, expires FROM sessions JOIN accounts USING(subject) WHERE id=? AND expires>? AND disabled=0",
     )
       .bind(await digest(token), now())
       .first())
@@ -182,10 +182,13 @@ async function beta(req, env, url, identify) {
       ]);
     }
     if (path !== "/beta/callback" || req.method !== "GET") return reply(405);
-    const failed = () => redirect("/beta?retry=1", [cookie(flow, "", 0)]);
+    const failed = (stage = "1") =>
+      redirect("/beta?retry=" + stage, [cookie(flow, "", 0)]);
     const [verifier, nonce] = readCookie(req, flow).split(".");
     const state = url.searchParams.get("state"),
       code = url.searchParams.get("code");
+    if (url.searchParams.has("error")) return failed("G1");
+    if (!verifier) return failed("C1");
     if (
       !valid(verifier) ||
       !valid(nonce) ||
@@ -205,8 +208,22 @@ async function beta(req, env, url, identify) {
     let subject;
     try {
       subject = await identify(env, code, verifier, nonce);
-    } catch {
-      return failed();
+    } catch (error) {
+      const stage = {
+        ERR_JWKS_TIMEOUT: "K1",
+        ERR_JWKS_NO_MATCHING_KEY: "K2",
+        ERR_JWT_CLAIM_VALIDATION_FAILED: "V1",
+        ERR_JWT_EXPIRED: "V2",
+        ERR_JWS_SIGNATURE_VERIFICATION_FAILED: "V3",
+      }[error.code];
+      return failed(
+        stage ||
+          (/^G[2-5]$/.test(error.message)
+            ? error.message
+            : error.message === "Invalid identity"
+              ? "V4"
+              : "G6"),
+      );
     }
     if (!valid(subject)) return failed();
     const token = random();
@@ -226,10 +243,7 @@ async function beta(req, env, url, identify) {
         page(false, false, "Access disabled. Contact the administrator."),
         [cookie(flow, "", 0)],
       );
-    return redirect("/beta", [
-      cookie(flow, "", 0),
-      cookie(session, token, 28800),
-    ]);
+    return redirect("/", [cookie(flow, "", 0), cookie(session, token, 28800)]);
   }
   const user = await currentUser(req, env);
   const admin = !!user && user.subject === env.ADMIN_SUBJECT;
@@ -237,6 +251,7 @@ async function beta(req, env, url, identify) {
     if (!admin) return reply(403);
     return manageAccounts(req, env, url, user);
   }
+  if (path === "/beta" && req.method === "GET" && user) return redirect("/");
   if (path === "/beta" && req.method === "GET")
     return reply(
       200,
@@ -244,7 +259,10 @@ async function beta(req, env, url, identify) {
         !!user,
         aiOn(env),
         url.searchParams.has("retry")
-          ? "Sign-in could not be verified. Please try again."
+          ? "Sign-in didn’t finish. Please try again. Reference " +
+              (/^[CGKV][1-6]$/.test(url.searchParams.get("retry"))
+                ? url.searchParams.get("retry")
+                : "C2")
           : "",
         "",
         user,
@@ -260,6 +278,9 @@ async function beta(req, env, url, identify) {
     return redirect("/beta", [cookie(session, "", 0), cookie(flow, "", 0)]);
   }
   if (path !== "/beta/ask") return reply(404);
+  const asJSON = req.headers.get("Accept") === "application/json";
+  if (asJSON && req.headers.get("X-Momentum-Account") !== user.code)
+    return reply(403);
   if (!aiOn(env)) return reply(503, page(true, false));
   if (!(await env.ASK_LIMIT.limit({ key: user.subject })).success)
     return limited();
@@ -308,11 +329,22 @@ async function beta(req, env, url, identify) {
         },
         { role: "user", content: question },
       ],
+      chat_template_kwargs: { enable_thinking: false },
       max_tokens: 220,
       temperature: 0.3,
     });
     const answer = result?.choices?.[0]?.message?.content ?? result?.response;
     if (typeof answer !== "string" || !answer.trim()) throw Error();
+    if (asJSON)
+      return Response.json(
+        { reply: answer.slice(0, 2000) },
+        {
+          headers: {
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+          },
+        },
+      );
     return reply(200, page(true, true, "", answer.slice(0, 2000), user, admin));
   } catch {
     return reply(
@@ -340,48 +372,50 @@ export function makeWorker(identify = exchange) {
           ![
             "/",
             "/index.html",
-            "/guest.js",
-            "/library.js",
+            "/momentum.js",
+            "/momentum.css",
+            "/trail.svg",
+            "/Paw-Power-Loop.wav",
             "/guest.css",
             "/buddy.svg",
           ].includes(url.pathname) ||
           !["GET", "HEAD"].includes(req.method)
         )
           return reply(404);
-        if (!(await currentUser(req, env)))
+        if (url.pathname === "/buddy.svg") return env.ASSETS.fetch(req);
+        const member = await currentUser(req, env);
+        if (!member)
           return ["/", "/index.html"].includes(url.pathname)
             ? redirect("/beta")
             : reply(403);
         const result = await env.ASSETS.fetch(req);
         const asset = new Response(result.body, result);
         asset.headers.set("Cache-Control", "private, no-store");
-        if (req.method === "GET" && url.pathname === "/guest.css" && asset.ok)
-          return new Response(
-            (await asset.text()) +
-              "\nheader a{color:inherit;display:inline-block;padding:12px 0}",
-            {
-              headers: {
-                "Content-Type": "text/css; charset=utf-8",
-                "Cache-Control": "no-store",
-              },
-            },
-          );
+        asset.headers.set("X-Content-Type-Options", "nosniff");
+        asset.headers.set("Referrer-Policy", "same-origin");
+        asset.headers.set("X-Frame-Options", "DENY");
+        asset.headers.set(
+          "Content-Security-Policy",
+          "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+        );
         if (
           req.method === "GET" &&
           ["/", "/index.html"].includes(url.pathname) &&
           asset.ok
         ) {
+          if (!/^[A-Za-z0-9_-]{12}$/.test(member.code)) return unavailable();
           const headers = new Headers(asset.headers);
           for (const key of ["ETag", "Content-Length", "Content-Encoding"])
             headers.delete(key);
-          headers.set("Cache-Control", "no-store");
-          return new Response(
-            (await asset.text()).replace(
-              "<span>Guest preview</span>",
-              '<span><a href="/beta">Coach beta</a></span>',
-            ),
-            { headers },
-          );
+          const html = (await asset.text())
+            .replace("__CODE__", member.code)
+            .replace(
+              "__ADMIN__",
+              member.subject === env.ADMIN_SUBJECT ? "yes" : "no",
+            )
+            .replace("__AI__", aiOn(env) ? "yes" : "no")
+            .replace("__UNTIL__", String(member.expires));
+          return new Response(html, { headers });
         }
         return asset;
       } catch {

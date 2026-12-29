@@ -1,6 +1,10 @@
-# Momentum guest preview
+# Momentum Cloud
 
-See the [optional beta Worker](cloud/README.md) for isolated sign-in and hosted Coach tests. Both features default off.
+[Open the hosted beta](https://momentum.nazlab.workers.dev/) · [Cloud build and operations](cloud/README.md)
+
+Use the top-right account menu for Profile and Cloud account. Progress resets on reload. Export from Profile to keep your workout.
+
+## Standalone guest prototype
 
 The guest build is separate from Personal and has no account store, AI endpoint, background sync or private network connection. All workout state resets on reload. Use the preview only on this machine.
 
@@ -12,7 +16,7 @@ For a quick inspection open the generated guest-build/index.html in Chrome. The 
 
 The shared illustration library comes from reviewed Personal sources. To bring over a tested change, run `git fetch origin main` and inspect the diff before `git cherry-pick -x <commit>`. Review the resulting files individually before updating the SHA-256 inventory. Run `python ops/check_guest.py --self-test`. An inventory match only checks file identity. It cannot establish safety or release approval.
 
-Never serve the repository root, run the inherited Windows launcher from this checkout or publish the Personal backend. The separate Worker is staged without routes. Review [the public deployment plan](docs/public-deployment.md) before any release.
+Never serve the repository root, run the inherited Windows launcher from this checkout or publish the Personal backend. The separate Worker runs the shared training UI. Review [the public deployment plan](docs/public-deployment.md) before any release.
 
 ---
 

@@ -2,15 +2,17 @@
 
 [Guest build](../README.md) · [Launch checklist](../docs/public-deployment.md)
 
-The Worker and five static assets are staged on Cloudflare with routes closed. The isolated D1 schema and Google client secrets are installed. No live sign-in or inference test has run. The committed configuration disables hosted routes, preview URLs, sign-in and inference. The local static preview works offline. Hosted workouts require Google sign-in. Accounts are created automatically with no invitation or approval. Reloading clears guest progress. Signing in opens a separate question page without importing or saving workouts.
+[Momentum Cloud](https://momentum.nazlab.workers.dev/) is live. The deployed Worker uses the shared training interface and a cloud-only browser adapter. Google sign-in creates an account without an invitation. The account menu shows a code under Cloud account. Only the submitted chat question goes to Gemma 4. Workout plans run locally. Progress and settings reset on reload. The private journal and Personal server stay off the hosted service.
+
+Keep the checked-in configuration closed. The live configuration uses the ignored wrangler.local.jsonc, workers_dev enabled, previews disabled, the DB and AI bindings, both beta flags set to yes and hourly cleanup. Use that configuration explicitly for approved updates. Deploying the checked-in defaults over the live Worker would turn off service.
 
 ## Check locally
 
 From the staging checkout with Python, Node 22.19+ and Wrangler 4.177.0 available, run
 
 ```sh
-python ops/build_guest.py
-python ops/check_guest.py
+python ops/build_cloud.py
+node --check cloud-build/momentum.js
 cd cloud
 npm ci --ignore-scripts
 npm test
@@ -35,7 +37,7 @@ Google sign-in uses only openid. The accounts table stores a pseudonymous Google
 
 ## Account administration
 
-The administrator is configured independently of signup order. Sign in as the intended operator and copy the account code from the Coach page. In the trusted D1 console look up the matching subject with `SELECT subject FROM accounts WHERE code='YOUR_CODE'`. Store that exact subject as the ADMIN_SUBJECT Worker secret. Keep the subject out of Git and chat. Without this setting, nobody has admin access. Reload Coach to see Admin.
+The administrator is configured independently of signup order. Sign in as the intended operator and copy the account code from the Cloud account panel. In the trusted D1 console look up the matching subject with `SELECT subject FROM accounts WHERE code='YOUR_CODE'`. Store that exact subject as the ADMIN_SUBJECT Worker secret. Keep the subject out of Git and chat. Without this setting, nobody has admin access. Reload the dashboard to see Admin.
 
 Match a member by their account code. Disable revokes sessions and blocks sign-in. Restore allows a fresh sign-in. Delete requires typing the account code and removes the account, sessions and personal usage counters together. An anonymous daily total still counts toward the global AI cap. The same Google identity may register again with a new code. Deletion does not touch Google or any Personal installation.
 

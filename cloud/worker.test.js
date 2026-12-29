@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { generateKeyPair, SignJWT } from "jose";
-import { digest, verifyIdentity } from "./google.js";
+import { digest, verifyIdentity, exchange } from "./google.js";
 import { makeWorker } from "./worker.js";
 
 const origin = "https://momentum.nazlab.workers.dev";
@@ -39,6 +39,7 @@ function harness() {
       run: async (model, data) => {
         assert.equal(model, "@cf/google/gemma-4-26b-a4b-it");
         assert.equal(data.max_tokens, 220);
+        assert.equal(data.chat_template_kwargs.enable_thinking, false);
         return {
           choices: [{ message: { content: data.messages[1].content } }],
         };
@@ -80,7 +81,7 @@ function harness() {
   async function login(id) {
     const { path, cookie } = await start();
     const response = await request(path + id, cookie);
-    assert.equal(response.headers.get("Location"), "/beta");
+    assert.equal(response.headers.get("Location"), "/");
     const line = response.headers.getSetCookie()[1];
     assert.match(line, /Secure; Path=\/; HttpOnly; SameSite=Lax/);
     return line.split(";")[0];
@@ -131,7 +132,7 @@ test("session bound flow, single use, expiry and account-scoped logout", async (
     (await callback(b.cookie)).headers.get("Location"),
     "/beta?retry=1",
   );
-  assert.equal((await callback(a.cookie)).headers.get("Location"), "/beta");
+  assert.equal((await callback(a.cookie)).headers.get("Location"), "/");
   assert.equal(
     (await callback(a.cookie)).headers.get("Location"),
     "/beta?retry=1",
@@ -219,12 +220,12 @@ test("expired sign-in flow and disabled guest entry never create a session", asy
     "same-origin",
   );
   env.ASSETS = {
-    fetch: async () => new Response("<span>Guest preview</span>"),
+    fetch: async () => new Response("<main>__AI__</main>"),
   };
   assert.equal((await request("/")).headers.get("Location"), "/beta");
   const sid = await login("tester");
-  assert.match(await (await request("/", sid)).text(), /Coach beta/);
-  for (const path of ["/guest.css", "/guest.js", "/library.js", "/buddy.svg"]) {
+  assert.match(await (await request("/", sid)).text(), /<main>yes<\/main>/);
+  for (const path of ["/guest.css", "/momentum.js", "/momentum.css"]) {
     assert.equal((await request(path)).status, 403);
     assert.match(
       (await request(path, sid)).headers.get("Cache-Control"),
@@ -232,7 +233,7 @@ test("expired sign-in flow and disabled guest entry never create a session", asy
     );
   }
   env.GOOGLE_CLIENT_SECRET = "";
-  assert.doesNotMatch(await (await request("/")).text(), /Coach beta/);
+  assert.doesNotMatch(await (await request("/")).text(), /<main>yes<\/main>/);
   assert.equal((await request("/beta/login", "", "")).status, 503);
 });
 
@@ -293,4 +294,36 @@ test("unavailable inference keeps workout access and never renders internal reas
   assert.equal(result.status, 503);
   assert.doesNotMatch(await result.text(), /internal/);
   assert.equal((await request("/", sid)).status, 200);
+});
+
+test("Google token exchange uses Worker-supported redirects and rejects redirection", async (t) => {
+  const { env } = harness();
+  const post = t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(url, "https://oauth2.googleapis.com/token");
+    assert.equal(options.redirect, "manual");
+    assert.equal(
+      new URLSearchParams(options.body).get("redirect_uri"),
+      origin + "/beta/callback",
+    );
+    return new Response(null, {
+      status: 302,
+      headers: { Location: "https://elsewhere.example" },
+    });
+  });
+  await assert.rejects(exchange(env, "code", "verifier", "nonce"), /G4/);
+  assert.equal(post.mock.callCount(), 1);
+});
+test("hosted chat accepts only the signed-in tab and returns plain JSON", async () => {
+  const { login, ask, request, db } = harness();
+  const sid = await login("member");
+  const headers = { Accept: "application/json", "X-Momentum-Account": "old" };
+  assert.equal(
+    (await request("/beta/ask", sid, "question=Hi", headers)).status,
+    403,
+  );
+  headers["X-Momentum-Account"] = db
+    .prepare("SELECT code FROM accounts")
+    .get().code;
+  const answer = await request("/beta/ask", sid, "question=Hi", headers);
+  assert.deepEqual(await answer.json(), { reply: "Hi" });
 });
