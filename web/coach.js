@@ -611,6 +611,12 @@ async function sendCoach(t, feedback = null, routed = false) {
   const base = trainingStyle(),
     exact = exactRoutine(t);
   const mode = $("#coachMode").value;
+  const help = !feedback && !routed && mode !== "plan" && helpReply(t);
+  if (help) {
+    $("#prompt").value = "";
+    showHelpReply(t, help);
+    return;
+  }
   if (!feedback && !routed && mode==="auto") {
     if (messages.at(-1)?.clarification) {
       const reply=t.toLowerCase().replace(/[.!?]+$/,"");

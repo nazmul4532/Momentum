@@ -118,7 +118,7 @@ main {
 }
 #coachPanel[open] {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
 }
 #coachPanel::backdrop {
   background: #09092240;
@@ -1066,8 +1066,6 @@ dialog .close:hover {background:var(--pale);color:var(--ink)}
 }
 :is(#session,#editor,#catStudio,#planner,#ripple) {scroll-padding-bottom:90px;padding-bottom:0}
 #planner:not(:has([data-saveweek])), #session, #ripple {padding-bottom:12px}
-#coachPanel .voiceRow {max-height:18dvh;overflow-y:auto}
-#coachPanel .cloudHint {max-height:24dvh;overflow-y:auto}
 @media(min-width:901px) and (min-height:560px) {
   main > .top {
     position:sticky;
@@ -1091,7 +1089,6 @@ dialog .close:hover {background:var(--pale);color:var(--ink)}
   #habitBoard header .habitLine:last-child {display:none}
   #coachPanel header,#chatForm {padding:4px 10px}
   #coachPanel textarea {height:44px;min-height:44px}
-  #coachPanel .cloudHint {padding-block:0;max-height:22dvh}
   #preferencesForm :is(header,footer), #privacyWelcome :is(header,footer) {padding-block:5px}
   #session .step-actions, #editor .modal-actions, #catStudio .catActions, #weekResult .step-actions, #ripple footer {padding-block:4px}
 }
@@ -1136,11 +1133,9 @@ button, .nav {line-height:1.25}
 /* Keep commands reachable without crowding out the current task. */
 #coachPanel #chatForm {padding:6px 10px max(8px,env(safe-area-inset-bottom));gap:6px}
 #coachPanel #chatForm textarea {padding:8px;line-height:1.3;min-height:44px}
-#coachPanel .voiceRow {gap:6px;padding-inline:10px}
-#coachPanel .voiceRow button {min-height:44px;padding-inline:2px}
+#coachOptions .voiceRow {gap:6px;padding-inline:10px}
+#coachOptions .voiceRow button {min-height:44px;padding-inline:2px}
 #coachPanel #coachStream {padding:8px 12px}
-#coachPanel .cloudHint summary {display:list-item;cursor:pointer;font-weight:650;color:var(--green);padding-block:6px}
-#coachPanel .cloudHint p {margin:0 0 5px;line-height:1.4}
 #habitBoard header {padding-block:6px}
 #habitBoard .habitLine {gap:6px}
 #library header {padding-block:3px 6px}
@@ -1167,4 +1162,35 @@ button, .nav {line-height:1.25}
   #coachPanel[open] {height:100dvh;max-height:100dvh;bottom:0}
   #coachPanel header, #coachPanel #chatForm {padding-block:2px}
   #coachPanel #chatForm textarea {height:44px}
+}
+
+#aboutPanel, #coachOptions {
+  width:min(470px,96vw);max-height:90dvh;padding:0 18px 18px;
+  background:var(--panel);color:var(--ink);overflow:auto;overscroll-behavior:contain;
+}
+:is(#aboutPanel,#coachOptions) .modal-head {margin:0 0 12px}
+:is(#aboutPanel,#coachOptions) h3 {font-size:1rem;margin:16px 0 6px}
+:is(#aboutPanel,#coachOptions) :is(p,small) {line-height:1.55;color:var(--muted)}
+#aboutBody details {border-bottom:1px solid var(--line)}
+#aboutBody summary,#coachOptions summary {cursor:pointer;font-weight:650;padding-block:12px;min-height:44px}
+#aboutBody p {margin:0 0 6px}
+#aboutBody small {display:block;margin-top:16px}
+#aboutBody button {overflow-wrap:anywhere;min-height:44px}
+#coachOptions .toolLinks {display:flex;flex-wrap:wrap;gap:6px}
+#coachOptions button {min-height:44px;overflow-wrap:anywhere}
+#coachOptions .toolLinks button {flex:auto;font-size:.9rem}
+#coachOptions .voiceRow {padding:4px 0}
+#coachOptions .reportPicker {padding:0 12px}
+#coachOptions .coachTools {margin-top:6px}
+#coachOptions .coachContext {min-width:0;overflow-wrap:anywhere}
+#adminOptions:not(:empty) {margin-top:14px}
+#coachPanel #chatSource {font-size:.78rem;white-space:nowrap;padding:0 6px;color:var(--muted)}
+#coachPanel #chatTools {padding-inline:5px}
+#coachPanel #coachDate {font-size:.77rem}
+#coachPanel header {gap:6px}
+#coachPanel #coachStream {padding:16px}
+@media(max-width:380px) {
+  #coachPanel header {padding-inline:9px;gap:3px}
+  #coachPanel #coachDate {display:none}
+  #coachPanel #chatSource {white-space:normal;max-width:78px}
 }

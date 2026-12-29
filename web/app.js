@@ -151,6 +151,24 @@ function setDate(s) {
   render();
   if (changed) $(".hero")?.classList.add("viewEnter");
 }
+function showHelpReply(question,answer) {
+  messages.push({role:"user",text:question,chat:true,privateReport:true},
+    {role:"assistant",text:answer,chat:true,privateReport:true});
+  paintCoach();
+}
+function openHelp() {
+  const panel = $("#aboutPanel");
+  const topics = helpTopics();
+  const about = topics.pop();
+  $("#aboutBody").innerHTML = `<p>${esc(about[2])}</p>
+    <h3>Frequently asked questions</h3>
+    ${topics.map(([id,title,answer]) => `${id === "terms" ? "<h3>Terms of use</h3>" : ""}
+      <details><summary>${esc(title)}</summary><p>${esc(answer)}</p>
+      <button class="link" data-explain="${id}" ${busy ? "disabled" : ""}>Ask ${buddyName()} in chat</button></details>`).join("")}
+    <small>These answers come from Momentum’s guide and use no AI quota.</small>`;
+  panel.showModal();
+  panel.scrollTop = 0;
+}
 function paintCoach() {
   $("#coachDate").textContent = formatted(selected, {
     weekday: "short",
@@ -158,6 +176,7 @@ function paintCoach() {
     day: "numeric",
     year: "numeric",
   });
+  $("#chatSource").textContent = coachSource();
   const stream = $("#coachStream");
   stream.innerHTML = renderCoach();
   $("#chatForm button").disabled = busy;
@@ -263,6 +282,24 @@ function exportData() {
   notify("Backup exported");
 }
 document.addEventListener("click", async (e) => {
+  if (e.target.closest("#chatTools")) {
+    $("#coachUtilities").innerHTML = coachUtilities();
+    $("#coachOptions").showModal();
+    $("#coachOptions").scrollTop = 0;
+    return;
+  }
+  if (e.target.closest("#coachOptions [data-personal],#coachOptions [data-act],#coachOptions [data-report],#coachOptions [data-about]"))
+    $("#coachOptions").close();
+  if (e.target.closest("[data-about]")) return openHelp();
+  const explain = e.target.closest("[data-explain]");
+  if (explain) {
+    const topic = helpTopics().find(([id]) => id === explain.dataset.explain);
+    if (!topic || busy) return;
+    $("#aboutPanel").close();
+    if (!$("#coachPanel").open) navigate("coach");
+    showHelpReply(topic[1],topic[2]);
+    return;
+  }
   const rack = e.target.closest("[data-rack-turn]");
   if (rack) {
     const sizes = messages[+rack.dataset.rackTurn]?.inventory;

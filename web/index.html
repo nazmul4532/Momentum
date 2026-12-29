@@ -220,6 +220,7 @@
                 >
                   Account &amp; security
                 </button>
+                <button data-about aria-haspopup="dialog">About &amp; FAQ</button>
                 <div id="deviceActions"></div>
                 <button id="menuLogout">Sign out</button>
               </div>
@@ -252,19 +253,13 @@
             <h2 id="coachHeading">Chat</h2>
             <small id="coachDate"></small>
           </div>
-          <button class="link" data-personal="buddy">Preferences</button
+          <button class="link" id="chatSource" data-about aria-haspopup="dialog" title="About AI and privacy">Offline</button>
+          <button class="link" id="chatTools" aria-haspopup="dialog">Tools</button
           ><button class="close" data-close aria-label="Minimize chat">
             ×
           </button>
         </header>
         <div id="coachStream"></div>
-        <div class="voiceRow">
-          <button class="link" id="dictate">🎙 Speak</button
-          ><button class="link" id="readReply">Read aloud</button
-          ><label class="autoVoice"
-            ><input type="checkbox" id="autoSpeak" /> Auto-read</label
-          ><small id="voiceStatus" role="status"></small>
-        </div>
         <form id="chatForm">
           <select
             id="coachMode"
@@ -287,6 +282,27 @@
         </form>
       </dialog>
     </div>
+    <dialog id="coachOptions" aria-labelledby="toolsTitle">
+      <div class="modal-head"><h2 id="toolsTitle">Chat tools</h2><button class="close" data-close aria-label="Close tools">×</button></div>
+      <div class="toolLinks">
+        <button class="secondary" data-personal="buddy">Companion settings</button>
+        <button class="secondary" data-about aria-haspopup="dialog">About &amp; FAQ</button>
+      </div>
+      <div id="coachUtilities"></div>
+      <h3>Voice</h3>
+        <div class="voiceRow">
+          <button class="link" id="dictate">🎙 Speak</button
+          ><button class="link" id="readReply">Read aloud</button
+          ><label class="autoVoice"
+            ><input type="checkbox" id="autoSpeak" /> Auto-read</label
+          ><small id="voiceStatus" role="status"></small>
+        </div>
+      <div id="adminOptions"></div>
+    </dialog>
+    <dialog id="aboutPanel" aria-labelledby="aboutTitle">
+      <div class="modal-head"><h2 id="aboutTitle">About &amp; FAQ</h2><button class="close" data-close aria-label="Close help">×</button></div>
+      <div id="aboutBody"></div>
+    </dialog>
     <dialog id="calendarDialog" aria-labelledby="calendarHeading">
       <div class="modal-head">
         <h2 id="calendarHeading">Choose a date</h2>
