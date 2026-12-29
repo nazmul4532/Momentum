@@ -35,13 +35,15 @@ Require explicit owner approval before deployment. Verify that a browser cannot 
 
 ## Milestones tracked separately from the general roadmap
 
-Eight of eleven milestones have local implementations. A public service has not been provisioned.
+Ten of eleven milestones have local implementations. The [beta Worker and setup guide](https://github.com/nazmul4532/Momentum/tree/public-staging/cloud) live on public-staging. Google and AI tests used simulated providers. Hosted verification and launch are pending.
 
 | Priority | Completed | Remaining |
 | --- | --- | --- |
 | P0 | Read-only analytics, lifetime workout and exercise history, weight and habit trends, report permissions | None |
 | P1 | On-demand evidence-based insights, dynamic report selection, in-chat charts | None |
-| P2 | Separate Personal and static guest build configurations | Public account and abuse controls, cloud AI with quotas |
-| P3 | Local guest prototype tested | Limited public beta |
+| P2 | Separate builds, isolated Google sign-in and rate limits, optional cloud AI with daily quotas | Verify with live providers before inviting testers |
+| P3 | Local guest prototype tested | Limited public beta after approval |
 
 The P1 observations are recalculated for each report. No inferred personality dossier is stored. Guest staging commit eebc7cb reuses the 120 movement definitions, poses and cat artwork. It adds a separate memory-only trainer and three quick sessions. The five-file static bundle has no account APIs or AI connections. Verify the inventory and browser behavior after changes. The local static configuration disables provider preview and public routes. It has not been tested on a hosted platform.
+
+The optional Worker wraps the guest build. Sign-in unlocks a separate question page only. It does not sync workouts. AI defaults off and has no connection to the Personal GPU. The local Admin switch controls Personal only.
