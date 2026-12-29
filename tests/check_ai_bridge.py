@@ -147,6 +147,23 @@ try:
             )
         )
 
+    from unittest.mock import patch
+
+    menu = {"Rhythm lab": "Adjust metronome tempo", "Audio": "Music volume"}
+    with patch.object(server, "local_chat", return_value='{"choice":"Go to Audio"}'):
+        assert (
+            server.choose_destination("test", menu, "Where is the metronome?", [])
+            == "Go to Rhythm lab"
+        )
+    with patch.object(server, "local_chat", return_value='{"choice":"Go to Sign out"}'):
+        assert server.choose_destination("test", menu, "Sign out", []) == "conversation"
+    assert card("progress", [])["reply"] == "example"
+    assert card("badges", [])["reply"] == "example"
+    assert server.card_result(
+        '{"reply":"Hello","kind":"progress"}',
+        {"properties": {"kind": {"enum": ["none"]}}},
+    ) == {"reply": "Hello"}
+    assert "progress" in server.CARD_FORMAT["properties"]["kind"]["enum"]
     assert card("unknown", []) == {"reply": "example"}
     assert len(card("checklist", ["item"] * 50)["card"]["items"]) == 8
     assert card("flashcards", ["invalid", "question | answer"])["card"]["items"] == [

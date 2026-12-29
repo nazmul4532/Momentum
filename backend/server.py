@@ -76,7 +76,106 @@ Followups are clickable drafts written FROM the user, e.g. ["Make it simpler","C
 """
 
 
-def card_result(raw):
+def navigation_options(data):
+    menu = data.get("navigation", [])
+    if not isinstance(menu, list) or len(menu) > 32:
+        raise ValueError("Invalid menu")
+    result = {}
+    for entry in menu:
+        if not isinstance(entry, dict) or not all(
+            isinstance(entry.get(k), str) and len(entry[k]) <= limit
+            for k, limit in (("label", 60), ("path", 140), ("description", 180))
+        ):
+            raise ValueError("Invalid destination")
+        result[entry["label"]] = entry["path"] + " · " + entry["description"]
+    return result
+
+
+def local_chat(payload):
+    req = Request(
+        OLLAMA + "/api/chat",
+        data=json.dumps(payload).encode(),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with opener.open(req, timeout=180) as r:
+        return json.load(r)["message"]["content"]
+
+
+def choose_destination(model, menu, prompt, history):
+    # Select against this session's UI before introducing any workout or profile facts.
+    options = {
+        "conversation": "Ordinary question, advice, discussion, creative writing or unclear intent. Default.",
+        "checklist": "Generate a checklist or packing list",
+        "flashcards": "Generate study cards or quiz",
+        "guides": "ONLY for physical exercise demonstrations",
+        "progress": "Compare my recent workout totals",
+        "badges": "Report my earned achievements or XP",
+    }
+    options.update({"Go to " + label: info for label, info in menu.items()})
+    instruction = (
+        "Choose the single most relevant destination or task for the user's latest message. "
+        "If they ask how to use this app, choose the most specific screen whose functionality matches their goal. "
+        "Choose conversation for general questions outside this app. Use only the available options.\n"
+        + "\n".join("- " + key + ": " + value for key, value in options.items())
+    )
+    turns = [{"role": "system", "content": instruction}]
+    if history:
+        turns.extend(
+            {"role": m["role"], "content": m["content"][:240]} for m in history[-2:]
+        )
+    turns.append({"role": "user", "content": prompt})
+    schema = {
+        "type": "object",
+        "properties": {"choice": {"type": "string", "enum": list(options)}},
+        "required": ["choice"],
+        "additionalProperties": False,
+    }
+    raw = local_chat(
+        {
+            "model": model,
+            "messages": turns,
+            "format": schema,
+            "stream": False,
+            "options": {"temperature": 0, "num_predict": 64, "num_ctx": 8192},
+        }
+    )
+    try:
+        choice = json.loads(raw)["choice"]
+        if not isinstance(choice, str) or choice not in options:
+            return "conversation"
+        if not choice.startswith("Go to "):
+            return choice
+        return "Go to " + best_destination(choice[6:], menu, prompt)
+    except (ValueError, KeyError, TypeError):
+        return "conversation"
+
+
+def best_destination(selected, menu, prompt):
+    # Prefer distinctive matches to labels in this menu when the model confuses adjacent screens.
+    def terms(text):
+        ignored = set(
+            "how what can from where could change your the for and with this that does have want get use are".split()
+        )
+        return {
+            word.removesuffix("s")
+            for word in re.findall(r"\w{3,}", text.casefold())
+            if word not in ignored
+        }
+
+    query = terms(prompt)
+    labels = {label: terms(label + " " + info) for label, info in menu.items()}
+
+    def score(label):
+        return sum(
+            1 / sum(t in words for words in labels.values())
+            for t in query & labels[label]
+        ) + (0.65 if label == selected else 0)
+
+    return max(menu, key=score)
+
+
+def card_result(raw, schema=None):
     obj = json.loads(raw)
     if not isinstance(obj, dict) or not isinstance(obj.get("reply"), str):
         raise ValueError("Missing reply")
@@ -85,7 +184,10 @@ def card_result(raw):
         or "Could you clarify what you’d like help with?"
     }
     kind = obj.get("kind")
-    if not isinstance(kind, str) or kind not in CARD_LIMITS:
+    if (
+        not isinstance(kind, str)
+        or kind not in (schema or CARD_FORMAT)["properties"]["kind"]["enum"]
+    ):
         return result
 
     def lines(key, count, limit):
@@ -99,10 +201,6 @@ def card_result(raw):
         ]
 
     items = lines("items", CARD_LIMITS[kind], 240)
-    if kind == "progress":
-        result["reply"] = "Here’s your seven-day comparison."
-    if kind == "badges":
-        result["reply"] = "Here’s your badge progress."
     if kind == "guides":
         result["reply"] = "Open a library guide for illustrated steps and form checks."
     if kind == "flashcards":
@@ -425,9 +523,12 @@ class Handler(SimpleHTTPRequestHandler):
             chat = self.path == "/api/chat"
             if chat:
                 turns = chat_messages(data)
-                schema = CARD_FORMAT if data.get("interactive") is True else None
-                if schema:
-                    turns[0]["content"] += CARD_INSTRUCTIONS
+                menu = navigation_options(data)
+                schema = (
+                    copy.deepcopy(CARD_FORMAT)
+                    if data.get("interactive") is True
+                    else None
+                )
                 prompt = data["prompt"]
                 if (
                     not isinstance(prompt, str)
@@ -493,6 +594,31 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.json_response(
                     {"error": "Choose an installed local model in Settings."}, 400
                 )
+            if chat:
+                destination = None
+                if schema and menu:
+                    intent = choose_destination(model, menu, prompt, turns[1:])
+                    if intent.startswith("Go to "):
+                        destination = intent[6:]
+                        schema = None
+                        turns[0]["content"] = (
+                            CHAT_SYSTEM
+                            + "\nFor this question, the only suggested Momentum screen is: "
+                            + menu[destination]
+                            + ". A separate button shows the exact path. Answer the question in one or two sentences. Use only the supplied controls, do not invent any steps or claim an action was done. If unrelated to this screen, answer normally."
+                        )
+                    else:
+                        schema["properties"]["kind"]["enum"] = ["none"] + (
+                            [intent] if intent in CARD_LIMITS else []
+                        )
+                if schema:
+                    turns[0]["content"] += CARD_INSTRUCTIONS
+                elif menu and not destination:
+                    turns[0][
+                        "content"
+                    ] += "\nAvailable Momentum screens (reference only): " + json.dumps(
+                        menu, ensure_ascii=False
+                    )
             payload = {
                 "model": model,
                 "messages": (turns if chat else [{"role": "system", "content": system}])
@@ -501,22 +627,19 @@ class Handler(SimpleHTTPRequestHandler):
                 **({"format": schema} if schema else {}),
                 "options": {"temperature": 0.2, "num_predict": 800, "num_ctx": 8192},
             }
-            req = Request(
-                OLLAMA + "/api/chat",
-                data=json.dumps(payload).encode(),
-                headers={"Content-Type": "application/json"},
-                method="POST",
-            )
-            with opener.open(req, timeout=180) as r:
-                answer = json.load(r)
+            reply = local_chat(payload)
             if chat:
-                reply = answer["message"]["content"]
                 if not isinstance(reply, str) or not reply.strip():
                     raise ValueError("Empty reply")
-                return self.json_response(
-                    card_result(reply) if schema else {"reply": reply.strip()[:6000]}
+                result = (
+                    card_result(reply, schema)
+                    if schema
+                    else {"reply": reply.strip()[:6000]}
                 )
-            result = json.loads(answer["message"]["content"])
+                if destination:
+                    result["destination"] = destination
+                return self.json_response(result)
+            result = json.loads(reply)
             if self.path == "/api/week":
                 return self.json_response(week_result(result, schema))
             if not isinstance(result, dict) or not isinstance(result.get("reply"), str):
