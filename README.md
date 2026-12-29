@@ -2,7 +2,7 @@
 
 [Open the hosted beta](https://momentum.nazlab.workers.dev/) · [Cloud build and operations](cloud/README.md)
 
-Use the top-right account menu for Profile and Cloud account. Progress resets on reload. Export from Profile to keep your workout.
+Use the top-right account menu for Profile and Cloud account. Choose **Sync my progress** for encrypted cloud saves, or **Use this tab only** for a temporary session. The Journal opens from the main navigation. Fitness exports exclude journal entries.
 
 ## Standalone guest prototype
 

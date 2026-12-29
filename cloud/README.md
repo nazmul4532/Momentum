@@ -2,9 +2,9 @@
 
 [Guest build](../README.md) · [Launch checklist](../docs/public-deployment.md)
 
-[Momentum Cloud](https://momentum.nazlab.workers.dev/) is live. The deployed Worker uses the shared training interface and a cloud-only browser adapter. Google sign-in creates an account without an invitation. The account menu shows a code under Cloud account. Only the submitted chat question goes to Gemma 4. Workout plans run locally. Progress and settings reset on reload. The private journal and Personal server stay off the hosted service.
+[Momentum Cloud](https://momentum.nazlab.workers.dev/) is live. The deployed Worker uses the shared training interface and a cloud-only browser adapter. Google sign-in creates an account without an invitation. The account menu shows a code under Cloud account. Choose cloud sync for cross-device progress, or tab-only use for temporary workouts. Cloud and Personal databases are independent. The shared dashboard includes Profile, workouts, Progress, Journal, reminders and Neko. The mobile web manifest uses the shared black headband mascot.
 
-Keep the checked-in configuration closed. The live configuration uses the ignored wrangler.local.jsonc, workers_dev enabled, previews disabled, the DB and AI bindings, both beta flags set to yes and hourly cleanup. Use that configuration explicitly for approved updates. Deploying the checked-in defaults over the live Worker would turn off service.
+Keep the checked-in configuration closed. The live configuration uses the ignored wrangler.local.jsonc, workers_dev enabled, previews disabled, the DB and AI bindings, both beta flags set to yes and hourly cleanup. Bind the SAVE_LIMIT rate limiter alongside the login and AI limits. Use that configuration explicitly for approved updates. Deploying the checked-in defaults over the live Worker would turn off service.
 
 ## Check locally
 
@@ -31,14 +31,22 @@ Tests use synthetic identities, SQLite and a simulated AI response. No provider 
 
 ## Data and limits
 
-Google sign-in uses only openid. The accounts table stores a pseudonymous Google subject, random account code, creation time and disabled flag. No name or email is needed. D1 stores temporary sign-in challenges (5 minutes), hashed session identifiers with pseudonymous account references (8 hours) and UTC-day counters. Scheduled cleanup runs hourly. The Worker does not persist prompts or replies. Submitted questions go to Cloudflare for processing. Keep personal information out of test questions.
+Google sign-in uses only openid. The accounts table stores a pseudonymous Google subject, random account code, creation time and disabled flag. No name or email is needed. D1 stores temporary sign-in challenges (5 minutes), hashed session identifiers with pseudonymous account references (8 hours) and UTC-day counters. Scheduled cleanup runs hourly. The Worker does not persist prompts or replies. Gemma 4 receives the submitted request, training preferences, recent questions and explicitly enabled context such as saved memories or goal names. The app keeps journal text and weight logs out of automatic prompts. Weekly planning sends scheduling constraints and selects from a fixed set of blocks. Keep personal information out of test questions.
 
 [Edge limits](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) are local to each location. D1 separately caps AI attempts at five per account and 50 total per UTC day. Provider failures consume attempts. These limits do not guarantee a zero bill. Stay on Free and stop if a payment method is required. There is no fallback to the home PC.
+
+## Encrypted sync and recovery
+
+Apply schema.sql before enabling cloud saves. Configure DATA_KEY as an independent cryptographically random 32-byte value encoded in base64 and stored as a Worker secret. Save a protected offline copy before accepting writes. Never replace this key on an existing database without a migration. The [recovery guide](../docs/recovery.md#separate-momentum-cloud-key) covers the deployment copy.
+
+The signed session selects the account. A tab supplies its account code as a consistency check, never as authorization. Each fitness record and daily journal entry is independently protected with AES-GCM and a fresh nonce bound to account and slot. The service can decrypt records, so this is not end-to-end encryption. Metadata includes account codes, dates, revision identifiers and sizes. Fitness payloads are limited to 900,000 request bytes, with 20,000 characters per journal entry and 5,001 records per account. Sync checks on tab activation and every two minutes while visible. Resolve stale edits explicitly. Fitness exports exclude the diary.
+
+Cloudflare Time Travel covers the live database. There is no automatic D1 export to the Personal backup drive. Before a production recovery, close the routes, restore the matching D1 state and key, check subsequent deletions, and verify the expected accounts with synthetic records.
 
 ## Account administration
 
 The administrator is configured independently of signup order. Sign in as the intended operator and copy the account code from the Cloud account panel. In the trusted D1 console look up the matching subject with `SELECT subject FROM accounts WHERE code='YOUR_CODE'`. Store that exact subject as the ADMIN_SUBJECT Worker secret. Keep the subject out of Git and chat. Without this setting, nobody has admin access. Reload the dashboard to see Admin.
 
-Match a member by their account code. Disable revokes sessions and blocks sign-in. Restore allows a fresh sign-in. Delete requires typing the account code and removes the account, sessions and personal usage counters together. An anonymous daily total still counts toward the global AI cap. The same Google identity may register again with a new code. Deletion does not touch Google or any Personal installation.
+Match a member by their account code. Disable revokes sessions and blocks sign-in. Restore allows a fresh sign-in. Delete requires typing the account code and removes the account, encrypted records, sessions and personal usage counters together. An anonymous daily total still counts toward the global AI cap. The same Google identity may register again with a new code. Deletion does not touch Google or any Personal installation.
 
 Cloudflare [D1 Time Travel](https://developers.cloudflare.com/d1/platform/limits/) retains recovery history for seven days on Free. Keep routes disabled during recovery, reconcile deletions and disabled accounts before reopening, and invalidate restored sessions.
