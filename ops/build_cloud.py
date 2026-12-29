@@ -35,7 +35,7 @@ html = html.replace("Reload PC version","Reload cloud version").replace("Local &
 html = html.replace('<div id="content">','<p id="cloudNotice" class="cloudNotice" hidden>Tab only · Reloading clears progress. <button class="link" id="enableCloud">Sync my progress</button></p><div id="content">')
 html = html.replace("Account &amp; security","Cloud account").replace("local AI","cloud AI")
 parts = ["(async()=>{", (root/"cloud/browser.js").read_text(encoding="utf8"), (root/"cloud/sync.js").read_text(encoding="utf8")]
-modules = """studio guides planner session movements atlas home figure motion library
+modules = """studio guides planner session movements atlas home figure angles motion library
 checkins cats companion sound music profile personal training views editor
 coach-tools analytics coach replan schedule diary app""".split()
 for module in modules:
