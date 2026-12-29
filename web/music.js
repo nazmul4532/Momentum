@@ -17,8 +17,9 @@
       if (builtin()) await workoutAudio.play(player.muted);
       else await player.play();
     } catch {
-      el("audioInfo").textContent =
-        "Unable to play audio. Try Play again or choose another track.";
+      const message = "Audio unavailable. Open Music and try Play again.";
+      el("audioInfo").textContent = message;
+      if (!panel.open) notify(message);
     }
     paint();
   }
@@ -27,7 +28,7 @@
     el("playlist").innerHTML = tracks
       .map(
         (f, i) =>
-          `<div class="track-row"><button data-song="${i}" aria-current="${i === position}">${i === position ? "♫" : i + 1} · ${esc(f.name)}</button><button data-drop="${i}" aria-label="Remove ${esc(f.name)}">×</button></div>`,
+          `<div class="track-row"><button data-song="${i}" aria-current="${i === position}">${i === position ? "♫" : i + 1} · ${esc(f.name)}</button><button data-remove-song="${i}" aria-label="Remove ${esc(f.name)}">×</button></div>`,
       )
       .join("");
     document.querySelectorAll("[data-sound]").forEach((b) => {
@@ -38,6 +39,7 @@
       if (a === "mute") {
         b.textContent = player.muted ? "Unmute" : "Mute";
         b.setAttribute("aria-pressed", String(player.muted));
+        b.title = player.muted ? "Unmute music" : "Mute music only";
       }
       if (a === "builtin") {
         const on = tracks.includes(paw);
@@ -110,11 +112,10 @@
         "Audio format unavailable. Choose another track.";
   };
   document.addEventListener("click", (e) => {
-    const { sound, song, drop } = e.target.dataset;
+    const { sound, song, removeSong: drop } = e.target.dataset;
     if (sound === "mute") {
       player.muted = !player.muted;
       if (!player.muted && active && builtin() && paused()) playCurrent();
-      updateMini();
       paint();
     }
     if (sound === "builtin") setPaw(!tracks.includes(paw));
@@ -195,8 +196,15 @@
       paint();
     }
   };
-  window.musicBar = () =>
-    `<div class="mini-player"><button class="link" data-sound="music">${paused() ? "♫ Music" : "♫ Playing"}</button>${builtin() || !tracks.length ? `<button class="secondary" data-sound="builtin" aria-pressed="${builtin()}">♫ Paw Power · ${builtin() ? "On" : "Off"}</button>${player.muted && builtin() ? '<button class="secondary" data-sound="mute" aria-pressed="true">Unmute</button>' : ""}` : `<small data-track>${esc(tracks[position].name)}</small><button class="secondary" data-sound="toggle">${paused() ? "▶ Play" : "Ⅱ Pause"}</button><button class="secondary" data-sound="mute" aria-pressed="${player.muted}">${player.muted ? "Unmute" : "Mute"}</button><button class="secondary" data-sound="next" aria-label="Next song">⏭</button>`}</div>`;
+  window.musicBar = () => {
+    const controls = builtin() || !tracks.length
+      ? `<button class="secondary" data-sound="builtin" aria-pressed="${builtin()}">♫ Paw Power · ${builtin() ? "On" : "Off"}</button>`
+      : `<small data-track>${esc(tracks[position].name)}</small><button class="secondary" data-sound="toggle">${paused() ? "▶ Play" : "Ⅱ Pause"}</button><button class="secondary" data-sound="next" aria-label="Next song">⏭</button>`;
+    return `<div class="mini-player">
+      <button class="link" data-sound="music">${paused() ? "♫ Music" : "♫ Playing"}</button>
+      <button class="secondary" data-sound="mute" aria-pressed="${player.muted}">${player.muted ? "Unmute" : "Mute"}</button>
+      ${controls}</div>`;
+  };
   const updateMini = () => {
     const old = document.querySelector(".mini-player");
     if (old) old.outerHTML = window.musicBar();

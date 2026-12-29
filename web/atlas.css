@@ -256,7 +256,9 @@
 #library .count {
   margin-top: 5px;
 }
+.motionStage[hidden] { display: none; }
 .motionStage {
+  height: clamp(146px, 27dvh, 214px);
   background: #eeefff;
   min-height: 112px;
   border-radius: 15px;
@@ -276,6 +278,7 @@
   padding: 6px 12px;
   min-height: 36px;
 }
+#session .motionStage { height: clamp(112px, 21dvh, 155px); }
 #session .motionStage svg {
   max-height: 155px;
 }

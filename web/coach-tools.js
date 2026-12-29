@@ -3,7 +3,7 @@
 function coachDestinations() {
   const options = new Map();
   const controls = document.querySelectorAll(
-    'nav .nav, #userMenu [data-view], #userMenu [data-personal], #profileButton, #tools [aria-haspopup="dialog"]:not(#userButton), #deviceActions [aria-haspopup="dialog"]',
+    'nav .nav, #userMenu [data-view], #userMenu [data-personal], #profileButton, #musicShortcut, #tools [aria-haspopup="dialog"]:not(#userButton), #deviceActions [aria-haspopup="dialog"]',
   );
   for (const button of controls) {
     if (

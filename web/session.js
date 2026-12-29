@@ -240,6 +240,7 @@ function showStage(next, auto = true) {
  <button class="primary" data-step="done" ${active && limit ? "disabled" : ""}>${rest && setNo === 1 ? "Start next exercise" : done}</button></div>
  ${active && limit ? '<button class="link" data-step="early">Finish early</button>' : ""}
  ${soundToggle()} <button class="link" data-step="exit">Save & end</button>${musicBar()}`;
+  autoDemo(session);
   ticker = setInterval(updateClock, 150);
   if (auto && (!limit || remaining > 0)) startClock();
   else updateClock();
