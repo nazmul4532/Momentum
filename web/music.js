@@ -33,11 +33,17 @@
       .join("");
     document.querySelectorAll("[data-sound]").forEach((b) => {
       const a = b.dataset.sound;
-      if (a === "music") b.textContent = paused() ? "♫ Music" : "♫ Playing";
+      if (a === "music") {
+        if (b.id === "musicShortcut") {
+          b.classList.toggle("isPlaying", !paused());
+          b.setAttribute("aria-label", paused() ? "Music" : "Music playing");
+          b.querySelector("span").textContent = paused() ? "Music" : "Playing";
+        } else b.textContent = paused() ? "♫ Music" : "♫ Playing";
+      }
       if (a === "toggle") b.textContent = paused() ? "▶ Play" : "Ⅱ Pause";
       if (a === "shuffle") b.setAttribute("aria-pressed", shuffle);
       if (a === "mute") {
-        b.textContent = player.muted ? "Unmute" : "Mute";
+        if (b.id !== "muteShortcut") b.textContent = player.muted ? "Unmute" : "Mute";
         b.setAttribute("aria-pressed", String(player.muted));
         b.title = player.muted ? "Unmute music" : "Mute music only";
       }
@@ -112,7 +118,7 @@
         "Audio format unavailable. Choose another track.";
   };
   document.addEventListener("click", (e) => {
-    const { sound, song, removeSong: drop } = e.target.dataset;
+    const { sound, song, removeSong: drop } = e.target.closest("button")?.dataset || {};
     if (sound === "mute") {
       player.muted = !player.muted;
       if (!player.muted && active && builtin() && paused()) playCurrent();

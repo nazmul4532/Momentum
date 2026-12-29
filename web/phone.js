@@ -439,15 +439,15 @@ const compactNav = matchMedia("(max-width: 900px)");
 function arrangeNavigation() {
   const tools = el("tools");
   const accountControls = el("accountControls");
-  const music = [el("musicShortcut"), el("muteShortcut")];
+  const music = el("audioDock");
   const controls = [el("theme"), el("syncLabel"), el("quit")];
   if (menuVisible()) closeAccountMenu();
   if (compactNav.matches) {
-    tools.prepend(...music);
+    tools.prepend(music);
     el("deviceActions").append(...controls);
     tools.append(accountControls);
   } else {
-    document.querySelector(".userActions").prepend(...music);
+    document.querySelector(".userActions").prepend(music);
     document.querySelector(".userActions").append(accountControls);
     tools.append(...controls);
   }

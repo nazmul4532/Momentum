@@ -154,17 +154,15 @@
           </button>
         </nav>
         <div id="tools" class="tools">
-          <button
-            id="musicShortcut"
-            data-coach-label="Music"
-            aria-description="Mute or pause music without silencing the timer chime. Play Paw Power or local tracks."
-            class="tool"
-            data-sound="music"
-            aria-haspopup="dialog"
-          >
-            ♫ Music
-          </button>
-          <button class="tool" id="muteShortcut" data-sound="mute" aria-pressed="false" title="Mute music only">Mute</button>
+          <div id="audioDock" role="group" aria-label="Workout music">
+            <button id="musicShortcut" data-coach-label="Music" data-sound="music" aria-haspopup="dialog" title="Open music player" aria-label="Music">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l12-3v12M9 10l12-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="15" rx="3" ry="2.5"/></svg>
+              <span>Music</span>
+            </button>
+            <button id="muteShortcut" data-sound="mute" aria-pressed="false" aria-label="Mute music" title="Mute music only">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="waves" d="M16 9q3 3 0 6M19 6q6 6 0 12"/><path class="silence" d="m16 10 5 5m0-5-5 5"/></svg>
+            </button>
+          </div>
           <button
             class="tool"
             id="syncLabel"
