@@ -66,6 +66,9 @@ for (const name of [
 assert.match(document.querySelector("#content").innerHTML, /Workout routine/);
 assert.equal(run('catSVG()'),fs.readFileSync(path.join(__dirname,"../web/buddy.svg"),"utf8").replaceAll("\r\n","\n").trim());
 assert.equal(run('new Set(catPresets.map(c=>catSVG(c))).size'),4);
+assert.equal(run('new Set(catPresets.map(c=>buddyTile(c))).size'),4);
+assert.equal(run('buddyTile({cat:"private name", coat:"invalid"})'),run('buddyTile()'));
+assert.doesNotMatch(run('buddyTile({scarf:"<script>"})'),/<script>|undefined/);
 assert.equal(run('catLook().cat'),"Neko");
 assert.equal(run('catLook({coat:"invalid"}).coat'),"Midnight");
 assert.equal(run('savedCats(Array(20).fill(catPresets[0])).length'),8);

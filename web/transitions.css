@@ -107,7 +107,7 @@ button[aria-busy="true"] {
   cursor: progress;
   opacity: 1;
 }
-#coachButton.waiting svg {
+#coachButton.waiting img {
   display: none;
 }
 #coachButton.waiting::before {

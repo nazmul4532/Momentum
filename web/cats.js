@@ -76,20 +76,23 @@ function catLook(input = {}) {
       : catPresets[0][key];
   return look;
 }
-function catSVG(input, happy = false) {
+function classicCat({coat, markings, fur}) {
+  return coat === "Midnight" && markings === "Solid" && fur === "Fluffy";
+}
+function catSVG(input, happy = false, portrait = false) {
   const { coat, eyes, markings, scarf, fur } = catLook(input);
-  if (coat === "Midnight" && markings === "Solid" && fur === "Fluffy")
+  if (classicCat({coat, markings, fur}))
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
 <g stroke="#10101c" stroke-width="4" stroke-linejoin="round">
-<path fill="#242432" d="M88 87Q119 94 104 61C100 51 113 46 116 60Q128 111 80 101"/>
+${portrait ? "" : `<path fill="#242432" d="M88 87Q119 94 104 61C100 51 113 46 116 60Q128 111 80 101"/>
 <path fill="#20202c" d="M34 68Q25 85 26 108H44L49 100H70L76 108H94Q96 84 85 66Z"/>
 <path fill="#3c3c50" d="M49 92q9-26 21 0" stroke="none"/>
-<path fill="#20202c" d="M15 44 17 9Q30 10 40 23 58 17 76 23 87 10 99 9L103 46Q119 86 59 84T15 44Z"/>
+`}<path fill="#20202c" d="M15 44 17 9Q30 10 40 23 58 17 76 23 87 10 99 9L103 46Q119 86 59 84T15 44Z"/>
 <path fill="#353546" stroke="none" d="M20 62q13-18 36-5 22-14 44 5Q94 81 59 81T20 62"/>
 <path fill="${scarves[scarf]}" d="M14 31Q60 19 104 31L105 44Q58 34 13 44Z"/>
 <path stroke="${catEyes[eyes]}" d="${happy ? "M31 56q5-7 10 0m35 0q5-7 10 0" : "M36 51v6m45-6v6"}" stroke-width="7" stroke-linecap="round"/>
 <path stroke="#fff3d8" d="M48 63q5 10 11 0 5 10 11 0" fill="none" stroke-linecap="round"/>
-<path fill="${scarves[scarf]}" d="M39 81 59 99 82 81Q59 87 39 81Z"/></g></svg>`;
+${portrait ? "" : `<path fill="${scarves[scarf]}" d="M39 81 59 99 82 81Q59 87 39 81Z"/>`}</g></svg>`;
   const [base, stripe, light, highlight] = catCoats[coat],
     fluff = fur === "Fluffy",
     tabby = markings === "Tabby",
@@ -102,9 +105,9 @@ function catSVG(input, happy = false) {
       ? `<path d="M${x - 8} 55q8-11 16 0" fill="none" stroke="${dark ? "#fff4ce" : ink}" stroke-width="4"/>`
       : `<g transform="translate(${x} 52)"><ellipse rx="10" ry="11" fill="${catEyes[eyes]}" stroke-width="2.7"/><ellipse rx="5.7" ry="9" fill="#161326" stroke="none"/><circle cx="-3" cy="-4" r="3" fill="white" stroke="none"/><circle cx="3" cy="3" r="1.3" fill="white" stroke="none"/></g>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-<ellipse cx="65" cy="119" rx="47" ry="5" fill="#16102c" opacity=".18"/>
-<g stroke="${ink}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" fill="${base}">
-<path d="M67 105 Q106 111 102 86 Q94 66 113 61 Q124 59 124 76 ${fluff ? "l-5-2q11 12 3 27l-2-5Q115 123 70 117" : "Q131 120 70 117"}Z"/>
+${portrait ? "" : `<ellipse cx="65" cy="119" rx="47" ry="5" fill="#16102c" opacity=".18"/>
+`}<g stroke="${ink}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" fill="${base}">
+${portrait ? "" : `<path d="M67 105 Q106 111 102 86 Q94 66 113 61 Q124 59 124 76 ${fluff ? "l-5-2q11 12 3 27l-2-5Q115 123 70 117" : "Q131 120 70 117"}Z"/>
 <path fill="${highlight}" opacity=".68" stroke="none" d="M107 85Q102 64 116 66Q110 70 115 87L111 83L110 94Z"/>
 ${tabby ? `<path stroke="${stripe}" stroke-width="5" d="M106 84l13-3M106 94l12 2M101 103l9 6"/>` : ""}
 <path d="M32 70Q15 94 19 109Q16 119 28 119H84Q96 118 92 108Q97 94 79 69Z"/>
@@ -112,7 +115,7 @@ ${tabby ? `<path stroke="${stripe}" stroke-width="5" d="M106 84l13-3M106 94l12 2
 <path d="M39 99L37 108C29 111 31 120 41 120H48Q56 120 55 109M73 99L75 108C83 111 81 120 71 120H64Q56 120 57 109" />
 <path d="M31 73L54 97Q58 100 84 74Z" fill="${scarves[scarf]}"/>
 <path d="M57 83L59 87L64 88L60 91L61 96L57 94L53 96L54 91L50 88L55 87Z" fill="#ffdc57" stroke-width="1.6"/>
-<path d="M13 39Q11 20 17 5Q24 4 40 22Q47 19 54 20${fluff ? "L50 14Q59 15 63 21L65 16L70 22" : "Q64 19 72 22"}Q88 4 96 5Q102 19 100 40${fluff ? "Q108 48 109 56L103 54L110 65L101 65L103 72Q88 82 56 82Q23 82 10 72L12 65L3 65L10 54L4 56Q6 46 13 39" : "C121 93 -7 93 13 39"}Z"/>
+`}<path d="M13 39Q11 20 17 5Q24 4 40 22Q47 19 54 20${fluff ? "L50 14Q59 15 63 21L65 16L70 22" : "Q64 19 72 22"}Q88 4 96 5Q102 19 100 40${fluff ? "Q108 48 109 56L103 54L110 65L101 65L103 72Q88 82 56 82Q23 82 10 72L12 65L3 65L10 54L4 56Q6 46 13 39" : "C121 93 -7 93 13 39"}Z"/>
 <g stroke="none"><path fill="#eb8f9e" d="M18 32L20 13L33 25ZM80 25L93 13L95 32Z"/>
 <path fill="${highlight}" d="M20 36Q37 22 54 26L49 29Q68 23 91 36Q71 30 53 35L57 31Q38 30 20 36" opacity=".7"/>
 ${tabby ? `<path fill="${stripe}" d="M38 25Q42 21 47 23L47 36ZM51 23H62L56 39ZM66 23L75 25L65 36ZM12 46L23 52L11 51ZM10 55L22 59L11 62ZM102 46L90 52L102 51ZM103 55L90 59L102 62Z"/>` : ""}
@@ -128,6 +131,49 @@ ${eye(35)}${eye(78)}
 }
 const catImage = (look, happy = false) =>
   "data:image/svg+xml," + encodeURIComponent(catSVG(look, happy));
+
+// Device launchers use the same artwork with the default look, before login.
+function buddyTile(input, square = false, compact = false) {
+  const look = catLook(input);
+  const face = catSVG(look, false, true);
+  const classic = classicCat(look);
+  const scale = compact ? 1.12 : square ? 0.87 : 0.99;
+  const x = classic ? 59 : 56;
+  const y = classic ? 47 : 44;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+    <defs><linearGradient id="sky" x2=".85" y2="1">
+      <stop stop-color="#e5dcff"/><stop offset=".48" stop-color="#ad99ff"/><stop offset="1" stop-color="#7055df"/>
+    </linearGradient></defs>
+    <rect width="120" height="120" rx="${square ? 0 : 28}" fill="url(#sky)"/>
+    ${compact ? "" : '<path d="M59 6q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9" fill="#fff8bf"/>'}
+    <g transform="translate(60 ${compact ? 60 : 63}) scale(${scale}) translate(-${x} -${y})">
+      ${face.slice(face.indexOf(">")+1, -6)}
+    </g></svg>`;
+}
+let currentBuddyKey, buddyPNG;
+function updateBuddyIcons(profile) {
+  const look = catLook(profile);
+  const key = Object.keys(catOptions).map(k => look[k]).join("/");
+  if (currentBuddyKey === key) return;
+  currentBuddyKey = key;
+  buddyPNG = null;
+  const src = "data:image/svg+xml," + encodeURIComponent(buddyTile(look));
+  document.querySelectorAll("[data-buddy-icon]").forEach(img => img.src = src);
+  const link = document.querySelector('link[rel="icon"]');
+  if (!link || typeof Image === "undefined") return;
+  const image = new Image();
+  image.onload = () => {
+    if (currentBuddyKey !== key) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 96;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.drawImage(image, 0, 0, 96, 96);
+    buddyPNG = canvas.toDataURL();
+    link.href = buddyPNG;
+  };
+  image.src = src;
+}
 
 // Keep a small wardrobe per member. Only the active look is used in workouts.
 function savedCats(input) {
