@@ -203,12 +203,12 @@
 .privacyBody{overflow:auto;padding:0 20px;overscroll-behavior:contain}
 .privacyBody :is(p,small){display:block;color:var(--muted);line-height:1.5;font-size:14px;margin:4px 0 10px}
 .privacyBody .toggleRow{border-top:1px solid var(--line);padding:14px 0 4px;cursor:pointer}
-.privacyBody input{width:22px;height:22px;flex-shrink:0;accent-color:var(--accent,#6956df)}
+.privacyBody input[type="checkbox"]{width:22px;height:22px;flex-shrink:0;accent-color:var(--accent,#6956df)}
 #privacyWelcome footer,#checkNudge:not([hidden]){display:flex;align-items:stretch;gap:8px;flex-wrap:wrap}
 #privacyWelcome footer{border-top:1px solid var(--line)}
 #privacyWelcome button,#checkNudge button{flex:1 1 112px;min-height:44px}
 #checkNudge:not([hidden]){padding:10px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
 
 .privacyDetails summary,.reportPrefs summary{cursor:pointer;min-height:44px;display:list-item;line-height:1.6;padding:10px 0;font-weight:650}
-#welcomeTime:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}
-#welcomeTime input{font:inherit;padding:8px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
+#welcomeTime:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}
+#welcomeTime input[type="time"]{box-sizing:border-box;width:10rem;max-width:100%;font:inherit;font-size:16px;padding:8px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
