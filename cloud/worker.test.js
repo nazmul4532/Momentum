@@ -13,7 +13,7 @@ function harness() {
   db.exec(readFileSync(new URL("schema.sql", import.meta.url), "utf8"));
   const env = {
     BETA_ENABLED: "yes",
-    BETA_INVITES: "tester@gmail.com",
+
     ORIGIN: origin,
     GOOGLE_CLIENT_ID: "test",
     GOOGLE_CLIENT_SECRET: "synthetic",
@@ -27,6 +27,7 @@ function harness() {
           bind(...args) {
             return {
               first: async () => s.get(...args),
+              all: async () => ({ results: s.all(...args) }),
               run: async () => s.run(...args),
             };
           },
@@ -57,7 +58,7 @@ function harness() {
     const r = await request("/beta/login", "", "");
     assert.equal(r.status, 303);
     const params = new URL(r.headers.get("Location")).searchParams;
-    assert.equal(params.get("scope"), "openid email");
+    assert.equal(params.get("scope"), "openid");
     assert.equal(params.get("code_challenge_method"), "S256");
     assert.equal(params.get("redirect_uri"), origin + "/beta/callback");
     const cookie = r.headers.get("Set-Cookie").split(";")[0];
@@ -90,8 +91,6 @@ test("signed synthetic Google token checks issuer, audience, age, nonce and subj
   const token = (overrides) =>
     new SignJWT({
       sub: "id",
-      email: "tester@gmail.com",
-      email_verified: true,
       nonce: "once",
       iss: "https://accounts.google.com",
       aud: "test",
@@ -102,13 +101,7 @@ test("signed synthetic Google token checks issuer, audience, age, nonce and subj
       .setProtectedHeader({ alg: "RS256" })
       .sign(keys.privateKey);
   assert.equal(
-    await verifyIdentity(
-      await token({}),
-      "test",
-      "once",
-      ["tester@gmail.com"],
-      keys.publicKey,
-    ),
+    await verifyIdentity(await token({}), "test", "once", keys.publicKey),
     await digest("google:id"),
   );
   for (const diff of [
@@ -116,18 +109,10 @@ test("signed synthetic Google token checks issuer, audience, age, nonce and subj
     { iss: "wrong" },
     { nonce: "wrong" },
     { sub: "" },
-    { email_verified: false },
-    { email: "other@gmail.com" },
     { azp: "other" },
   ])
     await assert.rejects(
-      verifyIdentity(
-        await token(diff),
-        "test",
-        "once",
-        ["tester@gmail.com"],
-        keys.publicKey,
-      ),
+      verifyIdentity(await token(diff), "test", "once", keys.publicKey),
     );
 });
 
@@ -240,13 +225,53 @@ test("expired sign-in flow and disabled guest entry never create a session", asy
       /no-store/,
     );
   }
-  env.BETA_INVITES = "other@gmail.com";
-  assert.equal((await request("/library.js", sid)).status, 403);
-  assert.equal((await request("/beta/ask", sid, "question=test")).status, 303);
-  env.BETA_INVITES = "";
-  assert.equal((await request("/")).status, 503);
-  env.BETA_INVITES = "tester@gmail.com";
   env.GOOGLE_CLIENT_SECRET = "";
   assert.doesNotMatch(await (await request("/")).text(), /Coach beta/);
   assert.equal((await request("/beta/login", "", "")).status, 503);
+});
+
+test("open signup, admin isolation, disable, restore, delete and fresh registration", async () => {
+  const { db, env, request, start, login, ask } = harness();
+  const person = await login("first"),
+    other = await login("second"),
+    owner = await login("admin");
+  assert.equal((await request("/beta/admin", person)).status, 403);
+  env.ADMIN_SUBJECT = await digest("synthetic:admin");
+  const subject = await digest("synthetic:first");
+  const { code } = db
+    .prepare("SELECT code FROM accounts WHERE subject=?")
+    .get(subject);
+  const manage = (op, sid = owner, confirm = code) =>
+    request(
+      "/beta/admin",
+      sid,
+      "op=" + op + "&code=" + code + "&confirm=" + confirm,
+    );
+  assert.equal((await manage("delete", person)).status, 403);
+  assert.match(
+    await (await request("/beta/admin", owner)).text(),
+    new RegExp(code),
+  );
+  assert.equal((await ask(person)).status, 200);
+  assert.equal((await manage("disable")).status, 303);
+  assert.equal((await ask(person)).status, 303);
+  const flow = await start();
+  assert.equal((await request(flow.path + "first", flow.cookie)).status, 403);
+  assert.equal((await manage("enable")).status, 303);
+  const fresh = await login("first");
+  assert.equal((await manage("delete", owner, "wrong")).status, 400);
+  assert.equal((await manage("delete")).status, 303);
+  for (const table of ["sessions", "accounts", "budgets"])
+    assert.equal(
+      db
+        .prepare("SELECT COUNT(*) n FROM " + table + " WHERE subject=?")
+        .get(subject).n,
+      0,
+    );
+  assert.equal(db.prepare("SELECT used FROM retired_usage").get().used, 1);
+  assert.equal((await ask(fresh)).status, 303);
+  assert.equal((await ask(other)).status, 200);
+  await login("first");
+  assert.equal((await manage("delete")).status, 404);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM accounts").get().n, 3);
 });

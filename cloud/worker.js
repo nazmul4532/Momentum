@@ -1,5 +1,5 @@
 import { random, digest, loginUrl, exchange } from "./google.js";
-import { page } from "./pages.js";
+import { page, adminPage } from "./pages.js";
 
 const session = "__Host-momentum",
   flow = "__Host-neko-login";
@@ -49,22 +49,96 @@ const ready = (env) =>
   );
 const aiOn = (env) => !!(env.AI_ENABLED === "yes" && env.AI && env.ASK_LIMIT);
 
-// Rotate session keys whenever the invite list changes.
-const sessionKey = (env, token) =>
-  digest(JSON.stringify([token, env.BETA_INVITES]));
 async function currentUser(req, env) {
   const token = readCookie(req, session);
   return (
     valid(token) &&
     (await env.DB.prepare(
-      "SELECT subject FROM sessions WHERE id=? AND expires>?",
+      "SELECT subject, code FROM sessions JOIN accounts USING(subject) WHERE id=? AND expires>? AND disabled=0",
     )
-      .bind(await sessionKey(env, token), now())
+      .bind(await digest(token), now())
       .first())
   );
 }
 
-async function beta(req, env, url, identify, invited) {
+async function readForm(req) {
+  const size = req.headers.get("Content-Length");
+  if (size !== null && (!/^\d{1,4}$/.test(size) || Number(size) > 6000))
+    return reply(413);
+  if (!req.body) return reply(400);
+  const buffer = new Uint8Array(6000);
+  let length = 0;
+  const reader = req.body.getReader();
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (value.length > buffer.length - length) {
+      await reader.cancel();
+      return reply(413);
+    }
+    buffer.set(value, length);
+    length += value.length;
+  }
+  const body = new URLSearchParams(
+    new TextDecoder().decode(buffer.subarray(0, length)),
+  );
+  return body;
+}
+
+async function manageAccounts(req, env, url, actor) {
+  if (req.method === "GET") {
+    const after = url.searchParams.get("after") || "";
+    if (after && !/^[A-Za-z0-9_-]{12}$/.test(after)) return reply(400);
+    const rows = await env.DB.prepare(
+      "SELECT code,created,disabled FROM accounts WHERE subject<>? AND code>? ORDER BY code LIMIT 26",
+    )
+      .bind(actor.subject, after)
+      .all();
+    return reply(200, adminPage(rows.results, after));
+  }
+  const data = await readForm(req);
+  if (data instanceof Response) return data;
+  const code = data.get("code"),
+    op = data.get("op");
+  if (
+    !/^[A-Za-z0-9_-]{12}$/.test(code || "") ||
+    !["disable", "enable", "delete"].includes(op)
+  )
+    return reply(400);
+  if (op === "delete" && data.get("confirm") !== code)
+    return reply(400, "Type the complete account code to delete.");
+  const target = await env.DB.prepare(
+    "SELECT subject FROM accounts WHERE code=? AND subject<>?",
+  )
+    .bind(code, actor.subject)
+    .first();
+  if (!target) return reply(404);
+  // Bind every mutation to the same account generation, even after re-registration.
+  const match = "(SELECT subject FROM accounts WHERE code=? AND subject=?)";
+  const stmt = (sql) => env.DB.prepare(sql + match).bind(code, target.subject);
+  if (op === "delete") {
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO retired_usage(day,used) SELECT day,used FROM budgets WHERE subject=" +
+          match +
+          " ON CONFLICT(day) DO UPDATE SET used=used+excluded.used",
+      ).bind(code, target.subject),
+      stmt("DELETE FROM budgets WHERE subject="),
+      stmt("DELETE FROM sessions WHERE subject="),
+      stmt("DELETE FROM accounts WHERE subject="),
+    ]);
+  } else {
+    await env.DB.batch([
+      env.DB.prepare(
+        "UPDATE accounts SET disabled=? WHERE code=? AND subject=?",
+      ).bind(op === "disable" ? 1 : 0, code, target.subject),
+      stmt("DELETE FROM sessions WHERE subject="),
+    ]);
+  }
+  return redirect("/beta/admin");
+}
+
+async function beta(req, env, url, identify) {
   if (
     ![
       "/beta",
@@ -72,6 +146,7 @@ async function beta(req, env, url, identify, invited) {
       "/beta/callback",
       "/beta/ask",
       "/beta/logout",
+      "/beta/admin",
     ].includes(url.pathname)
   )
     return reply(404);
@@ -129,23 +204,39 @@ async function beta(req, env, url, identify, invited) {
     if (!consumed) return failed();
     let subject;
     try {
-      subject = await identify(env, code, verifier, nonce, invited);
+      subject = await identify(env, code, verifier, nonce);
     } catch {
       return failed();
     }
     if (!valid(subject)) return failed();
     const token = random();
     await env.DB.prepare(
-      "INSERT INTO sessions(id,subject,expires) VALUES(?,?,?)",
+      "INSERT INTO accounts(subject,code,created) VALUES(?,?,?) ON CONFLICT(subject) DO NOTHING",
     )
-      .bind(await sessionKey(env, token), subject, now() + 28800)
+      .bind(subject, random().slice(0, 12), now())
       .run();
+    const issued = await env.DB.prepare(
+      "INSERT INTO sessions(id,subject,expires) SELECT ?,subject,? FROM accounts WHERE subject=? AND disabled=0 RETURNING id",
+    )
+      .bind(await digest(token), now() + 28800, subject)
+      .first();
+    if (!issued)
+      return reply(
+        403,
+        page(false, false, "Access disabled. Contact the administrator."),
+        [cookie(flow, "", 0)],
+      );
     return redirect("/beta", [
       cookie(flow, "", 0),
       cookie(session, token, 28800),
     ]);
   }
   const user = await currentUser(req, env);
+  const admin = !!user && user.subject === env.ADMIN_SUBJECT;
+  if (path === "/beta/admin") {
+    if (!admin) return reply(403);
+    return manageAccounts(req, env, url, user);
+  }
   if (path === "/beta" && req.method === "GET")
     return reply(
       200,
@@ -155,6 +246,9 @@ async function beta(req, env, url, identify, invited) {
         url.searchParams.has("retry")
           ? "Sign-in could not be verified. Please try again."
           : "",
+        "",
+        user,
+        admin,
       ),
     );
   if (req.method !== "POST") return reply(405);
@@ -169,26 +263,8 @@ async function beta(req, env, url, identify, invited) {
   if (!aiOn(env)) return reply(503, page(true, false));
   if (!(await env.ASK_LIMIT.limit({ key: user.subject })).success)
     return limited();
-  const size = req.headers.get("Content-Length");
-  if (size !== null && (!/^\d{1,4}$/.test(size) || Number(size) > 6000))
-    return reply(413);
-  if (!req.body) return reply(400);
-  const buffer = new Uint8Array(6000);
-  let length = 0;
-  const reader = req.body.getReader();
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (value.length > buffer.length - length) {
-      await reader.cancel();
-      return reply(413);
-    }
-    buffer.set(value, length);
-    length += value.length;
-  }
-  const body = new URLSearchParams(
-    new TextDecoder().decode(buffer.subarray(0, length)),
-  );
+  const body = await readForm(req);
+  if (body instanceof Response) return body;
   const question = body.get("question")?.trim();
   if (
     !question ||
@@ -200,10 +276,22 @@ async function beta(req, env, url, identify, invited) {
   const day = Math.floor(now() / 86400);
   const slot = await env.DB.prepare(
     `INSERT INTO budgets(day,subject,used)
- SELECT ?,?,1 WHERE (SELECT COALESCE(SUM(used),0) FROM budgets WHERE day=?)<50
+ SELECT ?,?,1 WHERE (SELECT COALESCE(SUM(used),0) FROM budgets WHERE day=?)
+ + COALESCE((SELECT used FROM retired_usage WHERE day=?),0)<50
+ AND EXISTS(SELECT 1 FROM accounts JOIN sessions USING(subject)
+ WHERE subject=? AND code=? AND disabled=0 AND id=? AND expires>?)
  ON CONFLICT(day,subject) DO UPDATE SET used=used+1 WHERE used<5 RETURNING used`,
   )
-    .bind(day, user.subject, day)
+    .bind(
+      day,
+      user.subject,
+      day,
+      day,
+      user.subject,
+      user.code,
+      await digest(readCookie(req, session)),
+      now(),
+    )
     .first();
   if (!slot)
     return reply(
@@ -245,17 +333,9 @@ export function makeWorker(identify = exchange) {
         const url = new URL(req.url);
         if (!env.ORIGIN?.startsWith("https://") || url.origin !== env.ORIGIN)
           return reply(403);
-        const invited = (env.BETA_INVITES || "")
-          .toLowerCase()
-          .split(",")
-          .map((s) => s.trim());
-        if (
-          !ready(env) ||
-          !invited.every((email) => /^[a-z0-9.]+@gmail[.]com$/.test(email))
-        )
-          return unavailable();
+        if (!ready(env)) return unavailable();
         if (url.pathname === "/beta" || url.pathname.startsWith("/beta/"))
-          return await beta(req, env, url, identify, invited);
+          return await beta(req, env, url, identify);
         if (
           ![
             "/",
@@ -314,6 +394,9 @@ export function makeWorker(identify = exchange) {
       await env.DB.batch([
         env.DB.prepare("DELETE FROM flows WHERE expires<=?").bind(t),
         env.DB.prepare("DELETE FROM sessions WHERE expires<=?").bind(t),
+        env.DB.prepare("DELETE FROM retired_usage WHERE day<?").bind(
+          Math.floor(t / 86400),
+        ),
         env.DB.prepare("DELETE FROM budgets WHERE day<?").bind(
           Math.floor(t / 86400),
         ),

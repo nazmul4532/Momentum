@@ -18,7 +18,7 @@ export function loginUrl(env, state, nonce, challenge) {
     client_id: env.GOOGLE_CLIENT_ID,
     redirect_uri: env.ORIGIN + "/beta/callback",
     response_type: "code",
-    scope: "openid email",
+    scope: "openid",
     nonce,
     state,
     code_challenge: challenge,
@@ -28,13 +28,7 @@ export function loginUrl(env, state, nonce, challenge) {
   return url.href;
 }
 
-export async function verifyIdentity(
-  token,
-  client,
-  nonce,
-  invited,
-  resolver = keys,
-) {
+export async function verifyIdentity(token, client, nonce, resolver = keys) {
   const { payload } = await jwtVerify(token, resolver, {
     algorithms: ["RS256"],
     audience: client,
@@ -45,9 +39,6 @@ export async function verifyIdentity(
   });
   if (
     payload.nonce !== nonce ||
-    payload.email_verified !== true ||
-    typeof payload.email !== "string" ||
-    !invited.includes(payload.email.toLowerCase()) ||
     typeof payload.sub !== "string" ||
     !payload.sub ||
     payload.sub.length > 255 ||
@@ -58,7 +49,7 @@ export async function verifyIdentity(
   return digest("google:" + payload.sub);
 }
 
-export async function exchange(env, code, verifier, nonce, invited) {
+export async function exchange(env, code, verifier, nonce) {
   const res = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     redirect: "error",
@@ -77,6 +68,5 @@ export async function exchange(env, code, verifier, nonce, invited) {
     (await res.json()).id_token,
     env.GOOGLE_CLIENT_ID,
     nonce,
-    invited,
   );
 }
