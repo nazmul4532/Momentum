@@ -133,3 +133,17 @@ On the same PC, Chrome at 360 × 780 used a temporary owner session and the rest
 A match required a nonempty preview, allowed equipment, no jumping, requested movements where specified, and three days when requested. Neither model correctly handled “Put together my next three training days please” in these tests. Both left the saved day unchanged. Qwen correctly counted two sets of eight remaining chair squats. Gemma reported two squats. Neither provided a useful cactus name on request.
 
 GPU energy integrates sampled board power during the two runs and includes other desktop activity. It excludes the rest of the PC and the idle timeout. Worker working sets can include shared memory. These are small, repeated samples of the app on one device. They support a default preference for Qwen3.5 4B with Gemma 3 4B as fallback. Keep each user's installed selection when refreshing.
+
+### Follow-up check after Coach verification changes
+
+A separate Chrome run with Qwen3.5 4B used a temporary account and 13 messages. The app calculated 16 remaining chair squats, distinguished a missing log from a default routine, returned three editable training dates across New Year and protected the already started day. It also returned both requested movements in a single-day preview. One response was replaced by a log-based answer during fatigue advice. No preview changed the saved days.
+
+The nine AI requests had a 1.77 s median and a 9.36 s first request. Worker CPU averaged 16% across requests, and the highest response-time working set sample was 2,215 MiB. Ollama reported 3,226 MiB of model VRAM. This is one local run, not an accuracy guarantee. The dashboard was tested at 360 and 1280 CSS pixels in Chrome.
+
+## Private release checks
+
+Before each release and after dependency changes, run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\ops\check.ps1 -Audit` from the repository root after building. Connect the configured backup drive first. Use a separate trusted pip-audit installation on PATH or supply its full executable path with `-Auditor`. Run without `-Audit` for offline development checks.
+
+The audit runs the regression suite, checks the lockfile and installed build packages against advisory data, checks native libraries in both executables, then rebuilds every retained encrypted backup in temporary storage. Dependency lookups use the network and disclose package identifiers. The recovery drill uses the local recovery key and leaves the live database alone. A missing drive or an empty backup folder fails the check. No scheduled job is installed.
+
+Dashboard CPU is worker job CPU time divided by elapsed time and logical processor count. RAM sums process working sets at response time, which can double-count shared pages. Measurements exclude GPU memory. Request duration runs from fetch to receipt of the response headers. HTTP and network errors count as failures. Content checks have a separate counter. Only the desktop owner receives worker headers.

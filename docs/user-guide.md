@@ -91,7 +91,7 @@ Choose **Profile → Workout companion → Refresh models** and select the downl
 
 - **Progress → Weight log** saves one optional body weight per day in kg. Choose a date to correct an entry, or open the entry list to remove one. The trend shows up to 14 measurements. Body weight earns no XP. It is included in workout backups and paired phone sync.
 
-- **Today → How did this session feel?** appears after you log an exercise or timed activity. Rate a day Easy, Steady or Hard. Coach memory uses the most recent 28 days through the selected date or today, whichever comes first. The model receives a summary with recent exercise IDs, minutes, effort and recorded dumbbell loads. The app does not automatically include your journal text, playlist or body weight. You can see the summary in Coach. A Hard rating on the latest rated session or two of the past three ratings eases the next weekly plan. Equipment preferences still apply.
+- **Today → How did this session feel?** appears after you log an exercise or timed activity. Rate a day Easy, Steady or Hard. Coach memory uses the most recent 28 days through the selected date or today, whichever comes first. The model receives a summary with recent exercise IDs, minutes, effort and recorded dumbbell loads. The app does not automatically include your journal text, playlist or body weight. You can see the summary in Coach. A Hard rating on the latest rated session or two of the past three ratings eases the next weekly plan. Equipment preferences still apply. A movement can progress after two completed sessions rated Easy at matching volume, load and tempo. For a matching baseline the planner can add one rep per set, five seconds per timed set or a minute of solo cardio within existing limits. It won’t raise the dumbbell weight.
 
 ## Exercise library
 
@@ -112,3 +112,11 @@ Personal writing is stored separately from workout notes in the host’s SQLite 
 ## Training notes
 
 The starter plan includes a short warm-up, easy cardio and one set per strength exercise. Increase only if recovering well, with controlled technique and a few repetitions left in reserve. Rest between strength sessions. Stop if you feel sharp pain, dizziness or unusual shortness of breath; seek appropriate care for concerning symptoms. This app is not medical advice. It does not set calorie or weight-loss targets. Adjust the starting routine to your health, mobility and prior fitness experience. General technique and beginner guidance: https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842
+
+## Checking Coach’s answers
+
+Ask “Which exercises did I finish today?” followed by “How many chair squats are left?” Coach checks your log and subtracts finished sets. Partly timed sets stay in progress. An empty past day has no recorded workout. Previewing a routine never counts as doing it.
+
+Use full exercise names for precise requests. Coach checks recognized names and validates calendar slots before offering a schedule. If a request conflicts with available equipment, review your preferences or ask for another variation. Free-form advice can still be inaccurate.
+
+Open **Profile → Workout companion → Coach diagnostics** for the last 50 AI requests in this tab. It shows median and latest times, failed requests and a count of blocked suggestions since opening or clearing the tab. A reply may need multiple requests. Local calculations need none. The owner on the host PC also sees worker CPU and sampled RAM when available. These can include simultaneous family use. Reloading or clearing diagnostics removes the measurements. The panel keeps no conversation text.
