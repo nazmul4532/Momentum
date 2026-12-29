@@ -207,7 +207,17 @@ def diary(db, uid, data):
         "SELECT version,body FROM diary WHERE uid=? AND day=?", (uid, day)
     ).fetchone()
     version = row["version"] if row else ""
+    # Keep revisions inside the same protected row so restores, deletion and
+    # account isolation follow the existing diary lifecycle. Legacy versions
+    # are URL-safe tokens without a dot, and their text is always literal.
+    def versions():
+        if not row:
+            return []
+        text = signin.unseal(row["body"], purpose)
+        return json.loads(text) if version.startswith("v2.") else [text]
+
     if op == "read":
+        pages = versions()
         days = [
             r[0]
             for r in db.execute(
@@ -217,7 +227,8 @@ def diary(db, uid, data):
         return dict(
             version=version,
             days=days,
-            body=signin.unseal(row["body"], purpose) if row else "",
+            body=pages[0] if pages else "",
+            history=pages[1:],
         )
     if op not in ("write", "delete"):
         raise Failure(400, "Unknown journal action.")
@@ -233,10 +244,14 @@ def diary(db, uid, data):
         raise Failure(
             400, "Enter up to 20,000 characters. Use Delete to remove an entry."
         )
-    version = secrets.token_urlsafe(16)
+    pages = versions()
+    if pages and (data.get("checkpoint") is False or pages[0] == body):
+        pages = pages[1:]
+    version = "v2." + secrets.token_urlsafe(16)
+    packed = json.dumps([body, *pages[:5]], ensure_ascii=False)
     db.execute(
         "INSERT OR REPLACE INTO diary(uid,day,version,body) VALUES (?,?,?,?)",
-        (uid, day, version, signin.seal(body, purpose)),
+        (uid, day, version, signin.seal(packed, purpose)),
     )
     return {"version": version}
 
