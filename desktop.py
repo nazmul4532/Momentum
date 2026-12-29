@@ -134,6 +134,7 @@ class Runtime:
     def __init__(self, settings=None):
         self.pause_file = (settings or LOCAL / "Momentum") / "ai-paused"
         self.paused = self.pause_file.exists()
+        self.health = server.InferenceHealth()
         self.lock = threading.RLock()
         self.job = self.window = None
         self.active = 0
@@ -149,6 +150,7 @@ class Runtime:
             else:
                 self.pause_file.unlink(missing_ok=True)
                 self.paused = False
+            self.health.reset()
             return {"paused": self.paused}
 
     def status(self):
@@ -173,6 +175,7 @@ class Runtime:
             desktop=True,
             awake=bool(self.job),
             paused=self.paused,
+            retryAfter=self.health.wait(),
         )
 
     def start(self):

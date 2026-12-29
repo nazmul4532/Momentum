@@ -6,6 +6,7 @@ from urllib.request import Request, urlopen, ProxyHandler, build_opener
 from urllib.error import URLError, HTTPError
 from backend.sharing import Share, TAIL_RANGE
 from backend.accounts import Accounts, Failure
+import math
 import ipaddress
 import copy
 from backend.planner import week_request, week_result
@@ -593,6 +594,64 @@ def local_models():
         ]
 
 
+class InferenceHealth:
+    """Shared by both listeners. Only actual requests may probe a cooled worker."""
+
+    def __init__(self, clock=time.monotonic):
+        self.clock = clock
+        self.lock = threading.RLock()
+        self.reset()
+
+    def reset(self):
+        with self.lock:
+            self.streak = 0
+            self.until = 0
+            self.probing = False
+            self.epoch = object()
+
+    def wait(self):
+        with self.lock:
+            if self.probing:
+                return 5
+            return max(0, math.ceil(self.until - self.clock()))
+
+    def begin(self):
+        with self.lock:
+            if self.wait():
+                return None
+            if self.streak >= 3:
+                self.probing = True
+            return self.epoch
+
+    def finish(self, ticket, success):
+        with self.lock:
+            if ticket is not self.epoch:
+                return
+            self.probing = False
+            if success is None:
+                return
+            if success:
+                self.streak = self.until = 0
+            else:
+                self.streak += 1
+                if self.streak >= 3:
+                    self.until = self.clock() + 300
+                    self.epoch = object()
+
+
+def cpu_only(model):
+    # A successful text response can still be a CPU fallback. No model on
+    # /api/ps is normal for app answers which never requested inference.
+    try:
+        with opener.open(OLLAMA + "/api/ps", timeout=2) as response:
+            models = json.load(response).get("models", [])
+        return any(
+            row.get("name") == model and row.get("size_vram") == 0 for row in models
+        )
+    except (OSError, ValueError, AttributeError, TypeError):
+        return False
+
+
 class Handler(SimpleHTTPRequestHandler):
     timeout = 15
 
@@ -725,6 +784,21 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(b)))
+        health = getattr(self.runtime, "health", None)
+        if health and (
+            getattr(self, "ai_request", False)
+            or (
+                code == 200
+                and self.path
+                in ("/api/account/journal", "/api/models", "/api/ai-control")
+            )
+        ):
+            wait = health.wait()
+            self.send_header(
+                "X-Momentum-AI", "paused" if self.runtime.paused else str(wait)
+            )
+            if wait and code == 503:
+                self.send_header("Retry-After", str(wait))
         metrics = getattr(self, "request_usage", None)
         if metrics:
             self.request_usage = None
@@ -861,6 +935,9 @@ class Handler(SimpleHTTPRequestHandler):
             )
         if self.path not in ("/api/week", "/api/coach", "/api/chat"):
             return self.json_response({}, 404)
+        self.ai_request = True
+        health = getattr(self.runtime, "health", None)
+        ticket = None
         if self.runtime and getattr(self.runtime, "paused", False):
             return self.json_response(
                 {
@@ -946,8 +1023,23 @@ class Handler(SimpleHTTPRequestHandler):
                         constrain_doses(plan_schema, context["catalog"])
             if not isinstance(prompt, str) or len(prompt) > 31000:
                 raise ValueError("Invalid prompt")
+            if health:
+                ticket = health.begin()
+                if ticket is None:
+                    return self.json_response(
+                        {
+                            "unavailable": True,
+                            "error": "AI is cooling down. Offline plans and reports are available.",
+                        },
+                        503,
+                    )
             if self.runtime:
-                generation = self.runtime.start()
+                try:
+                    generation = self.runtime.start()
+                except Failure:
+                    raise
+                except Exception as exc:
+                    raise ConnectionError("Worker could not start") from exc
                 if user["owner"] and not self.remote:
                     usage = self.usage_snapshot(generation)
                     if usage:
@@ -956,8 +1048,16 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.json_response(
                     {"error": "Choose an installed local model in Settings."}, 400
                 )
+
+            def delivered(result):
+                nonlocal ticket
+                if health:
+                    health.finish(ticket, not cpu_only(model))
+                    ticket = None
+                return self.json_response(result)
+
             if chat:
-                return self.json_response(
+                return delivered(
                     companion_reply(
                         model,
                         turns,
@@ -988,15 +1088,23 @@ class Handler(SimpleHTTPRequestHandler):
                 reply, object_pairs_hook=unique_object, parse_constant=invalid_number
             )
             if self.path == "/api/week":
-                return self.json_response(week_result(result, schema))
+                return delivered(week_result(result, schema))
             if not isinstance(result, dict) or not isinstance(result.get("reply"), str):
                 raise ValueError("Model returned an invalid response")
-            return self.json_response(
+            return delivered(
                 {"reply": result["reply"][:4000], "plan": result.get("plan")}
             )
         except Failure as e:
             return self.json_response({"error": str(e)}, e.status)
-        except (URLError, TimeoutError) as e:
+        except (OSError, URLError, TimeoutError) as e:
+            if (
+                health
+                and ticket is not None
+                and not self.runtime.paused
+                and (not isinstance(e, HTTPError) or e.code >= 500)
+            ):
+                health.finish(ticket, False)
+                ticket = None
             return self.json_response(
                 {
                     "error": "Ollama is unavailable or the model is not ready. Open Ollama and download a local model."
@@ -1011,6 +1119,8 @@ class Handler(SimpleHTTPRequestHandler):
                 400,
             )
         finally:
+            if health and ticket is not None:
+                health.finish(ticket, None)
             self.ai_slots.release()
             if generation is not None:
                 self.runtime.release(generation)

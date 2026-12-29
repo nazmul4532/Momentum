@@ -33,6 +33,14 @@ function syncTools() {
     notify("Coach replied");
   }
   if (!unread) delete button.dataset.announced;
+  if (typeof aiBlock === "function" && aiBlock()) {
+    el("power").textContent = "AI offline";
+    el("power").setAttribute("aria-pressed", "false");
+    el("power").title = aiBlock();
+    el("theme").textContent =
+      root.dataset.theme === "dark" ? "Light mode" : "Dark mode";
+    return;
+  }
   const on = state.profile.mode === "ai";
   el("power").textContent = on
     ? busy
@@ -66,6 +74,7 @@ function switchAI(mode, keepPreview = false) {
     );
 }
 el("power").onclick = () => {
+  if (aiBlock()) return notify(aiBlock());
   if (state.profile.mode === "ai" && !state.profile.model)
     return navigate("settings");
   const enable = state.profile.mode !== "ai";

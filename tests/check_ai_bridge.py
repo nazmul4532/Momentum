@@ -120,6 +120,50 @@ try:
         answer = json.load(r)
         assert answer["plan"][0]["minutes"] == 10
         assert answer["reply"] == "Try a short walk."
+    # Use a simulated outage with a monotonic clock, never sleep or start Ollama.
+    from types import SimpleNamespace
+    from unittest.mock import Mock as Fake, patch
+
+    now = [100.0]
+    health = server.InferenceHealth(lambda: now[0])
+    worker = SimpleNamespace(
+        health=health,
+        paused=False,
+        start=Fake(side_effect=ConnectionError()),
+        release=Fake(),
+    )
+    server.Handler.runtime = worker
+    try:
+        for wait in ("0", "0", "300", "300"):
+            try:
+                urllib.request.urlopen(req)
+                raise AssertionError("worker unexpectedly reachable")
+            except urllib.error.HTTPError as e:
+                assert e.code == 503 and e.headers["X-Momentum-AI"] == wait
+        assert worker.start.call_count == 3
+        now[0] += 301
+        probe = health.begin()
+        assert probe and health.begin() is None
+        health.finish(probe, False)
+        assert health.wait() == 300
+        now[0] += 300
+        worker.start.side_effect = None
+        with patch.object(server, "cpu_only", return_value=False):
+            with urllib.request.urlopen(req) as r:
+                assert r.headers["X-Momentum-AI"] == "0" and health.streak == 0
+        with patch.object(server, "cpu_only", return_value=True):
+            for i in range(3):
+                with urllib.request.urlopen(req) as r:
+                    assert r.status == 200
+            assert health.wait() == 300
+        health.reset()
+        for _ in range(2):
+            health.finish(health.begin(), False)
+        health.finish(health.begin(), True)
+        assert health.wait() == 0 and health.streak == 0
+    finally:
+        server.Handler.runtime = None
+    print("PASS: worker outage, CPU fallback, backoff, single retry and recovery")
     chat = {
         "model": "gemma3:1b",
         "history": [

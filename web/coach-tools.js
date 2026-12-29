@@ -562,3 +562,35 @@ function verifyRequestedMoves(text, plan) {
   if (plan.length === 0 && !/\b(?:rest|off|empty|clear|recovery)\b/i.test(text))
     throw Error("The suggestion had no exercises. Try a different request.");
 }
+
+// Transient worker availability is shared by the host, never saved as a user preference.
+let aiPauseUntil = 0;
+function aiBlock() {
+  if (aiPauseUntil === Infinity)
+    return "AI is paused by the owner. Offline planning and reports still work.";
+  if (aiPauseUntil > Date.now())
+    return (
+      "AI is temporarily unavailable. Offline planning and reports still work. Retry after " +
+      new Date(aiPauseUntil).toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      }) +
+      "."
+    );
+  return "";
+}
+function syncAIAvailability(raw) {
+  if (raw == null) return;
+  const before = aiPauseUntil !== 0;
+  aiPauseUntil =
+    raw === "paused"
+      ? Infinity
+      : Number(raw) > 0
+        ? Date.now() + Number(raw) * 1000
+        : 0;
+  if (before !== !!aiPauseUntil && !busy) {
+    if ($("#coachPanel")?.open) paintCoach();
+    else if (typeof syncTools === "function") syncTools();
+  }
+}

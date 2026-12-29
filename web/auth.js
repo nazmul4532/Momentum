@@ -64,6 +64,8 @@ async function api(path, options = {}) {
   let response;
   try {
     response = await fetch(path, { ...options, headers, cache: "no-store" });
+    if (typeof syncAIAvailability === "function" && typeof busy !== "undefined")
+      syncAIAvailability(response.headers.get("X-Momentum-AI"));
     if (response.status === 401 && loginToken) leave();
     return response;
   } finally {

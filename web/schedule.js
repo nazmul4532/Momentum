@@ -208,7 +208,7 @@ async function planDates(dates, text, style, version, prior) {
   );
   let choices = null;
   try {
-    if (state.profile.mode === "ai" && state.profile.model) {
+    if (!aiBlock() && state.profile.mode === "ai" && state.profile.model) {
       try {
         const r = await api("/api/week", {
           method: "POST",
