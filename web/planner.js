@@ -31,7 +31,7 @@ const blocks = {
 function adjustRoutine(plan, memory) {
   const used = new Set(plan.map((x) => x.id));
   return plan.map((x) => {
-    if (x.done || x.logged) return x;
+    if (x.done || x.logged || x.completedSets || x.part) return x;
     if (
       memory.preference === "Freehand only" &&
       catalog[x.id].equipment !== "Bodyweight"
@@ -47,11 +47,20 @@ function adjustRoutine(plan, memory) {
           : item(next || "bird", 1, 6);
       used.add(x.id);
     }
+    const previous = memory.progression?.[x.id];
+    const advance =
+      memory.readyForMore &&
+      previous &&
+      previous.sets === x.sets &&
+      previous.tempo === (x.tempo || "normal") &&
+      previous.minutes === x.minutes &&
+      previous.reps === x.reps &&
+      previous.timed === usesSeconds(x);
     if (x.minutes) {
       const delta =
         memory.scaleBack || memory.preference === "Shorter sessions"
           ? -Math.ceil(x.minutes / 4)
-          : memory.readyForMore && plan.length === 1
+          : advance && plan.length === 1
             ? 1
             : 0;
       return { ...x, minutes: Math.min(30, Math.max(1, x.minutes + delta)) };
@@ -63,7 +72,7 @@ function adjustRoutine(plan, memory) {
         sets: 1,
         reps: Math.max(seconds ? 10 : 5, Math.floor(x.reps * 0.75)),
       };
-    if (memory.readyForMore)
+    if (advance)
       return {
         ...x,
         reps: Math.min(seconds ? 60 : 15, x.reps + (seconds ? 5 : 1)),
@@ -373,7 +382,7 @@ function feedbackPlan(plan, d, note) {
         ...memory,
         preference: free ? "Freehand only" : preference,
         scaleBack: easier || light,
-        readyForMore: d.effort === "easy",
+        readyForMore: memory.readyForMore && d.effort === "easy",
       }),
       true,
     ),

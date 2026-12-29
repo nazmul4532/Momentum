@@ -373,7 +373,12 @@ run(`(()=>{
  check(exactRoutine("90 seconds of jumping jacks").plan===null);
  const saved=normalizeState({version:1,days:{[today()]:{plan:[{...list[0],part:12200},{id:"jumpjack",reps:10,sets:1}]}}}).days[today()];
  check(saved.plan[0].part===12200&&exerciseSeconds(saved.plan[1])===0);
- check(adjustRoutine([item('push',1,8)],{readyForMore:true})[0].reps===9);
+ check(adjustRoutine([item('push',1,8)],{readyForMore:true})[0].reps===8);
+ const easy={effort:'easy',plan:[{...item('push',1,8),done:true}]};
+ const repeated=progressionHistory([['2026-12-12',easy],['2026-12-10',easy]]);
+ check(adjustRoutine([item('push',1,8),item('chair',1,8)],{readyForMore:true,progression:repeated}).map(x=>x.reps).join()==='9,8');
+ check(!progressionHistory([['2026-12-12',{...easy,plan:[item('push',1,8)]}],['2026-12-10',easy]]).push);
+ check(!progressionHistory([['2026-12-12',easy],['2026-12-10',{...easy,effort:'hard'}]]).push);
  check(adjustRoutine([item('jumpjack')],{scaleBack:true})[0].reps<50);
  check(feedbackPlan([item('squat')],{effort:"hard",preference:"Freehand only"},"").plan.every(x=>catalog[x.id].equipment==="Bodyweight"));
 })()`);
