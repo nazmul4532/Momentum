@@ -131,11 +131,25 @@ def worker_environment(work, host):
 
 
 class Runtime:
-    def __init__(self):
+    def __init__(self, settings=None):
+        self.pause_file = (settings or LOCAL / "Momentum") / "ai-paused"
+        self.paused = self.pause_file.exists()
         self.lock = threading.RLock()
         self.job = self.window = None
         self.active = 0
         self.deadline = 0
+
+    def set_paused(self, value):
+        with self.lock:
+            if value:
+                self.paused = True
+                self.stop()
+                self.pause_file.parent.mkdir(parents=True, exist_ok=True)
+                self.pause_file.touch()
+            else:
+                self.pause_file.unlink(missing_ok=True)
+                self.paused = False
+            return {"paused": self.paused}
 
     def status(self):
         # Read the local inventory without starting Ollama. Validate with /api/tags before inference.
@@ -158,10 +172,16 @@ class Runtime:
             connected=bool(models),
             desktop=True,
             awake=bool(self.job),
+            paused=self.paused,
         )
 
     def start(self):
         with self.lock:
+            if self.paused:
+                raise server.Failure(
+                    503,
+                    "AI is paused by the owner. Offline planning remains available.",
+                )
             if not self.job:
                 with socket.socket() as sock:
                     sock.bind(("127.0.0.1", 0))

@@ -200,6 +200,8 @@ function adminPage() {
  <section class="card"><div class="adminRow"><h2>Pending requests</h2><button class="secondary" id="refreshMembers">Refresh</button></div>
  <p role="alert" class="error"></p><div id="joinRequests" role="status">Loading requests…</div></section>
  <section class="card"><h2>Family members</h2><div id="familyList">Loading members…</div></section>
+ <section class="card"><div class="adminRow"><h2>Local AI</h2><button class="secondary" id="aiControl" disabled>Checking…</button></div>
+ <p id="aiStatus" role="status">Controls the AI worker for everyone on this PC and connected phones.</p></section>
  <section class="card"><h2>Invite with a code</h2><p>Single use · Expires in 24 hours</p>
  <div class="familyButtons"><button class="secondary" id="invite">Create invite</button><button class="link" id="cancelInvites">Cancel pending invites</button></div>
  <output id="inviteCode"></output></section></div>`;
@@ -215,6 +217,39 @@ function bindAdmin() {
     code = el("inviteCode");
 
   if (!ownerPC) return;
+  const toggle = el("aiControl"),
+    label = el("aiStatus");
+  function showAI(info) {
+    if (typeof info.paused !== "boolean") {
+      toggle.hidden = true;
+      label.textContent = "Available in the Windows app.";
+      return;
+    }
+    const paused = info.paused;
+    toggle.disabled = false;
+    toggle.textContent = paused ? "Resume AI" : "Pause AI";
+    label.textContent = paused
+      ? "Paused for everyone until resumed. Offline tools still work."
+      : "Pausing stops active AI requests and releases Momentum’s worker for everyone.";
+    toggle.onclick = async () => {
+      if (
+        !paused &&
+        !confirm("Stop AI for everyone, including active requests?")
+      )
+        return;
+      toggle.disabled = true;
+      try {
+        showAI(await postAccount("ai-control", { paused: !paused }));
+      } catch (err) {
+        warn(err);
+        toggle.disabled = false;
+      }
+    };
+  }
+  api("/api/models")
+    .then((r) => r.json())
+    .then(showAI)
+    .catch(warn);
   el("invite").onclick = async () => {
     try {
       const info = await account("invite");

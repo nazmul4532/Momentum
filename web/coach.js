@@ -401,6 +401,10 @@ async function askCompanion(text) {
       paintCoach();
       return sendCoach(text, null, true);
     }
+    if (answer.paused && token === requestVersion) {
+      messages.push({ role: "assistant", text: answer.error, chat: true });
+      return;
+    }
     if (!response.ok || !answer.reply) throw Error();
     if (token === requestVersion) {
       const verified = checkedReply(answer.reply, selected, text);

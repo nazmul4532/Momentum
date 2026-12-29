@@ -788,10 +788,27 @@ class Handler(SimpleHTTPRequestHandler):
                 "/api/stop-share",
                 "/api/quit",
                 "/api/sleep",
+                "/api/ai-control",
                 "/api/lock",
             ):
                 if not user["owner"] or self.remote:
+                    # Drain small control messages before closing a TLS connection.
+                    length = self.headers.get("Content-Length", "")
+                    if self.remote and re.fullmatch(r"[0-9]{1,3}", length):
+                        self.rfile.read(int(length))
                     raise Failure(403, "Owner on the PC only.")
+                if self.path == "/api/ai-control":
+                    if not self.runtime:
+                        raise Failure(400, "Use the Windows app.")
+                    control = self.read_body(128)
+                    if (
+                        set(control) != {"paused"}
+                        or type(control["paused"]) is not bool
+                    ):
+                        raise Failure(400, "Choose pause or resume.")
+                    return self.json_response(
+                        self.runtime.set_paused(control["paused"])
+                    )
                 if self.path == "/api/lock":
                     self.accounts.handle("logout", {}, self.token, self.remote, peer)
                     if self.runtime:
@@ -832,6 +849,14 @@ class Handler(SimpleHTTPRequestHandler):
             )
         if self.path not in ("/api/week", "/api/coach", "/api/chat"):
             return self.json_response({}, 404)
+        if self.runtime and getattr(self.runtime, "paused", False):
+            return self.json_response(
+                {
+                    "paused": True,
+                    "error": "AI is paused by the owner. Offline planning remains available.",
+                },
+                503,
+            )
         if not self.ai_slots.acquire(blocking=False):
             return self.json_response(
                 {"error": "The coach is busy. Try again shortly."}, 429
@@ -957,6 +982,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.json_response(
                 {"reply": result["reply"][:4000], "plan": result.get("plan")}
             )
+        except Failure as e:
+            return self.json_response({"error": str(e)}, e.status)
         except (URLError, TimeoutError) as e:
             return self.json_response(
                 {

@@ -117,6 +117,23 @@ with tempfile.TemporaryDirectory() as temp:
         owner_details = dict(name="owner", password=secrets.token_urlsafe(24))
         token = auth("setup", owner_details)["token"]
         auth("setup", owner_details, expected=403)
+        if sys.platform == "win32":
+            from desktop import Runtime
+
+            runtime = server.Handler.runtime = Runtime(Path(temp))
+            send("ai-control", {"paused": 1}, token, expected=400)
+            assert send("ai-control", {"paused": True}, token)["paused"]
+            assert Runtime(Path(temp)).paused
+            for path in ("chat", "coach", "week"):
+                send(path, {}, token, expected=503)
+            try:
+                runtime.start()
+                raise AssertionError("Paused runtime started")
+            except server.Failure:
+                pass
+            assert not send("ai-control", {"paused": False}, token)["paused"]
+            assert not Runtime(Path(temp)).paused and not runtime.job
+            server.Handler.runtime = None
         send("coach", dict(model="test:cloud", prompt="hi"), token, expected=400)
         owner_data = dict(
             version=1,
@@ -158,6 +175,7 @@ with tempfile.TemporaryDirectory() as temp:
             auth("phone-code", {}, first, phone, 403)
             send("account/google-config", {}, first, phone, 403)
             send("share-https", {}, first, phone, 403)
+            send("ai-control", {"paused": False}, first, phone, 403)
             mobile = auth("join", details, url=phone)["token"]
             day = "2026-12-29"
             entry = dict(
@@ -187,6 +205,7 @@ with tempfile.TemporaryDirectory() as temp:
                 "sharing",
                 "stop-share",
                 "sleep",
+                "ai-control",
                 "quit",
                 "lock",
                 "account/invite",
