@@ -16,7 +16,7 @@
 
 ## Build and check
 
-Use a current patched Windows x64 Python 3.14 release (at least 3.14.11), PowerShell and Node.js for tests. Run in the repository root.
+Read [Native Windows release](#native-windows-release) before setting up a new build environment. Use a current patched Windows x64 Python 3.14 release (at least 3.14.11), PowerShell and Node.js for tests. Run in the repository root.
 
 ~~~powershell
 .\build.ps1
@@ -26,6 +26,25 @@ Use a current patched Windows x64 Python 3.14 release (at least 3.14.11), PowerS
 The build creates an isolated environment in %LOCALAPPDATA%\MomentumBuild, Momentum.exe in the root and MomentumBackup.exe in dist. Use the environment’s Python executable to start the development server as shown below. Use test accounts in an isolated Windows profile for manual tests. Automated tests create temporary stores.
 
 For release builds start with a clean environment, review changes to requirements.in and regenerate requirements.lock with uv pip compile --generate-hashes --only-binary :all: --no-header requirements.in -o requirements.lock on the supported interpreter. Run the tests and dependency audit. Rebuild and reinstall the backup task after changing the recovery utility. New client assets must be listed in backend/server.py before packaging.
+
+### Native Windows release
+
+Read [the security review](../SECURITY.md) first. This release uses the app-local interpreter at `%LOCALAPPDATA%\MomentumBuild\native3511\patched\venv\Scripts\python.exe`. The build and test scripts prefer it automatically. Keep the original Python environment separate. Do not reinstall the stock cryptography wheel over the patched one. On a fresh machine, the package lock alone cannot reproduce this temporary release.
+
+Provisioning notes for maintainers
+
+1. Start with a separate copy of x64 CPython 3.14.11 and a clean venv with the locked dependencies. All build tools are local to the build account. The reviewed build used MSVC 14.33 x64, Windows SDK 10.0.19041.0, Strawberry Perl 5.40.5.1, NASM 2.16.03, Rust 1.101.0 MSVC and maturin 1.17.3.
+2. In an x64 developer shell, check out [the pinned OpenSSL source](https://github.com/openssl/openssl/tree/03ac1828829ae7f5cc5a382cf91856ec474dd3b0) by full commit ID. Verify HEAD and clean sources. Run `perl Configure VC-WIN64A shared no-tests no-module no-engine no-autoload-config` with absolute app-local `--prefix` and `--openssldir` outside the system directories. The build used `jom -j 6 build_generated` followed by `jom -j 6 libcrypto-3-x64.dll libssl-3-x64.dll`, with CL set to /FS. Copy these two DLLs into the private interpreter's DLLs directory. The OpenSSL upstream test suite is not included in this build.
+3. Fetch the [cryptography 51.0.1 source distribution](https://pypi.org/project/cryptography/51.0.1/#files) and verify SHA-256 `1f763c5bcb70bd3edcf94ba085ea576de3e1f8ca77703b7c06838a67762d7483`. Use the distribution's Cargo.lock. Set OPENSSL_DIR and OPENSSL_LIB_DIR to the compiled source root, OPENSSL_INCLUDE_DIR to its include directory, OPENSSL_STATIC to 0 and OPENSSL_LIBS to `libssl:libcrypto`. Run `maturin build --locked --release -i <build-python.exe>` with the listed build requirements. Install only that wheel into the private environment using pip with --no-deps and --no-index. It requires both DLLs. For source-mode use, the private venv has a site-packages file named momentum_dll.pth containing the following single line.
+
+~~~python
+import os, sys; os._momentum_dlls = os.add_dll_directory(os.path.join(sys.base_prefix, "DLLs"))
+~~~
+
+4. Check the actual dependencies of _rust.pyd and _ssl.pyd, both runtime versions, provenance and hashes. Independent builds may have different timestamps or paths. The release gate rejects unknown snapshots. Review any changed pins separately against verified build outputs. Never accept a development version string alone.
+5. Run `ops/check.ps1`, an isolated cross-version backup restore and `build.ps1`. The build checks the staged archives against the validated DLL and extension bytes before copying them to the release locations. Update both the recovery kit and local recovery utility. The original Python packages, global Windows installation and existing encrypted archives do not need modification.
+
+For the next stable update, use an isolated build root, refresh the lock and confirm both OpenSSL versions against current advisories. Run the same checks before retiring the temporary environment. A package audit alone cannot verify the contents of a wheel.
 
 ## Development server
 

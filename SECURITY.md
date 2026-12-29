@@ -27,8 +27,14 @@ The model bridge accepts text messages and bounded replies. It rejects executabl
 3. Rebuild with patched dependencies and run an isolated restore drill. Verify release hashes against a trusted source. Local executables are unsigned.
 4. Update the locally installed recovery utility and recovery kit after changes. Keep the previously verified kit until the new restore succeeds.
 
-## Runtime review on 2026-12-29
+## Runtime review on 2026-12-30
 
-Both the Python dependency lock and the installed build environment passed pip-audit. Native libraries need separate checks. The current CPython runtime uses OpenSSL 3.5.10 and the cryptography wheel uses OpenSSL 4.1.1. The December 22 notices list CVE-2026-120664 and CVE-2026-95690 for both branches, plus CVE-2026-121481 for 4.1. Momentum uses HTTPS over TCP, standard certificate verification and bounded inputs. No DTLS, certificate-error-accepting verification callback or direct EVP_EncodeBlock use was identified in application code.
+The previous Python runtime loaded OpenSSL 3.5.10. The binary cryptography 51.0.1 wheel included OpenSSL 4.1.1. The Windows release now uses one app-local OpenSSL build for both. It is a maintenance snapshot reporting **3.5.11-dev**, pinned to [upstream commit 03ac1828](https://github.com/openssl/openssl/commit/03ac1828829ae7f5cc5a382cf91856ec474dd3b0). This is a temporary source build before the stable upstream release.
 
-Track [OpenSSL 3.5](https://openssl-library.org/news/vulnerabilities-3.5/) and [OpenSSL 4.1](https://openssl-library.org/news/vulnerabilities-4.1/). Refresh the Python build and cryptography wheel with patched upstream releases, verify both linked versions, rebuild both executables and repeat the isolation and recovery tests. The first fixed versions listed for these advisories are 3.5.11 and 4.1.2 respectively.
+- [CVE-2026-120664](https://github.com/openssl/openssl/commit/7b8b76968ed09e0d9b9e4a920f269c4b639953f9) and [CVE-2026-95690](https://github.com/openssl/openssl/commit/efa1372d949a1ceb61063aa4cd9fb89caeca1257) have upstream patches in the pinned revision.
+- [CVE-2026-121481](https://openssl-library.org/news/vulnerabilities-4.1/#CVE-2026-121481) affects the former 4.1 runtime. The rebuilt cryptography extension links to the patched 3.5 DLLs. The old statically linked wheel must stay out of both executables.
+- The snapshot also includes the fixes listed on December 29 for CVE-2026-136763, CVE-2026-107495, CVE-2026-133887 and CVE-2026-72896 on the [3.5 advisory page](https://openssl-library.org/news/vulnerabilities-3.5/).
+
+The release gate in ops/check_native.py checks both runtime versions, pins the reviewed development binaries by SHA-256, then verifies the actual files inside both staged PyInstaller archives before installation. A previously installed stock build environment or a fresh install of requirements.lock alone still contains outdated native code. Neither is suitable for a release. The patched build environment passed pip-audit. The automated isolated restore and a two-way synthetic archive check passed. These checks do not cover unrelated Windows applications or guarantee the absence of vulnerabilities.
+
+Follow [native build instructions](docs/development.md#native-windows-release) and replace this snapshot with current stable builds once available. Review new advisories and test both encrypted backup directions again. Do not overwrite a system-wide Python installation.
