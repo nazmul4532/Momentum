@@ -38,3 +38,7 @@ The previous Python runtime loaded OpenSSL 3.5.10. The binary cryptography 51.0.
 The release gate in ops/check_native.py checks both runtime versions, pins the reviewed development binaries by SHA-256, then verifies the actual files inside both staged PyInstaller archives before installation. A previously installed stock build environment or a fresh install of requirements.lock alone still contains outdated native code. Neither is suitable for a release. The patched build environment passed pip-audit. The automated isolated restore and a two-way synthetic archive check passed. These checks do not cover unrelated Windows applications or guarantee the absence of vulnerabilities.
 
 Follow [native build instructions](docs/development.md#native-windows-release) and replace this snapshot with current stable builds once available. Review new advisories and test both encrypted backup directions again. Do not overwrite a system-wide Python installation.
+
+## Optional Cloud GPU host
+
+See [host enrollment, key rotation and limitations](docs/public-deployment.md#enroll-or-replace-a-gpu-host). Keep the signing key and pairing credential out of Git and recovery archives. Anyone with access to the running host may see consented inference text. Journal contents and versions are excluded from automatic AI context.

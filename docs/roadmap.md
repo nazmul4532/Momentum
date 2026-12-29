@@ -6,9 +6,9 @@
 
 * Daily encrypted Cloud snapshots, offline restore checks and separate Personal exit backups.
 * Dependency checks, native library verification at packaging and regression tests for account isolation.
-* Admin GPU controls, usage and latency readings, optional outbound Windows inference and failure handling.
+* Admin GPU controls, usage and latency readings, optional signed outbound Windows inference and failure handling.
 * Interrupted workout checkpoints. Resume from the last saved stage. Time away is excluded. Unsaved seconds can be lost.
-* Chrome checks for responsive dialogs, reloads and Cloud account boundaries using synthetic data.
+* Chrome checks for journal reading space, revision recovery, responsive dialogs, reloads and Cloud account boundaries using synthetic data.
 * GitHub Actions on both branches. A version tag starting with v triggers Windows packaging and a draft release after checks. Publishing and Cloud deployment remain separate.
 * Coaching clarification for ambiguous choices. A rep increase needs two comparable easy sessions, a recent result within 14 days and a matching planned load.
 
