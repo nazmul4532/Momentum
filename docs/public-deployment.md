@@ -2,7 +2,7 @@
 
 [Personal edition](../README.md) · [Development](development.md) · [Security](../SECURITY.md)
 
-[Momentum Cloud beta](https://momentum.nazlab.workers.dev/) is live. The Worker uses a dedicated D1 database and Google client, Gemma 4 for chat and hourly cleanup. Preview URLs are off. The family service stays private. The dashboard shares Personal’s interface. Choose **Sync my progress** to keep workouts, weight logs, goals, preferences, memories and daily journal entries across devices, or keep everything in the current tab. Nothing imports from the PC automatically. Cloud chat uses the current request, recent questions, training preferences and explicitly enabled context. Journal entries and weight records stay out of automatic prompts.
+[Momentum Cloud beta](https://momentum.nazlab.workers.dev/) is live. The Worker uses a dedicated D1 database and Google client, Gemma 4 for chat and hourly cleanup. Preview URLs are off. The family service stays private. The dashboard shares Personal’s interface. Choose **Sync my progress** to keep workouts, weight logs, goals, preferences, memories and daily journal entries across devices, or keep everything in the current tab. Nothing imports from the PC automatically. Cloud chat uses the current request, recent questions and the last AI reply, training preferences and explicitly enabled context. Journal entries and weight records stay out of automatic prompts.
 
 ## Two release tracks
 

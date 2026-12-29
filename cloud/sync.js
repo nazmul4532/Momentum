@@ -43,7 +43,7 @@ async function chooseStorage() {
   }
   gate.innerHTML = `<section class="login"><img src="/buddy.svg" alt=""><div class="eyebrow">Momentum · Cloud</div><h1>Keep your progress?</h1>
  <p>Sync workouts, weight, preferences and journal entries across your devices. Momentum encrypts these records before storing them on Cloudflare.</p>
- <p>Journal entries stay out of AI prompts. Cloudflare AI receives your request, recent questions, buddy name, training preferences and enabled context. You can turn AI off.</p>
+ <p>Journal entries stay out of AI prompts. Cloudflare AI receives your request, recent questions and the last AI reply, buddy name, training preferences and enabled context. You can turn AI off.</p>
  <button class="primary" id="saveCloud">Sync my progress</button>
  <button class="secondary" id="tabOnly">Use this tab only</button>
  <small>Tab-only progress disappears on reload. Your Personal account stays separate.</small></section>`;

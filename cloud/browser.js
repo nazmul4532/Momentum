@@ -96,6 +96,12 @@ async function api(path, opts = {}) {
       details.goals = approved.goals;
       details.energy = approved.energyToday;
     }
+    // askCompanion has already appended the new user turn. Only echo an
+    // immediately preceding model response, never a locally generated card.
+    const prior = messages.at(-2);
+    if (prior?.role === "assistant" && prior.suggested &&
+        !prior.report && !prior.privateReport && !prior.card)
+      details.lastReply = prior.text.slice(-480);
     details.previous = input.history
       .filter((m) => m.role === "user")
       .slice(-2)
@@ -126,7 +132,12 @@ async function api(path, opts = {}) {
   });
   if (body.toString().length > 5900 || body.get("details").length > 2500) {
     delete details.memories;
+    if (JSON.stringify(details).length > 2500) delete details.previous;
+    body.set("details", JSON.stringify(details));
+  }
+  if (body.toString().length > 5900 || body.get("details").length > 2500) {
     delete details.previous;
+    delete details.lastReply;
     body.set("details", JSON.stringify(details));
   }
   const start = performance.now();
@@ -221,7 +232,7 @@ function installCloudUI() {
   const info = document.createElement("small");
   info.className = "cloudHint";
   info.textContent =
-    "Gemma 4 · 5/day. Cloudflare receives your request, recent questions, buddy name, preferences and enabled memories.";
+    "Gemma 4 · 5/day. Cloudflare receives your request, recent questions and the last AI reply, buddy name, preferences and enabled memories.";
   el("chatForm").before(info);
   if (document.body.dataset.admin === "yes") {
     const admin = el("adminTab");
