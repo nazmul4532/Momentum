@@ -136,7 +136,7 @@ function reportPeriod(q, end = today()) {
 // A training goal is conversational context, even after a report. Only
 // switch back to records when the user also asks to inspect their history.
 function describesGoal(text) {
-  return /\b(?:my (?:main |primary |fitness )?goals? (?:is|are)|i (?:want to|wanna|hope to|aim to|would like to)|i['’]m (?:trying|hoping|aiming) to|i am (?:trying|hoping|aiming) to|i['’]d like to|(?:get|feel|become|grow) stronger|getting stronger)\b/i.test(text) &&
+  return /\b(?:my (?:main |primary |fitness )?goals? (?:is|are)|i (?:want to|wanna|hope to|aim to|would like to) (?:get|feel|become|build|gain|lose|improve|beat|slim|reduce|grow|be|stay|train|work out|strengthen)|i['’]m (?:trying|hoping|aiming) to|i am (?:trying|hoping|aiming) to|i['’]d like to|(?:get|feel|become|grow) stronger|getting stronger)\b/i.test(text) &&
     !/\b(?:show|compare|review|analyse|analyze|check my|look up|see my|view my|know my|see how|know how|know if|see if|tell me (?:if|whether|how)|am i|have i|did i|how (?:has|have|did)|my (?:records|history|stats))\b/i.test(text);
 }
 function reportIntent(text, last, tool) {
@@ -196,7 +196,7 @@ function reportIntent(text, last, tool) {
   )
     kinds.push("training");
   const period =
-    /\b(?:yesterday|today|all[ -]time|lifetime|ever|since|first|last|past|this (?:month|year|week)|previous|over time|history|historical|20\d\d)\b/.test(
+    /\b(?:yesterday|today|all[ -]time|lifetime|ever|since|last|past|this (?:month|year|week)|previous|over time|history|historical|20\d\d)\b/.test(
       q,
     );
   if (
@@ -208,7 +208,7 @@ function reportIntent(text, last, tool) {
   )
     kinds.push("training");
   const request = strengthCheck ||
-    /\b(?:show|compare|track|analyse|analyze|trend|progress|logged|consisten\w*|record\w*|personal best|history|breakdown|how (?:often|many|much|consistent|has|have|did)|improved|neglect\w*|changed|review|lifetime|summary|streaks?|when was)\b/.test(
+    /\b(?:show|compare|track|analyse|analyze|trend|progress|logged|consisten\w*|record\w*|personal best|history|breakdown|how (?:often|many|much|consistent|has|have|did)|improved|neglect\w*|changed|review|lifetime|summary|streaks?|when was|what was)\b/.test(
       q,
     );
   if (
@@ -560,7 +560,11 @@ function makeReport(kinds, range, ids = [], question = "") {
     }
     sections.push({
       kind,
-      lines: lines.length ? lines : ["No matching logs for this period."],
+      lines: lines.length
+        ? lines
+        : [kind === "exercise"
+          ? "No completed exercises here yet. Log the same exercise on two different days to compare your results."
+          : "No matching logs for this period."],
       points,
     });
   }
