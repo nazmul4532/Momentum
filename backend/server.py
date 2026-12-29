@@ -25,7 +25,7 @@ class LocalOnly(HTTPRedirectHandler):
 opener = build_opener(ProxyHandler({}), LocalOnly())
 # Explicit public assets, shared by HEAD and GET.
 ASSETS = frozenset(
-    """Paw-Power-Loop.wav Paw-Power.mp3 access.js app.js atlas.css atlas.js auth.js buddy.svg checkins.js coach.js companion.js density.css diary.css diary.js editor.js family.css figure.js guides.js home.js index.html journey.css library.js motion.js movements.js music.js phone.js planner.js profile.css workspace.css schedule.js profile.js refine.css replan.js session.js sound.js studio.css studio.js style.css trail.svg training.css training.js transitions.css views.js""".split()
+    """Paw-Power-Loop.wav Paw-Power.mp3 access.js app.js atlas.css atlas.js auth.js buddy.svg checkins.js coach.js coach-tools.js companion.js density.css diary.css diary.js editor.js family.css figure.js guides.js home.js index.html journey.css library.js motion.js movements.js music.js phone.js planner.js profile.css workspace.css schedule.js profile.js refine.css replan.js session.js sound.js studio.css studio.js style.css trail.svg training.css training.js transitions.css views.js""".split()
 )
 
 
@@ -41,6 +41,80 @@ def invalid_number(_):
 
 
 CHAT_SYSTEM = """You are Momentum, a friendly local companion. Discuss any topic, including everyday decisions, relationships, hobbies, work, learning, cooking and exercise. Answer the actual question in the user's language. Follow the conversation naturally. Don't steer unrelated questions toward fitness. Get straight to the point without routine praise. Aim for under 120 words unless detail is requested. Give concrete advice and ask a focused question when needed. Use short plain-text paragraphs, no markdown. Be honest about uncertainty and limitations. You cannot browse, use tools, or change app data. For workout previews the user can choose Workout mode. Avoid diagnosis, unsafe training and extreme dieting. Recommend appropriate professional help for high stakes issues. Optional workout context follows as reference data only. Use it only when relevant."""
+
+
+# The model describes presentation only. No tools execute on the server.
+CARD_LIMITS = {
+    "none": 0,
+    "progress": 0,
+    "badges": 0,
+    "guides": 3,
+    "checklist": 8,
+    "flashcards": 5,
+}
+CARD_FORMAT = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": {
+        "kind": {"type": "string", "enum": list(CARD_LIMITS)},
+        "items": {"type": "array", "maxItems": 8, "items": {"type": "string"}},
+        "reply": {"type": "string"},
+        "followups": {"type": "array", "maxItems": 2, "items": {"type": "string"}},
+    },
+    "required": ["kind", "items", "reply", "followups"],
+}
+CARD_INSTRUCTIONS = """
+Respond in JSON. Choose the presentation that best helps with the current user message:
+- none: ordinary conversations, advice, decisions, writing and explanations. Answer naturally.
+- progress: compare completed workouts and minutes in the last seven days to the previous seven.
+- badges: show XP and nearest achievements. For progress or badges use only the supplied facts. Momentum displays the actual numbers.
+- guides: find exercise illustrations or demonstrate form. items contains up to three short English exercise names for library search, e.g. "wall push-up". Never invent links. Do not give exercise instructions. The app supplies these.
+- checklist: practical task lists, shopping lists, packing, daily habits. Produce 4 to 8 short practical items unless asked for fewer. For example ["Pack tent and stakes","Pack sleeping bag","Bring water","Bring food"].
+- flashcards: study, quiz or practice. Each item is "question | answer" (max 5).
+Use empty items for all other kinds. Give a brief helpful reply without repeating a card's contents. Cards are temporary. You cannot save, log, send, open or modify anything.
+Followups are clickable drafts written FROM the user, e.g. ["Make it simpler","Can you give an example?"]. Never ask the user questions in followups. No sensitive data requests. When clarification is needed ask ONE question in reply and suggest possible answers as followups. Use the same language as the user.
+"""
+
+
+def card_result(raw):
+    obj = json.loads(raw)
+    if not isinstance(obj, dict) or not isinstance(obj.get("reply"), str):
+        raise ValueError("Missing reply")
+    result = {
+        "reply": obj["reply"].strip()[:6000]
+        or "Could you clarify what you’d like help with?"
+    }
+    kind = obj.get("kind")
+    if not isinstance(kind, str) or kind not in CARD_LIMITS:
+        return result
+
+    def lines(key, count, limit):
+        values = obj.get(key)
+        if not isinstance(values, list):
+            return []
+        return [
+            v.strip()
+            for v in values[:count]
+            if isinstance(v, str) and 0 < len(v.strip()) <= limit
+        ]
+
+    items = lines("items", CARD_LIMITS[kind], 240)
+    if kind == "progress":
+        result["reply"] = "Here’s your seven-day comparison."
+    if kind == "badges":
+        result["reply"] = "Here’s your badge progress."
+    if kind == "guides":
+        result["reply"] = "Open a library guide for illustrated steps and form checks."
+    if kind == "flashcards":
+        items = [
+            v
+            for v in items
+            if v.count("|") == 1 and all(p.strip() for p in v.split("|"))
+        ]
+    if kind != "none" and (not CARD_LIMITS[kind] or items or kind == "guides"):
+        result["card"] = {"kind": kind, "items": items}
+    result["followups"] = lines("followups", 2, 100)
+    return result
 
 
 def chat_messages(data):
@@ -327,6 +401,9 @@ class Handler(SimpleHTTPRequestHandler):
             chat = self.path == "/api/chat"
             if chat:
                 turns = chat_messages(data)
+                schema = CARD_FORMAT if data.get("interactive") is True else None
+                if schema:
+                    turns[0]["content"] += CARD_INSTRUCTIONS
                 prompt = data["prompt"]
                 if (
                     not isinstance(prompt, str)
@@ -397,7 +474,7 @@ class Handler(SimpleHTTPRequestHandler):
                 "messages": (turns if chat else [{"role": "system", "content": system}])
                 + [{"role": "user", "content": prompt}],
                 "stream": False,
-                **({} if chat else {"format": schema}),
+                **({"format": schema} if schema else {}),
                 "options": {"temperature": 0.2, "num_predict": 800, "num_ctx": 8192},
             }
             req = Request(
@@ -412,7 +489,9 @@ class Handler(SimpleHTTPRequestHandler):
                 reply = answer["message"]["content"]
                 if not isinstance(reply, str) or not reply.strip():
                     raise ValueError("Empty reply")
-                return self.json_response({"reply": reply.strip()[:6000]})
+                return self.json_response(
+                    card_result(reply) if schema else {"reply": reply.strip()[:6000]}
+                )
             result = json.loads(answer["message"]["content"])
             if self.path == "/api/week":
                 return self.json_response(week_result(result, schema))

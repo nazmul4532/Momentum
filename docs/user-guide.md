@@ -46,6 +46,12 @@ In **Coach**, choose a date and ask for an adjustment, for example “I only hav
 
 For everyday advice, open **Coach → Turn on local AI**. Ask about anything from cooking to a tricky conversation. **Auto** recognizes common English workout requests. Choose **Chat** for answers only or **Workout** to explicitly request a preview. You can ask follow-up questions while reviewing a preview. Only applying a preview changes your workout.
 
+In **Auto**, try “Show my progress”, “Which badge is closest?” or “Show me how to do wall push-ups”. These direct lookups also work offline. Progress compares the seven days ending today with the preceding seven. A completed workout requires every movement in the day’s plan to be checked off. The app calculates all numbers.
+
+With local AI enabled, try “Make a packing checklist for a weekend trip” or “Quiz me on planets with flashcards”. Tick items inside the conversation or tap a card to reveal an answer. Suggested follow-ups fill the message box for review. Press **Send** to ask. Cards are temporary, and their contents may be inaccurate. **Chat** disables interactive cards.
+
+Auto can use your account’s activity totals, XP and nearest badges along with workout context. Coach can only propose predefined card types. It cannot run commands, open arbitrary links, access other accounts, read your journal or save tasks. Don’t type secrets into chat.
+
 Chat uses the last eight messages (up to 1,000 characters each), your selected routine, any preview, training preferences and recent activity. The conversation stays in memory. **New chat**, switching dates or switching AI off clears the thread and pending previews. Chat has no live web access. Verify important advice independently.
 
 The offline coach works immediately. For conversational coaching, install [Ollama](https://ollama.com/download) and download a local model in PowerShell.

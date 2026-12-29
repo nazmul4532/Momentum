@@ -38,6 +38,22 @@ class Mock(BaseHTTPRequestHandler):
             and data["model"] == "gemma3:1b"
             and data["stream"] is False
         )
+        if data.get("format") == server.CARD_FORMAT:
+            self.send(
+                {
+                    "message": {
+                        "content": json.dumps(
+                            {
+                                "kind": "checklist",
+                                "items": ["Pack camera"],
+                                "reply": "Bring these",
+                                "followups": ["What else?"],
+                            }
+                        )
+                    }
+                }
+            )
+            return
         if "format" not in data:
             assert [m["role"] for m in data["messages"]] == [
                 "system",
@@ -114,6 +130,31 @@ try:
 
     with send_chat(auth) as r:
         assert json.load(r) == {"reply": "Try a lamp."}
+    chat["interactive"] = True
+    with send_chat(auth) as r:
+        assert json.load(r)["card"] == {"kind": "checklist", "items": ["Pack camera"]}
+
+    def card(kind, items):
+        return server.card_result(
+            json.dumps(
+                dict(
+                    kind=kind,
+                    items=items,
+                    reply="example",
+                    followups=["x"] * 10,
+                    extra="discard",
+                )
+            )
+        )
+
+    assert card("unknown", []) == {"reply": "example"}
+    assert len(card("checklist", ["item"] * 50)["card"]["items"]) == 8
+    assert card("flashcards", ["invalid", "question | answer"])["card"]["items"] == [
+        "question | answer"
+    ]
+    assert card("guides", ["wall"])["reply"] != "example"
+    assert card("badges", ["ignored"])["card"]["items"] == []
+    assert len(card("none", [])["followups"]) == 2
     for credentials, role, expected in [({}, "user", 401), (auth, "system", 400)]:
         chat["history"][0]["role"] = role
         try:

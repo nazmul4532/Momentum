@@ -309,6 +309,15 @@ document.addEventListener("click", async (e) => {
       switchAI("ai", true);
       $("#prompt").focus();
     }
+    if (a === "draft-question") {
+      const question = messages.at(-1)?.followups?.[Number(b.dataset.index)];
+      const field = $("#prompt");
+      if (question && (!field.value.trim() || confirm("Replace your draft?"))) {
+        field.value = question;
+        field.focus();
+      }
+      return;
+    }
     if (a === "prompt") {
       $("#coachMode").value = "auto";
       sendCoach(b.dataset.prompt);
@@ -421,6 +430,12 @@ $("#editorForm").onsubmit = (e) => {
 };
 document.addEventListener("change", async (e) => {
   let t = e.target;
+  if (t.dataset.task !== undefined) {
+    const card = messages[Number(t.dataset.turn)]?.card;
+    if (card?.kind === "checklist")
+      card.checked[Number(t.dataset.task)] = t.checked;
+    return;
+  }
   if (t.dataset.swap !== undefined)
     return swapVariation(+t.dataset.swap, t.value);
   if (t.id === "recovery") {

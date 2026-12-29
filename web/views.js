@@ -89,8 +89,8 @@ function renderCoach() {
       ? state.profile.model || "Choose a model"
       : "Offline workout coach";
   return `<div class="coachTools">${state.profile.mode === "offline" ? '<button class="primary" data-act="enable-chat">Turn on local AI</button>' : ""}<details class="coachContext"><summary>${esc(model)} · Details</summary><p>${esc(styleText(state.profile))}</p>
- <p>${esc(routineText(getDay().plan))}</p>${memoryPanel()}</details>${messages.length && !busy ? '<button class="link" data-act="clear-chat">New chat</button>' : ""}</div><small role="status" id="chatHint" hidden></small>
- <div id="chatLog" role="log">${messages.length ? messages.map((m) => `<div class="bubble ${m.role === "user" ? "user" : ""}">${coachText(m)}</div>`).join("") : state.profile.mode === "ai" ? '<div class="bubble">What’s on your mind? Ask for advice, talk something through, or plan a workout.</div>' : '<div class="bubble">I can plan workouts offline. Turn on local AI to chat about anything.</div>'}
+ <p>${esc(routineText(getDay().plan))}</p>${memoryPanel()}<p>Auto can show progress, badges, guides, checklists and flashcards. Chat gives plain replies. Suggestions fill a draft for you to review.</p></details>${messages.length && !busy ? '<button class="link" data-act="clear-chat">New chat</button>' : ""}</div><small role="status" id="chatHint" hidden></small>
+ <div id="chatLog" role="log">${messages.length ? messages.map((m, i) => `<div class="bubble ${m.role === "user" ? "user" : ""}">${coachText(m)}${companionExtras(m, i)}</div>`).join("") : state.profile.mode === "ai" ? '<div class="bubble">What’s on your mind? Ask anything, or try one of these.</div>' : '<div class="bubble">Try “Show my progress” or “Show wall push-ups” offline. Turn on local AI for open chat.</div>'}
  ${busy ? '<div class="bubble thinking" role="status"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>Thinking…<small>Feel free to minimize Coach.</small></div>' : ""}</div>
  ${schedulePreview()}
  ${proposal ? `<div class="proposal"><h3>Suggested routine</h3>${scopeLabel()}<ul>${proposal.length ? proposal.map((x) => `<li><button class="link" data-guide="${x.id}" data-tempo="${x.tempo || "normal"}">${esc(catalog[x.id].name)}</button> — ${dose(x)}${x.tempo === "slow" ? " · slow" : x.tempo === "pause" ? " · pause" : ""}</li>`).join("") : "<li>Rest day</li>"}</ul><p>Replacing this routine clears its checkmarks and weights.</p><div class="chips">${pendingStyle?.scope === "weeks" ? "" : '<button class="primary" data-act="apply">' + (pendingStyle?.scope === "save" ? "Apply & update Profile" : "Apply to this day") + "</button>"}${(!pendingStyle || pendingStyle.scope === "weeks") && selected >= today() && !/pain|injur|dizz|chest (?:pressure|tight|hurt|ache|discomfort)|faint|breathless|sick/i.test(messages.filter((m) => !m.chat && m.role === "user").at(-1)?.text || "") ? '<button class="secondary" data-act="replan">Review coming weeks</button>' : ""}<button class="secondary" data-act="dismiss">Dismiss</button></div></div>` : ""}
@@ -104,8 +104,16 @@ function renderCoach() {
                  "Help me think through a decision. Ask me one question at a time.",
                ],
                [
-                 "Find motivation",
-                 "How can I get started when I feel unmotivated?",
+                 "My progress",
+                 "Compare my last seven days of training to the previous seven.",
+               ],
+               [
+                 "Practice a topic",
+                 "Help me study with flashcards. Ask which topic first.",
+               ],
+               [
+                 "Make a checklist",
+                 "Help me make a checklist. Ask what it’s for first.",
                ],
              ]
            : []),

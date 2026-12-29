@@ -200,7 +200,7 @@ function wantsWorkout(text, pending = false) {
     .toLowerCase()
     .replace(/^(?:please |(?:can|could|would|will) you (?:please )?)/, "");
   if (
-    /\b(?:advice|tips|learn|understand|buy|shopping|explain|meal|meals|recipe|study|vacation|trip|budget|presentation|interview|meeting|homework|sleep routine|morning routine|evening routine|skincare|work schedule)\b/.test(
+    /\b(?:checklists?|quiz|flashcards?|badges?|achievements?|progress|guides?|illustrations?|advice|tips|learn|understand|buy|shopping|explain|meal|meals|recipe|study|vacation|trip|budget|presentation|interview|meeting|homework|sleep routine|morning routine|evening routine|skincare|work schedule)\b/.test(
       t,
     )
   )
@@ -249,6 +249,18 @@ function wantsWorkout(text, pending = false) {
 async function askCompanion(text) {
   const token = requestVersion;
   const field = $("#prompt");
+  const interactive = $("#coachMode").value === "auto";
+  const direct = interactive && lookupCard(text);
+  if (direct) {
+    const card = { ...direct, facts: companionFacts() };
+    field.value = "";
+    messages.push(
+      { role: "user", text, chat: true },
+      { role: "assistant", chat: true, card, ...localCardMessage(card) },
+    );
+    paintCoach();
+    return;
+  }
   if (state.profile.mode !== "ai" || !state.profile.model) {
     field.value = text;
     const hint = $("#chatHint");
@@ -260,11 +272,26 @@ async function askCompanion(text) {
     $("#coachStream").scrollTop = 0;
     return;
   }
-  const history = messages
-    .slice(-8)
-    .map((m) => ({ role: m.role, text: m.text.slice(0, 1000) }));
+  const facts = interactive ? companionFacts() : undefined;
+  const history = messages.slice(-8).map((m) => ({
+    role: m.role,
+    text: (
+      m.text +
+      (m.card?.items?.length
+        ? "\n" +
+          m.card.items
+            .map((item, n) =>
+              m.card.kind === "checklist"
+                ? (m.card.checked[n] ? "[done] " : "[ ] ") + item
+                : item,
+            )
+            .join("\n")
+        : "")
+    ).slice(0, 1000),
+  }));
   const context = JSON.stringify({
     selectedDate: selected,
+    facts,
     routine: routineText(getDay().plan),
     preview: proposal
       ? routineText(proposal)
@@ -283,19 +310,32 @@ async function askCompanion(text) {
       body: JSON.stringify({
         model: state.profile.model,
         history,
+        interactive,
         context,
         prompt: text,
       }),
     });
     const answer = await response.json();
     if (!response.ok || !answer.reply) throw Error();
-    if (token === requestVersion)
-      messages.push({ role: "assistant", text: answer.reply, chat: true });
+    if (token === requestVersion) {
+      const card =
+        interactive && answer.card
+          ? { ...answer.card, facts, checked: [] }
+          : null;
+      messages.push({
+        role: "assistant",
+        text: answer.reply,
+        chat: true,
+        card,
+        followups: interactive ? answer.followups : null,
+        ...(card ? localCardMessage(card) : {}),
+      });
+    }
   } catch {
     if (token === requestVersion) {
       messages.push({
         role: "assistant",
-        text: "Couldn’t reach local AI. Check Settings and try again.",
+        text: "No usable reply. Try again or switch to Chat for plain text.",
         chat: true,
       });
       if (!field.value) field.value = text;
@@ -314,15 +354,21 @@ async function sendCoach(t, feedback = null) {
   const base = trainingStyle(),
     exact = exactRoutine(t);
   const mode = $("#coachMode").value;
+  const conversationalEdit =
+    messages.at(-1)?.chat &&
+    /^(make (it|that) (easier|harder|shorter|longer)|more|less|simplify|try again)\b/i.test(
+      t,
+    );
   if (
     !feedback &&
     (mode === "chat" ||
       (mode !== "plan" &&
         !exact &&
-        !wantsWorkout(
-          t,
-          !!(proposal || currentSchedule()) && !messages.at(-1)?.chat,
-        )))
+        (conversationalEdit ||
+          !wantsWorkout(
+            t,
+            !!(proposal || currentSchedule()) && !messages.at(-1)?.chat,
+          ))))
   )
     return askCompanion(t);
   const safe =
@@ -526,7 +572,7 @@ async function sendCoach(t, feedback = null) {
         .map((k) => ({ date: k, plan: summarizePlan(getDay(k).plan) })),
       recentConversation: (decision ? [] : messages)
         .slice(-7, -1)
-        .map((m) => ({ ...m, text: m.text.slice(0, 420) })),
+        .map((m) => ({ role: m.role, text: m.text.slice(0, 420) })),
       request: t,
     };
     let r = await api("/api/coach", {

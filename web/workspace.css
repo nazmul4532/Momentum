@@ -188,6 +188,52 @@ main {
   border-top: 1px solid var(--line);
   background: var(--panel);
 }
+.companionCard {
+  display: grid;
+  gap: 10px;
+  white-space: normal;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.companionCard table {
+  width: 100%;
+  font-size: 0.88em;
+  text-align: left;
+}
+.companionCard td {
+  text-align: center;
+}
+.companionCard progress {
+  display: block;
+  width: 100%;
+  accent-color: var(--green);
+}
+.companionCard label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  margin: 0;
+  line-height: 1.45;
+}
+.companionCard input[type="checkbox"] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+.companionCard input:checked + span {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+#chatLog .chips button {
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
 .coachTools [data-act="clear-chat"] {
   margin-left: auto;
   min-height: 44px;
