@@ -547,7 +547,6 @@ document.addEventListener("submit", async (e) => {
       $("#noteStatus").textContent = "Unsaved · Retry";
   }
   if (f.id === "settingsForm") {
-    state.profile.name = $("#profileName").value.trim();
     state.profile.goal = clamp($("#goal").value, 5, 120);
     state.profile.weekly = clamp($("#weekly").value, 1, 6);
     persist();

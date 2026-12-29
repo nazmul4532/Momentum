@@ -1,5 +1,4 @@
-﻿.profileTop,
-#preferencesForm header,
+﻿#preferencesForm header,
 #preferencesForm footer,
 .toggleRow {
   display: flex;
@@ -7,26 +6,18 @@
   justify-content: space-between;
   gap: 12px;
 }
-.profileTop {
-  margin: 0 0 16px;
-  background: linear-gradient(110deg, var(--pale), var(--panel));
-  flex-wrap: wrap;
-}
-.profileTop p,
 #customProfile p {
   color: var(--muted);
   margin: 4px 0;
   font-size: 14px;
   line-height: 1.45;
 }
-.profileTop small,
 #preferencesForm header small {
   font-size: 11px;
   font-weight: 800;
   color: var(--green);
   letter-spacing: 0.11em;
 }
-.profileTop h2,
 #customProfile h2 {
   margin: 4px 0 0;
   overflow-wrap: anywhere;
@@ -192,9 +183,6 @@
     font-size: 12px;
     overflow-wrap: anywhere;
   }
-  .profileTop button {
-    width: 100%;
-  }
 }
 
 #customProfile .secondary,
@@ -243,9 +231,6 @@
 #preferencesForm footer button {
   min-width: 0;
   padding: 10px 6px;
-}
-.profileTop > div {
-  min-width: 0;
 }
 #customProfile header {
   gap: 6px;
@@ -362,3 +347,63 @@
   font-size: 16px;
 }
 #rackField small { font-weight: 400; color: var(--muted); }
+
+.profileHub {
+  margin: 0 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--panel);
+  overflow: hidden;
+  container-type: inline-size;
+}
+.profileHub svg {
+  width: 20px; height: 20px; fill: none; stroke: currentColor;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.profileIdentity {
+  display:grid;grid-template-columns: auto minmax(0,1fr) auto;
+  align-items:center;gap:18px;padding:22px 24px;
+  background:radial-gradient(ellipse 300px 180px at 0 0,var(--pale),transparent);
+}
+.profilePet {
+  border:1px solid var(--line);width:76px;height:76px;padding:4px;border-radius:24px;
+  display:grid;place-items:center;background:linear-gradient(145deg,#eae6ff,#ad9cf9);
+}
+.profilePet img {width:100%;height:100%;display:block;}
+.profileHub h2 {margin:0 0 9px;font-size:clamp(21px,2vw,26px);letter-spacing:-.035em;overflow-wrap:anywhere}
+.profileTags {display:flex;gap:6px;flex-wrap:wrap}
+.profileTags span {border-radius:9px;padding:5px 9px;background:var(--track);color:var(--muted);font-weight:600;font-size:12px}
+.profileHub #customize {display:flex;align-items:center;gap:8px;justify-content:center;min-height:44px;padding:10px 15px;border-radius:13px}
+#customize svg {width:17px;height:17px}
+.profileActions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line)}
+.profileActions button {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:18px 20px;background:transparent;border:0;border-radius:0;text-align:left;color:var(--ink);font-size:15px;min-height:68px}
+.profileActions button + button {border-left:1px solid var(--line)}
+.profileActions button:hover,.profileActions button:focus-visible {background:var(--track)}
+.profileHub button:focus-visible {outline:2px solid var(--green);outline-offset:-3px}
+.profileActions b,.profileActions small{display:block;overflow-wrap:anywhere}
+.profileActions small {font-size:13px;font-weight:400;margin-top:4px;color:var(--muted);line-height:1.35}
+.profileActions button>svg{width:16px;color:var(--muted)}
+.profileGlyph{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:#d7f6ef;color:#146956}
+[data-personal=buddy] .profileGlyph{background:#ece7ff;color:#6145bc}
+[data-personal=reminders] .profileGlyph{background:#ffecd8;color:#995420}
+[data-theme=dark] .profileGlyph{background:#173d41;color:#80e6cf}
+[data-theme=dark] [data-personal=buddy] .profileGlyph{background:#393361;color:#c5b7ff}
+[data-theme=dark] [data-personal=reminders] .profileGlyph{background:#493344;color:#ffbb89}
+.profileNameField{display:grid;gap:7px;font-weight:650;margin:0 0 14px}
+#profileName{border:1px solid var(--line);border-radius:12px;min-width:0;width:100%;padding:12px;font:inherit;font-weight:400;background:var(--panel);color:var(--ink)}
+@container (max-width:760px){
+ .profileActions{grid-template-columns:1fr}
+ .profileActions button {padding:12px 16px;min-height:64px}
+ .profileActions button + button{border-left:0;border-top:1px solid var(--line)}
+ .profileIdentity {padding:16px;gap:12px}
+}
+@container (max-width:530px){
+ .profileIntro{display:contents}
+ .profileIdentity{grid-template-columns:54px minmax(0,1fr) 44px;gap:12px 10px;padding:14px}
+ .profilePet{width:54px;height:54px;border-radius:17px}
+ .profileHub h2{margin:0;font-size:19px}
+ .profileHub #customize{padding:0;width:44px;grid-row:1;grid-column:3}
+ #customize span{display:none}
+ .profileTags{grid-row:2;grid-column:1/-1}
+ .profileTags span{font-size:11px;padding:5px 7px}
+}

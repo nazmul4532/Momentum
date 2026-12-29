@@ -781,8 +781,7 @@ body .visuallyHidden {
   line-height: 1.6;
   padding: 12px 14px;
 }
-.preferences .setting,
-.profileTop {
+.preferences .setting {
   padding: clamp(18px, 2vw, 26px);
 }
 .preferences .setting h2 {

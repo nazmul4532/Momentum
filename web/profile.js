@@ -154,8 +154,42 @@ function applyProfile(p = state.profile) {
   workoutAudio.levels(p.musicLevel, p.cueLevel, audio.muted);
 }
 function profileCard() {
-  const p = state.profile;
-  return `<section class="card profileTop"><div><h2>${esc(p.name || "Your preferences")}</h2><p>${styleText(p)} · ${p.restSeconds}s rest</p><p>${p.theme} theme · Music ${p.musicLevel}% · Timer ${p.cueLevel}%</p></div><button class="primary" id="customize" data-act="customize">Customize</button></section>`;
+  const p = state.profile, personal = state.personal || normalizePersonal();
+  const day = today(), tracks = personal.tracks;
+  const done = tracks.filter(t => t.hits[day]).length;
+  const style = selectedStyle(p);
+  const gear = style.equipment.length === equipmentOptions.length
+    ? "All equipment" : style.equipment.length > 2
+      ? style.equipment.length + " equipment types" : style.equipment.join(" + ");
+  const focus = style.focuses.length > 1
+    ? style.focuses.length + " interests" : style.focuses[0];
+  const icon = path => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+  const action = (key, path, title, hint) =>
+    `<button type="button" data-personal="${key}">
+       <span class="profileGlyph">${icon(path)}</span>
+       <span><b>${esc(title)}</b><small>${esc(hint)}</small></span>
+       ${icon("M9 6l6 6-6 6")}
+     </button>`;
+  const time = personal.remind
+    ? new Date(day + "T" + personal.remind).toLocaleTimeString(undefined, {hour:"numeric",minute:"2-digit"})
+    : "";
+  return `<section class="profileHub" aria-label="My profile">
+    <div class="profileIdentity">
+      <button class="profilePet" data-buddy aria-label="Visit ${buddyName()}"><img src="${catImage(p,true)}" alt=""></button>
+      <div class="profileIntro">
+        <h2>${esc(p.name || "My profile")}</h2>
+        <div class="profileTags">${[gear,focus,p.restSeconds+"s rest",style.quiet?"No jumping":""].filter(Boolean).map(s=>`<span>${esc(s)}</span>`).join("")}</div>
+      </div>
+      <button type="button" class="secondary" id="customize" data-act="customize" aria-label="Edit profile">
+        ${icon("M14 5l5 5M4 20l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15Z")}<span>Edit profile</span>
+      </button>
+    </div>
+    <div class="profileActions">
+      ${action("goals","M20 12a8 8 0 1 1-5-7.4M8 11l4 4L21 5","Daily check-in",tracks.length?done+" of "+tracks.length+" habits done":personal.energy[day]?"Energy · "+personal.energy[day]:"Energy, habits & journal")}
+      ${action("buddy","M21 11a9 8 0 0 1-9 8 11 11 0 0 1-4-.8L3 20l1.5-4.6A8 8 0 0 1 3 11a9 8 0 0 1 18 0ZM8 11h.1m3.9 0h.1m3.9 0h.1",buddyLabel()+"’s preferences",personal.tone+" · "+(personal.enabled?"Memory on":"Memory off"))}
+      ${action("reminders","M6 10a6 6 0 0 1 12 0c0 4 2 5 2 7H4c0-2 2-3 2-7ZM10 20q2 2 4 0M12 2v2","Reminders",time?"Daily at "+time:"Off")}
+    </div>
+  </section>`;
 }
 function openProfile(first = false, inventory = null) {
   const box = el("customProfile"),
@@ -168,8 +202,10 @@ function openProfile(first = false, inventory = null) {
     `<label class="toggleRow"><span><b>${title}</b><small>${detail}</small></span><input type="checkbox" name="${name}" ${p[name] ? "checked" : ""}></label>`;
   const volume = (name, title) =>
     `<label class="soundRow">${title}<output>${p[name]}%</output><input type="range" min="0" max="100" name="${name}" value="${p[name]}"></label>`;
-  box.innerHTML = `<form id="preferencesForm"><header><div><small>${first ? "WELCOME TO MOMENTUM" : "MY PROFILE"}</small><h2 id="profileTitle">${first ? "How do you like to train?" : "Make it yours"}</h2></div><button type="button" class="close" aria-label="Close" data-cancel>×</button></header>
- <div class="profileBody"><p>${first ? "Choose any that apply." : "New plans only. Saved workouts won’t change."}</p>
+  box.innerHTML = `<form id="preferencesForm"><header><div><small>${first ? "WELCOME TO MOMENTUM" : "MY PROFILE"}</small><h2 id="profileTitle">${first ? "How do you like to train?" : "Edit profile"}</h2></div><button type="button" class="close" aria-label="Close" data-cancel>×</button></header>
+ <div class="profileBody">
+ ${first || inventory !== null ? "" : `<label class="profileNameField">Display name<input id="profileName" name="displayName" maxlength="50" value="${esc(p.name)}" required></label>`}
+ <p>${first ? "Choose any that apply." : "New plans only. Saved workouts won’t change."}</p>
  ${multi("equipment", "Available equipment", equipmentOptions, p.equipment)}
  <label id="rackField">Dumbbells · kg per hand
    <input type="text" autocomplete="off" maxlength="240" name="dumbbellKg" placeholder="e.g. 2.5, 5, 7.5" value="${(inventory ?? p.dumbbellKg ?? []).join(", ")}">
@@ -227,7 +263,7 @@ function openProfile(first = false, inventory = null) {
   }
   form.oninput = (event) => {
     const { name, value, checked } = event.target;
-    if (name === "dumbbellKg") fields.dumbbellKg.setCustomValidity("");
+    if (name === "dumbbellKg" || name === "displayName") event.target.setCustomValidity("");
     let message = "";
     if (name === "focuses") {
       if (checked && value === "Balanced variety") {
@@ -282,6 +318,14 @@ function openProfile(first = false, inventory = null) {
     if (sizes === null) {
       fields.dumbbellKg.setCustomValidity("Enter up to 32 sizes in kg (0.1–200), separated by commas. Use at most one decimal place.");
       return fields.dumbbellKg.reportValidity();
+    }
+    if (fields.displayName) {
+      const name = fields.displayName.value.trim();
+      if (!name) {
+        fields.displayName.setCustomValidity("Enter a display name.");
+        return fields.displayName.reportValidity();
+      }
+      state.profile.name = name;
     }
     Object.assign(state.profile, profileOptions({ ...options, dumbbellKg: sizes, setup: true }));
     if (inventory !== null && messages.at(-1)?.inventory) {
