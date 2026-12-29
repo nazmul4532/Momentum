@@ -50,7 +50,7 @@ Apply schema.sql before enabling cloud saves. Configure DATA_KEY as an independe
 
 The signed session selects the account. A tab supplies its account code as a consistency check, never as authorization. Each fitness record and daily journal entry is independently protected with AES-GCM and a fresh nonce bound to account and slot. The service can decrypt records, so this is not end-to-end encryption. Metadata includes account codes, dates, revision identifiers and sizes. Fitness payloads are limited to 900,000 request bytes, with 20,000 characters per journal entry and 5,001 records per account. Sync checks on tab activation and every two minutes while visible. Resolve stale edits explicitly. Fitness exports exclude the diary.
 
-Cloudflare Time Travel covers the live database. There is no automatic D1 export to the Personal backup drive. Before a production recovery, close the routes, restore the matching D1 state and key, check subsequent deletions, and verify the expected accounts with synthetic records.
+Cloudflare Time Travel covers the live database. See [independent backups](../docs/backups.md#independent-cloud-backups) and [GPU operations](../docs/public-deployment.md#gpu-fallback). Before a production recovery, close the routes, restore the matching D1 state and key, check subsequent deletions, and verify the expected accounts with synthetic records.
 
 ## Account administration
 

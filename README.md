@@ -15,7 +15,7 @@ Even with the same email, your Personal history stays on the PC. Cloud uses its 
 
 ## Service overview
 
-Cloudflare Workers handles Google sign-in, the shared training interface and account checks. Workers AI powers optional Gemma 4 coaching. The built-in planner is available without AI. Cloud has no connection to your Personal GPU. D1 provides rolling recovery. There is currently no independent automatic Cloud archive.
+Cloudflare Workers handles Google sign-in, the shared training interface and account checks. Workers AI powers optional Gemma 4 coaching. The built-in planner is available without AI. [GPU fallback](docs/public-deployment.md#gpu-fallback) requires admin and member permission. D1 rolling recovery is supplemented by [daily encrypted snapshots](docs/recovery.md#cloud-archives).
 
 - [Daily use](docs/user-guide.md) covers the shared workout, companion and journal features. Windows-only sections apply to Personal.
 - [How Cloud is hosted](docs/public-deployment.md) traces requests, sync, AI limits and recovery.
