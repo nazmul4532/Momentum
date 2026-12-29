@@ -3,9 +3,9 @@
 // before the torso. No external images or model-provided SVG are executed.
 function pose(id, phase, points) {
   if (id === "proneW") {
-    const back = phase
-      ? "M59 46L40 66L21 44M97 46L116 66L135 44"
-      : "M59 46L34 72L14 52M97 46L122 72L142 52";
+    const elbow = 34 + 6 * phase,
+      wrist = 14 + 7 * phase;
+    const back = `M59 46L${elbow} ${72 - 6 * phase}L${wrist} ${52 - 8 * phase}M97 46L${156 - elbow} ${72 - 6 * phase}L${156 - wrist} ${52 - 8 * phase}`;
     return `<svg class="pose" viewBox="0 0 156 124" aria-hidden="true"><rect x="38" y="4" width="80" height="117" rx="12" fill="#dcdaf9"/>
   <path d="M70 83L63 117M86 83L93 117" stroke="#272e54" stroke-linecap="round" stroke-width="13"/>
   <path d="${back}" fill="none" stroke="#de875c" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
@@ -77,7 +77,7 @@ function pose(id, phase, points) {
       line("M46 68H66", ink, 6) +
       dot(82, 90, 16, shade) +
       dot(82, 90, 11, "#a3afe0") +
-      line("M78 106L86 74", ink, 3),
+      line(`M${a} ${b}L${A} ${B}`, ink, 3),
   };
   function leg(j, h, p, q, far) {
     const sign = far ? -1 : 1,
@@ -103,7 +103,7 @@ function pose(id, phase, points) {
       dy = 2;
     }
     if (
-      (c.toes && q >= 103) ||
+      (c.toes && (q >= 103 || id === "climber")) ||
       ["bearsteps", "bear", "highplank", "push", "plank", "incline"].includes(
         id,
       ) ||
@@ -115,25 +115,21 @@ function pose(id, phase, points) {
       dx = 3;
       dy = 10;
     }
-    if (["calf", "freecalf", "dbcalf", "squatcalf"].includes(id) && phase) {
-      dx = 8;
-      dy = 8;
+    if (["calf", "freecalf", "dbcalf", "squatcalf"].includes(id)) {
+      const rise = Math.max(0, Math.min(1, (116 - q) / 8));
+      dx = 10 - 2 * rise;
+      dy = 8 * rise;
     }
-    if (id === "heel" && phase && !far) {
-      dx = 9;
-      dy = -6;
-    }
-    if (id === "toetap" && phase && !far) {
-      dx = 7;
-      dy = 8;
-    }
+    if (id === "heel") dy = -6 * Math.max(0, (p - 75) / 39);
+    if (id === "toetap") dy = 8 * Math.min(1, Math.max(0, (q - 78) / 30));
     if (id === "ankle" && !far) {
-      dx = phase ? 2 : 10;
-      dy = phase ? -10 : 5;
+      const angle = 0.54 - 1.94 * phase;
+      dx = 11 * Math.cos(angle);
+      dy = 11 * Math.sin(angle);
     }
-    if (id === "extend" && phase && !far) {
-      dx = 2;
-      dy = -10;
+    if (id === "extend" && !far) {
+      dx = 10 - 8 * phase;
+      dy = -10 * phase;
     }
     return (
       bar(x + (front ? sign * 5 : 0), y, j, h, 7, 4.7, base) +
@@ -218,6 +214,7 @@ function pose(id, phase, points) {
  ${rear ? dot(0, -2, 9.8, ink) : path("M-8 4Q-14 -7 -4 -10Q0 -12 9 -9Q12 -4 6 -3L0 -5L-4 3Z", ink)}
  ${rear ? "" : front ? dot(-3, 0, 1, ink) + dot(4, 0, 1, ink) + line("M-2 5q2 1 4 0", ink, 1) : dot(6, -0.5, 1.1, ink) + path("M8 -2L11 2L7 3Z", skin) + dot(-2, 1, 2, bright)}
  </g>`;
+  const breath = points && c.type === "hold" ? phase * 1.25 : 0;
   const torso =
     bar(s, t, x, y, front ? 12 : 9, front ? 9 : 7, violet) +
     bar(
@@ -225,8 +222,8 @@ function pose(id, phase, points) {
       t,
       s + (x - s) * 0.42,
       t + (y - t) * 0.42,
-      front ? 12 : 9,
-      front ? 11 : 8,
+      (front ? 12 : 9) + breath,
+      (front ? 11 : 8) + breath,
       "#6e5bed",
     ) +
     bar(
@@ -243,9 +240,11 @@ function pose(id, phase, points) {
     floorUp || floorDown
       ? line("M7 119H149", "#b9b2fa", 5)
       : line("M9 120H147", "#c0caea", 2);
-  return `<svg class="pose" aria-hidden="true" viewBox="-2 -4 160 132">
+  const overhead = points && (id === "lateralraise" || id === "vraise");
+  return `<svg class="pose" aria-hidden="true" viewBox="-2 -4 ${overhead ? 268 : 160} 132">
+ ${overhead ? raisePath(id, phase) : ""}
  ${bg}${props[id] || ""}
- ${id === "mobility" && phase ? line("M93 51Q107 28 88 27L94 21M88 27L95 33", violet, 2) : ""}
+ ${id === "mobility" && (points || phase) ? line("M93 51Q107 28 88 27L94 21M88 27L95 33", violet, 2) : ""}
  ${K ? leg(K, L, A, B, true) : ""}
  ${E && !front ? arm(E, F, W, Z, true) : ""}
  ${leg(k, l, a, b, false)}
@@ -254,4 +253,27 @@ function pose(id, phase, points) {
  ${arm(e, f, w, z, false)}${head}
  ${weight ? (front && c.equipment === "Dumbbell" && id !== "suitmarch" ? dumb((w + W) / 2, z) : dumb(w, z)) + (front && E && c.equipment === "Dumbbells" ? dumb(W, Z) : "") : ""}
  </svg>`;
+}
+
+// From above, the face points up. The projected reach grows with shoulder elevation.
+function raisePath(id, amount) {
+  const v = id === "vraise",
+    angle = v ? Math.PI / 4 : Math.PI / 24;
+  const reach = Math.sin((amount * Math.PI) / 2);
+  const arm = (sign) => {
+    const x = 12 * sign,
+      dx = 33 * sign * Math.cos(angle),
+      dy = -33 * Math.sin(angle);
+    return `<path d="M${x} 0l${dx} ${dy}" stroke="#7776ae" stroke-width="2" stroke-dasharray="3 3"/>
+      <path d="M${x} 0l${dx * reach} ${dy * reach}" stroke="#db8057" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="${x + dx * reach}" cy="${dy * reach}" r="4" fill="#242b54"/>`;
+  };
+  return `<g transform="translate(209 69)">
+    <rect x="-52" y="-54" width="104" height="100" rx="12" fill="#fff" opacity=".85"/>
+    <path d="M-13 0H13" stroke="#6655dc" stroke-width="14" stroke-linecap="round"/>
+    ${arm(-1)}${arm(1)}
+    <circle r="9" fill="#22294d"/><path d="M-4-7L0-13L4-7Z" fill="#de875c"/>
+    <g font-family="system-ui" font-size="10" text-anchor="middle" font-weight="600" fill="#383467">
+      <text y="-37">Top view</text><text y="30">${v ? "Forward + out" : "Out to sides"}</text>
+    </g></g>`;
 }

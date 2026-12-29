@@ -17,6 +17,7 @@
       "figure",
       "library",
       "profile",
+      "cats",
       "training",
     ])
       await p.addScriptTag({
