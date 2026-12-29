@@ -21,11 +21,13 @@ css = "\n".join(map(web, styles)) + """
 #syncLabel,.setupHelp{display:none!important}
 .cloudNotice{font-size:12px;color:var(--muted);margin:0 0 14px}
 """
+# Share installation metadata while excluding Personal scripts and styles.
+head = re.findall(r'<(?:link rel="(?:manifest|apple-touch-icon|icon)"|meta name="theme-color")[^>]+>', html)
+if len(head) != 4:
+    raise ValueError("Check shared app metadata")
 html = html[:html.index('<link rel="stylesheet"')] + """
 <link rel="stylesheet" href="/momentum.css">
-<link rel="manifest" href="/app.webmanifest">
-<link rel="apple-touch-icon" href="/app192.png">
-<link rel="icon" href="/buddy.svg">
+""" + "\n".join(head).replace('href="buddy.svg"', 'href="/buddy.svg"') + """
 <script defer src="/momentum.js"></script>
 """ + html[html.index("</head>"):]
 html = html.replace('class="locked"', 'class="locked" data-member="__CODE__" data-coach="__AI__" data-admin="__ADMIN__" data-until="__UNTIL__"')
@@ -72,11 +74,12 @@ files = {
     "index.html": html.encode(), "momentum.css": css.encode(),
     "momentum.js": "\n;\n".join(parts).encode(),
     "guest.css": (root/"guest/guest.css").read_bytes(),
-    **{name:(root/"web"/name).read_bytes() for name in ("buddy.svg","trail.svg","Paw-Power-Loop.wav","worker.js","app192.png","app512.png","app.webmanifest")},
+    **{name:(root/"web"/name).read_bytes() for name in ("buddy.svg","trail.svg","Paw-Power-Loop.wav","app192.png","app512.png","app.webmanifest")},
 }
+files["worker.js"] = web("worker.js").replace("Reconnect to Momentum","Reconnect to Momentum Cloud").replace("Check Tailscale and enable HTTPS phone access on your PC.","Check your internet connection.").encode()
 if any(p.name not in files or p.is_symlink() or not p.is_file() or p.stat().st_nlink != 1 for p in out.iterdir()):
     raise ValueError("Unexpected cloud output entry")
 for name,data in files.items():
     (out/name).write_bytes(data)
-(out/"worker.js").write_text(web("worker.js").replace("Reconnect to Momentum","Reconnect to Momentum Cloud").replace("Check Tailscale and enable HTTPS phone access on your PC.","Check your internet connection."),encoding="utf8")
+
 print("Cloud UI built:", ", ".join(files))
