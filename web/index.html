@@ -55,7 +55,7 @@
       <div id="habitList"></div>
     </dialog>
     <dialog id="habitEditor" aria-labelledby="habitEditorTitle">
-      <div class="habitLine"><h2 id="habitEditorTitle">New habit</h2><button type="button" class="close" data-close aria-label="Cancel">×</button></div>
+      <div class="habitLine modal-head"><h2 id="habitEditorTitle">New habit</h2><button type="button" class="close" data-close aria-label="Cancel">×</button></div>
       <form id="habitForm">
         <label>Habit name<input id="habitName" maxlength="64" required autocomplete="off" placeholder="Read for 10 minutes"></label>
         <label>Target days (optional)<input id="habitTarget" type="number" min="1" max="365" placeholder="Leave blank for ongoing"></label>
@@ -313,7 +313,6 @@
         <div class="modal-head">
           <div>
             <h2>Edit workout</h2>
-            <p>Customize your routine for this day.</p>
           </div>
           <button
             type="button"

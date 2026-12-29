@@ -367,7 +367,7 @@ async function generateWeek(e) {
           `<div class="review"><b>${formatted(key, { weekday: "short", day: "numeric", month: "short" })} · ${planName({ plan })}${locked ? " · Kept" : ""}</b><p>${plan.map((x) => esc(catalog[x.id].name) + " " + dose(x)).join(" · ") || "Rest and recharge"}</p></div>`,
       )
       .join("") +
-    `<div class="step-actions"><button class="secondary" data-retry>Change options</button><button class="primary" data-saveweek ${kept ? "disabled" : ""}>Use this week</button></div>`;
+    `<div class="step-actions"><button class="secondary" data-retry>Change options</button><button class="primary" data-saveweek ${kept ? "disabled" : ""}>Apply plan</button></div>`;
   output.querySelector("[data-retry]").onclick = () => {
     form.hidden = false;
     output.innerHTML = "";

@@ -150,7 +150,7 @@
 #styleScope {
   padding: 20px;
 }
-#styleScope button {
+#styleScope button[data-scope] {
   display: block;
   width: 100%;
   min-height: 46px;

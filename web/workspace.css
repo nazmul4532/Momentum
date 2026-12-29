@@ -570,6 +570,7 @@ main {
 html {
   scroll-padding-block: 14px 90px;
 }
+html:has(dialog[open]) {overflow:hidden}
 dialog {
   scroll-padding-block: 12px;
   overscroll-behavior: contain;
@@ -1018,4 +1019,87 @@ body .visuallyHidden {
 @media(prefers-reduced-motion:no-preference){
   .badgeSeries[open] .award {animation:badgeReveal .24s ease-out}
   @keyframes badgeReveal {from {opacity:0;transform:translateY(-4px)}}
+}
+
+/* Keep the title and exit control above the scrolling content. The profile,
+   privacy and chat dialogs already scroll their bodies independently. */
+dialog[id]:has(> .modal-head), #editor, #library {
+  padding-block-start: 0;
+  scroll-padding-top: 86px;
+  max-height: 94dvh;
+}
+dialog > .modal-head, #editorForm > .modal-head {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--panel);
+  padding-block: 10px;
+  border-bottom: 1px solid var(--line);
+}
+dialog .modal-head > :first-child {min-width:0;overflow-wrap:anywhere}
+dialog .modal-head h2 {margin:0}
+dialog .modal-head p {margin:3px 0 0}
+dialog[open] .modal-head .close, #session .modal-head .close, #styleScope .modal-head .close {
+  flex:0 0 44px;
+  width:44px;
+  height:44px;
+  padding:0;
+  margin:0;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+}
+dialog .close:hover {background:var(--pale);color:var(--ink)}
+#diary,#guide {scroll-padding-top:120px}
+#library {scroll-padding-top:140px}
+#library header {padding:6px 0 10px;z-index:4;border-bottom:1px solid var(--line)}
+#library header .modal-head {margin:0 0 5px}
+#habitBoard {scroll-padding-top:175px}
+#session .modal-head small {text-align:left;flex:1}
+#session .modal-head #clock {font-size:clamp(20px,6vw,32px);font-variant-numeric:tabular-nums;white-space:nowrap}
+#session .modal-head {margin-bottom:12px}
+#session .step-actions, #editor .modal-actions, #catStudio .catActions,
+#weekResult .step-actions, #ripple footer {
+  position:sticky;
+  bottom:0;
+  background:var(--panel);
+  z-index:3;
+  padding-block:10px;
+  border-top:1px solid var(--line);
+  margin-bottom:0;
+}
+:is(#session,#editor,#catStudio,#planner,#ripple) {scroll-padding-bottom:90px;padding-bottom:0}
+#planner:not(:has([data-saveweek])), #session, #ripple {padding-bottom:12px}
+#coachPanel .voiceRow {max-height:18dvh;overflow-y:auto}
+#coachPanel .cloudHint {max-height:12dvh;overflow-y:auto}
+@media(min-width:901px) and (min-height:560px) {
+  main > .top {
+    position:sticky;
+    top:0;
+    z-index:6;
+    background:var(--bg);
+    padding-block:10px;
+  }
+  html {scroll-padding-top:104px}
+}
+@media(max-height:550px) {
+  dialog > .modal-head, #editorForm > .modal-head {padding-block:2px}
+  dialog .modal-head h2, #guide .modal-head h2, #diary .modal-head h2 {font-size:18px}
+  #library header {display:flex;align-items:center;gap:12px;padding:4px 0}
+  #library header .modal-head {display:contents}
+  #library header .close {order:2}
+  #library header #findMove {flex:1;min-width:0;margin:0}
+  #library header h2, #diary .eyebrow, #coachDate {display:none}
+  #habitBoard header {padding:6px 12px}
+  #habitBoard header .habitLine:last-child {display:none}
+  #coachPanel header,#chatForm {padding:4px 10px}
+  #coachPanel textarea {height:44px;min-height:44px}
+  #coachPanel .cloudHint {padding-block:0;max-height:10dvh}
+  #preferencesForm :is(header,footer), #privacyWelcome :is(header,footer) {padding-block:5px}
+  #session .step-actions, #editor .modal-actions, #catStudio .catActions, #weekResult .step-actions, #ripple footer {padding-block:4px}
+}
+@media(max-height:420px) {
+  #editor .modal-actions,#catStudio .catActions,#weekResult .step-actions,#ripple footer {position:static}
+  #guide .modal-head p {display:none}
+  #guide,#diary,#library {scroll-padding-top:64px}
 }

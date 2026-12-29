@@ -193,6 +193,8 @@ function openPersonal(page) {
     .join(
       "",
     )}</div>${{ goals: trackingPanel, buddy: buddyPanel, reminders: reminderPanel }[page](p)}<small id="personalStatus" role="status"></small>`;
+  if (!d.open || d.dataset.section !== page) d.scrollTop = 0;
+  d.dataset.section = page;
   if (!d.open) d.showModal();
 }
 function clearCompanion() {

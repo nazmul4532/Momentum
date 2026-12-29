@@ -100,13 +100,13 @@ function openLibrary() {
       .sort()
       .map((v) => `<option>${v}</option>`)
       .join("")}</select>`;
-  dialog.innerHTML = `<header><div class="modal-head"><div><div class="eyebrow">Training atlas</div><h2>Exercise library</h2></div><button class="close" data-close aria-label="Close">×</button></div>
- <input aria-label="Search exercises" placeholder="Search by movement, muscle or equipment" type="search" id="findMove">
+  dialog.innerHTML = `<header><div class="modal-head"><h2>Exercise library</h2><button class="close" data-close aria-label="Close">×</button></div>
+ <input aria-label="Search exercises" placeholder="Search by movement, muscle or equipment" type="search" id="findMove"></header>
  <div class="shelves">${Object.keys(shelves)
    .map((v) => `<button data-shelf="${v}" aria-pressed="false">${v}</button>`)
    .join("")}</div>
  <details class="filters"><summary>Refine by movement, equipment or level</summary><div class="facets">${select("pattern", "All movements")}${select("equipment", "All equipment")}${select("level", "All levels")}</div></details>
- <div class="count"><b id="matches" aria-live="polite"></b><button class="link" id="resetSearch">Reset</button></div></header>
+ <div class="count"><b id="matches" aria-live="polite"></b><button class="link" id="resetSearch">Reset</button></div>
  <p id="shelfNote" hidden></p><div class="move-grid"></div><button class="secondary" id="moreMoves">Show more</button><p class="tip">Simplified illustrations. For more instruction see <a href="https://www.acefitness.org/resources/everyone/exercise-library/" target="_blank" rel="noopener">ACE</a>, <a href="https://www.nhs.uk/live-well/exercise/strength-exercises/" target="_blank" rel="noopener">NHS strength exercises</a> and <a href="https://acsm.org/resistance-training-guidelines-update-2026/" target="_blank" rel="noopener">ACSM guidance</a>.</p>`;
   const selectors = [...dialog.querySelectorAll("select")];
   function filter(expand = false) {

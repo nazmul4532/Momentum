@@ -231,11 +231,6 @@
 #clock {
   font-size: 44px;
 }
-#session .close,
-.modal-head .close {
-  width: 40px;
-  height: 40px;
-}
 #planner form[hidden] {
   display: none;
 }

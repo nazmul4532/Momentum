@@ -103,12 +103,6 @@
 .ripple-day small {
   color: var(--muted);
 }
-#ripple footer {
-  position: sticky;
-  bottom: 0;
-  background: var(--panel);
-  padding: 10px 0;
-}
 @media (max-width: 900px) {
   #profileButton {
     max-width: 124px;
