@@ -80,3 +80,9 @@ Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='G:'" |
 ~~~
 
 The installer registers an on-demand task and puts the key and utility in a restricted local directory. It does not create a family account, export a key to G: or populate a recovery kit. Save a secure copy of the key and the matching drive configuration separately. Confirm the first backup after closing Momentum.
+
+## Member deletion
+
+Deleting a family member removes their live records immediately. Momentum queues a digest of the account number and username for backup cleanup. The next backup refreshes the local pending snapshot. On the next successful backup with the registered G: drive connected, the backup utility removes the member from each authenticated managed archive, checks that the remaining data restores and replaces each changed archive atomically. It then clears the queue. Interrupted cleanup retries at the next backup.
+
+Before restoring or moving the recovery kit to another PC, connect G:, open Momentum and wait for a successful backup. Old copies can still contain the member until cleanup succeeds. The restore tool can apply pending removals only when the original live database is available. Manually copied archives, exported files and disconnected copies are outside this process.

@@ -66,3 +66,9 @@ $network.StableID | Set-Content -Encoding ASCII "$env:LOCALAPPDATA\Momentum\tail
 The server stores account records in `%LOCALAPPDATA%\Momentum\family.sqlite3` on the host PC. Passwords are salted and hashed with PBKDF2-HMAC-SHA256. On Windows new journal writes and the Google client credentials use [Windows DPAPI](https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata) tied to the host Windows login. Usernames, salted verifiers, revisions, invitation hashes and account mappings remain in SQLite. Anyone controlling your Windows session can access protected records. Old database copies, legacy records before their next save, non-Windows journals and JSON exports are unencrypted. Use a protected Windows account and disk encryption. Older phone or browser copies from the previous version are not remotely erased. Clear site data on devices you no longer use after backing up anything needed. AI runs locally and receives a fresh prompt with the signed-in member’s workout context. The model process is shared. It is not retrained on family journals.
 
 There is no email password reset. Use another linked sign-in method if available. A recovery key decrypts an archive and cannot sign you in or change the account password. See [recovery](recovery.md) before restoring an older database.
+
+## Disable or delete a member
+
+On the owner PC, open Admin → Family members. Disable access signs the member out and keeps their data for later. Restore access lets them sign in again. Delete requires typing their username. It permanently removes the member’s sign-in, Google link, profile, activity, measurements, Coach history, preferences and private journal from this Personal installation. The owner cannot be removed here.
+
+The [backup cleanup procedure](backups.md#member-deletion) runs at backup time. The cloud and Personal editions have independent databases. A deletion in one edition does not affect the other.

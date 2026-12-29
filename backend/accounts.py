@@ -233,6 +233,7 @@ class Accounts:
              id INTEGER PRIMARY KEY, name TEXT UNIQUE COLLATE NOCASE NOT NULL,
              owner INTEGER NOT NULL, salt BLOB NOT NULL, verifier BLOB NOT NULL,
              disabled INTEGER DEFAULT 0, revision INTEGER DEFAULT 0, journal TEXT);
+            CREATE TABLE IF NOT EXISTS backup_removals(tag BLOB PRIMARY KEY);
             CREATE TABLE IF NOT EXISTS diary(
                 uid INTEGER NOT NULL REFERENCES users(id), day TEXT NOT NULL,
                 version TEXT NOT NULL, body BLOB NOT NULL, PRIMARY KEY(uid,day));
@@ -252,6 +253,7 @@ class Accounts:
         conn = sqlite3.connect(self.path, timeout=10)
         conn.execute("PRAGMA trusted_schema=OFF")
         conn.execute("PRAGMA foreign_keys=ON")
+        conn.execute("PRAGMA secure_delete=ON")
         conn.row_factory = sqlite3.Row
         return conn
 
@@ -319,8 +321,8 @@ class Accounts:
                 salt = secrets.token_bytes(16)
                 try:
                     db.execute(
-                        "INSERT INTO users(name,owner,salt,verifier) VALUES(?,?,?,?)",
-                        (name, int(action == "setup"), salt, derive(password, salt)),
+                        "INSERT INTO users(id,name,owner,salt,verifier) VALUES(?,?,?,?,?)",
+                        (None if action == "setup" else secrets.randbits(52) + 2, name, int(action == "setup"), salt, derive(password, salt)),
                     )
                 except sqlite3.IntegrityError:
                     raise Failure(409, "Choose another username.")
@@ -705,8 +707,8 @@ class Accounts:
                     try:
                         # Empty verifier cannot match any password hash.
                         new = db.execute(
-                            "INSERT INTO users(name,owner,salt,verifier) VALUES(?,0,?,?)",
-                            (req["name"], secrets.token_bytes(16), b""),
+                            "INSERT INTO users(id,name,owner,salt,verifier) VALUES(?,?,0,?,?)",
+                            (secrets.randbits(52) + 2, req["name"], secrets.token_bytes(16), b""),
                         )
                         if req["display"]:
                             display = signin.unseal(req["display"], req["subject"])
@@ -744,10 +746,32 @@ class Accounts:
                     "members": [
                         dict(r)
                         for r in db.execute(
-                            "SELECT name,disabled FROM users WHERE owner=0 ORDER BY name"
+                            "SELECT id,name,disabled FROM users WHERE owner=0 ORDER BY name"
                         )
                     ],
                 }
+            if action == "delete-member":
+                db.execute("BEGIN IMMEDIATE")
+                name = data.get("name")
+                if (not isinstance(name, str) or data.get("confirm") != name
+                        or type(data.get("id")) is not int):
+                    raise Failure(400, "Type the member’s username to confirm.")
+                row = db.execute(
+                    "SELECT id FROM users WHERE owner=0 AND id=? AND name=? COLLATE BINARY",
+                    (data["id"], name),
+                ).fetchone()
+                if not row:
+                    raise Failure(409, "Member changed. Refresh and try again.")
+                target = row["id"]
+                db.execute("INSERT OR IGNORE INTO backup_removals VALUES(?)",
+                           (digest(f"{target}/{name}"),))
+                db.execute("DELETE FROM requests_google WHERE name=? OR subject IN "
+                           "(SELECT subject FROM identities WHERE uid=?)", (name, target))
+                db.execute("DELETE FROM identities WHERE uid=?", (target,))
+                db.execute("DELETE FROM diary WHERE uid=?", (target,))
+                db.execute("DELETE FROM users WHERE id=? AND owner=0", (target,))
+                self.revoke(target)
+                return {"ok": True}
             if action == "access":
                 row = db.execute(
                     "SELECT id FROM users WHERE name=? AND owner=0", (data.get("name"),)

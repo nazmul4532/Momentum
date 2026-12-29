@@ -1,6 +1,7 @@
 ﻿"""Portable encrypted snapshots. Never execute database code from an archive."""
 
 import argparse
+import hashlib
 import base64
 import json
 import os
@@ -275,7 +276,50 @@ def destination():
     return folder
 
 
+def removal_tags():
+    if not DB.is_file():
+        return set()
+    with closing(sqlite3.connect(DB, timeout=10)) as db:
+        db.execute("PRAGMA trusted_schema=OFF")
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='backup_removals'").fetchone():
+            return set()
+        return {row[0] for row in db.execute("SELECT tag FROM backup_removals")}
+
+
+def redact(data, tags):
+    removed = {uid for uid, name, owner, *_ in data["users"]
+               if not owner and hashlib.sha256(f"{uid}/{name}".encode()).digest() in tags}
+    if not removed:
+        return False
+    for table, column in (("users", 0), ("diary", 0), ("identities", 1)):
+        data[table] = [row for row in data[table] if row[column] not in removed]
+    return True
+
+
+def clean_copies(folder, key, tags):
+    # Only replace authenticated managed copies after testing the remaining data.
+    for path in folder.glob(PATTERN):
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("Unexpected archive")
+        record = unpack(path.read_bytes(), key)
+        if record["name"] != path.name:
+            raise ValueError("Archive name mismatch")
+        if not redact(record["data"], tags):
+            continue
+        with TemporaryDirectory(dir=LOCAL) as tmp:
+            rebuild(record["data"], Path(tmp) / "check.sqlite3")
+        nonce = secrets.token_bytes(12)
+        raw = MAGIC + nonce + AESGCM(key).encrypt(nonce, packed(record), MAGIC)
+        if unpack(raw, key) != record:
+            raise ValueError("Redaction verification failed")
+        atomic(path, raw)
+    with closing(sqlite3.connect(DB, timeout=10)) as db, db:
+        db.execute("PRAGMA trusted_schema=OFF")
+        db.executemany("DELETE FROM backup_removals WHERE tag=?", [(tag,) for tag in tags])
+
+
 def run(key):
+    tags = removal_tags()
     pending = LOCAL / "pending.mmb"
     data = snapshot(DB) if DB.is_file() else None
     if data is not None:
@@ -287,6 +331,8 @@ def run(key):
     folder = destination()
     if not folder:
         return "Drive unavailable. Will retry automatically."
+    if tags and data is not None:
+        clean_copies(folder, key, tags)
     if not pending.exists():
         return "Waiting for the first configured Momentum account."
     raw = pending.read_bytes()
@@ -344,6 +390,7 @@ def main():
                 rebuild(data, Path(tmp) / "check.sqlite3")
             print("Verified full restore in an isolated folder.")
         else:
+            redact(data, removal_tags())
             restore(data, args.output)
             print("Restored to", args.output)
         return 0

@@ -303,10 +303,39 @@ function bindAdmin() {
         members
           .map(
             (m) =>
-              `<div class="adminRow"><b>${esc(m.name)}</b><button class="secondary" data-member="${esc(m.name)}">${m.disabled ? "Restore access" : "Disable access"}</button></div>`,
+              `<div class="adminRow"><b>${esc(m.name)}</b><button class="secondary" data-member="${esc(m.name)}">${m.disabled ? "Restore access" : "Disable access"}</button><button class="link" data-remove="${esc(m.name)}">Delete</button></div>`,
           )
           .join("") || "<p>No family members yet.</p>";
       list.onclick = async (e) => {
+        const target = members.find((m) => m.name === e.target.dataset.remove);
+        if (target) {
+          const row = e.target.closest(".adminRow");
+          row.innerHTML = `<form class="removeMember">
+            <strong>Delete ${esc(target.name)} permanently?</strong>
+            <p>Erases this account, journal, workouts and settings. Backup cleanup runs on the next backup with G: connected.</p>
+            <label>Type ${esc(target.name)} to confirm<input required autocomplete="off" name="confirm"></label>
+            <div class="adminRow"><button type="button" class="secondary">Cancel</button>
+            <button type="submit" class="primary" disabled>Delete permanently</button></div></form>`;
+          const form = row.querySelector("form");
+          const field = form.elements.namedItem("confirm");
+          const submit = form.querySelector('[type="submit"]');
+          form.querySelector('[type="button"]').onclick = loadMembers;
+          field.oninput = () => { submit.disabled = field.value !== target.name; };
+          form.onsubmit = async (event) => {
+            event.preventDefault();
+            if (field.value !== target.name) return;
+            submit.disabled = true;
+            try {
+              await account("delete-member", {id:target.id, name:target.name, confirm:field.value});
+              await loadMembers();
+            } catch (err) {
+              submit.disabled = false;
+              warn(err);
+            }
+          };
+          field.focus();
+          return;
+        }
         const member = members.find((m) => m.name === e.target.dataset.member);
         if (!member) return;
         try {
