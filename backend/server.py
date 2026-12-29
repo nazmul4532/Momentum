@@ -239,7 +239,7 @@ class Handler(SimpleHTTPRequestHandler):
         if post and self.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin":
             return False
         host = self.headers.get("Host", "")
-        scheme = "https" if self.remote and self.server.tls else "http"
+        scheme = "https" if self.remote else "http"
         if post and self.headers.get("Origin") != scheme + "://" + host:
             return False
         if self.remote:
@@ -348,7 +348,6 @@ class Handler(SimpleHTTPRequestHandler):
                 )
             user = self.accounts.auth(self.token, self.remote, peer)
             if self.path in (
-                "/api/share",
                 "/api/share-https",
                 "/api/sharing",
                 "/api/stop-share",
@@ -365,16 +364,12 @@ class Handler(SimpleHTTPRequestHandler):
                     return self.json_response({"ok": True})
                 if self.path == "/api/share-https":
                     try:
-                        return self.json_response(
-                            self.share.start(type(self), secure=True)
-                        )
+                        return self.json_response(self.share.start(type(self)))
                     except ValueError:
                         raise Failure(
                             400,
                             "Check your pinned tailnet and enable HTTPS certificates in Tailscale DNS settings, then retry.",
                         )
-                if self.path == "/api/share":
-                    return self.json_response(self.share.start(type(self)))
                 if self.path == "/api/sharing":
                     return self.json_response(self.share.info())
                 if self.path == "/api/stop-share":

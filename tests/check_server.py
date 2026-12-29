@@ -1,5 +1,10 @@
 """Isolated HTTP, identity, journal and phone access tests."""
 
+import ssl
+from datetime import datetime, timedelta, timezone
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
 import ipaddress, json, sys, tempfile, secrets, threading
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -9,7 +14,44 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from backend import server
 
+
+def loopback_tls(folder):
+    key = ec.generate_private_key(ec.SECP256R1())
+    name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "localhost")])
+    now = datetime.now(timezone.utc)
+    cert = (
+        x509.CertificateBuilder()
+        .issuer_name(name)
+        .subject_name(name)
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - timedelta(minutes=1))
+        .not_valid_after(now + timedelta(hours=1))
+        .add_extension(
+            x509.SubjectAlternativeName(
+                [x509.IPAddress(ipaddress.ip_address("127.0.0.1"))]
+            ),
+            critical=False,
+        )
+        .sign(key, hashes.SHA256())
+    )
+    pem = cert.public_bytes(serialization.Encoding.PEM)
+    path = Path(folder) / "temporary.pem"
+    path.write_bytes(
+        key.private_bytes(
+            serialization.Encoding.PEM,
+            serialization.PrivateFormat.PKCS8,
+            serialization.NoEncryption(),
+        )
+        + pem
+    )
+    listener = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    listener.load_cert_chain(path)
+    return listener, ssl.create_default_context(cadata=pem.decode("ascii"))
+
+
 with tempfile.TemporaryDirectory() as temp:
+    listener, client = loopback_tls(temp)
     store = server.Handler.accounts = server.Accounts(Path(temp) / "test.db")
     http = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
     threading.Thread(target=http.serve_forever, daemon=True).start()
@@ -22,7 +64,9 @@ with tempfile.TemporaryDirectory() as temp:
             headers={"Origin": origin or url, "Authorization": "Bearer " + token},
         )
         try:
-            with urlopen(req) as response:
+            with urlopen(
+                req, context=client if url.startswith("https:") else None
+            ) as response:
                 assert expected == response.status, (action, response.status)
                 return json.load(response)
         except HTTPError as e:
@@ -82,7 +126,15 @@ with tempfile.TemporaryDirectory() as temp:
         with patch(
             "backend.sharing.addresses", return_value=["127.0.0.1"]
         ), patch.object(server, "TAIL_RANGE", ipaddress.ip_network("127.0.0.0/8")):
-            info = send("share", {}, token)
+            send("share", {}, token, expected=404)
+            with patch("backend.sharing.phone_context", side_effect=ValueError()):
+                send("share-https", {}, token, expected=400)
+            assert not send("sharing", {}, token)["active"]
+            with patch(
+                "backend.sharing.phone_context", return_value=("127.0.0.1", listener)
+            ):
+                info = send("share-https", {}, token)
+            assert info["url"].startswith("https://")
             phone = info["url"].rstrip("/")
             assert "#" not in phone
             auth("journal", {}, token, phone, 401)
@@ -118,7 +170,7 @@ with tempfile.TemporaryDirectory() as temp:
                 phone,
             )
             for action in (
-                "share",
+                "share-https",
                 "sharing",
                 "stop-share",
                 "sleep",

@@ -85,11 +85,9 @@ def phone_context(address):
 
 
 class PhoneServer(ThreadingHTTPServer):
-    tls = None
+    tls: ssl.SSLContext
 
     def finish_request(self, request, client_address):
-        if self.tls is None:
-            return super().finish_request(request, client_address)
         request.settimeout(15)
         try:
             with self.tls.wrap_socket(request, server_side=True) as secure:
@@ -126,21 +124,14 @@ class Share:
         with self.lock:
             if not self.server:
                 return {"active": False}
-            url = (
-                ("https" if self.server.tls else "http")
-                + "://"
-                + self.server.authority
-                + "/"
-            )
+            url = f"https://{self.server.authority}/"
             return {
                 "active": True,
                 "url": url,
                 "qr": segno.make(url, micro=False).svg_data_uri(scale=5, light="white"),
             }
 
-    def start(self, handler, secure=False):
-        import segno
-
+    def start(self, handler):
         with self.lock:
             if self.server:
                 return self.info()
@@ -148,18 +139,16 @@ class Share:
             if not options:
                 raise ValueError("Connect to the pinned personal tailnet first.")
             address = options[0]
-            host, context = address, None
-            if secure:
-                try:
-                    host, context = phone_context(address)
-                except (
-                    OSError,
-                    subprocess.SubprocessError,
-                    ValueError,
-                    KeyError,
-                    TypeError,
-                ) as exc:
-                    raise ValueError("Certificate unavailable") from exc
+            try:
+                host, context = phone_context(address)
+            except (
+                OSError,
+                subprocess.SubprocessError,
+                ValueError,
+                KeyError,
+                TypeError,
+            ) as exc:
+                raise ValueError("Certificate unavailable") from exc
             listener = PhoneServer((address, 8766), handler)
             listener.tls = context
             listener.authority = f"{host}:8766"
