@@ -545,6 +545,8 @@ run(`(()=>{
    check(!report(goal, {role:"assistant",text:"What are your goals?"}) &&
      !report(goal,training) && !reportIntent(goal,null,"exercise"),"goal as conversation");
  }
+ check(!report("Could you help me choose my first workout?"),"first workout advice");
+ check(report("When was my first workout?")?.report.kinds.includes("training"),"first workout history");
  check(report("Am I getting stronger?")?.report.kinds.includes("exercise"),"strength comparison");
  check(report("Have I gotten stronger since last month?")?.report.kinds.includes("exercise"),"strength range");
  check(view(training).includes("2 completed workouts · 6 active min"),"lifetime");
