@@ -119,7 +119,7 @@ export async function store(req, env, user, sessionId) {
       const s = data.state;
       if (
         s?.version !== 1 ||
-        !s.profile ||
+        !validBuddies(s.profile) ||
         !s.days ||
         Array.isArray(s.days) ||
         typeof s.days !== "object"
@@ -188,4 +188,20 @@ export async function store(req, env, user, sessionId) {
     version: row?.revision || "",
     days: days.results.map((row) => row.slot),
   });
+}
+
+// Match Personal and the editor's UTF-16 limit. Names stay plain data.
+function validBuddy(value) {
+  return typeof value === "string" && value.length <= 18 &&
+    value.trim().length > 0 &&
+    !/[\p{Cc}\p{Cs}\p{Bidi_Control}\u200b\u2028\u2029\ufeff]/u.test(value);
+}
+
+function validBuddies(profile) {
+  if (!profile || typeof profile !== "object" || Array.isArray(profile))
+    return false;
+  if ("cat" in profile && !validBuddy(profile.cat)) return false;
+  if (!("myCats" in profile)) return true;
+  return Array.isArray(profile.myCats) && profile.myCats.length <= 8 &&
+    profile.myCats.every((entry) => validBuddy(entry?.cat));
 }

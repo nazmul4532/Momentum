@@ -351,7 +351,7 @@ test("encrypted saves, revision conflicts, diary isolation, disable and erasure"
   const fitness = {
     kind: "journal",
     revision: 0,
-    state: { version: 1, profile: { name: "private test name" }, days: {} },
+    state: { version: 1, profile: { name: "private test name", cat: "O'Miso & <Kit>" }, days: {} },
   };
   const daily = {
     kind: "diary",
@@ -362,6 +362,12 @@ test("encrypted saves, revision conflicts, diary isolation, disable and erasure"
   };
   const read = { kind: "diary", day: daily.day };
   assert.equal((await save(b, first, daily)).status, 401);
+  for (const cat of ["x".repeat(19), "🐈".repeat(10), "A\u202eB", "\ud800", {}, " "]) {
+    for (const profile of [{cat}, {myCats: [{cat}]}]) {
+      const invalid = {...fitness, state: {...fitness.state, profile}};
+      assert.equal((await save(a, first, invalid)).status, 400);
+    }
+  }
   const posts = await Promise.all([
     save(a, first, fitness),
     save(a, first, fitness),
@@ -369,6 +375,10 @@ test("encrypted saves, revision conflicts, diary isolation, disable and erasure"
   assert.deepEqual(posts.map((r) => r.status).sort(), [200, 409]);
   const { revision } = await (await save(a, first, { kind: "journal" })).json();
   assert.ok(revision > 0);
+  const own = await (await save(a, first, { kind: "journal" })).json();
+  assert.equal(own.state.profile.cat, "O'Miso & <Kit>");
+  const other = await (await save(b, second, { kind: "journal" })).json();
+  assert.equal(other.state, null);
   assert.equal((await save(a, first, { ...fitness, revision })).status, 200);
   assert.equal((await save(a, first, { ...fitness, revision })).status, 409);
   assert.equal((await save(a, first, daily)).status, 200);
