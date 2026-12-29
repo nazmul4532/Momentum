@@ -433,3 +433,40 @@ run(`(()=>{
 console.log(
   "PASS: multiple equipment choices, focus rotation and legacy profiles",
 );
+run(`(()=>{
+ const check=(x)=>{if(!x)throw Error("Coach verification failed")};
+ const old=state.days, k=today(), next=shift(k,1);
+ state.days={[k]:{plan:[{...item("wall",2,6),done:true},{...item("chair",2,8),completedSets:1}]}};
+ const fact=factualTurn("What exercises have I checked off today?");
+ check(fact.text.includes("Wall push-up")&&fact.text.includes("8 reps"));
+ check(factualTurn("And yesterday?",fact).text.includes("No workout logged"));
+ check(!factualTurn("How many books are left today?",fact));
+ check(!factualTurn("What exercises did my wife finish today?",fact));
+ check(checkedReply("I updated your profile",k).includes("No changes"));
+ check(checkedReply("You're done for the day",k).includes("Remaining"));
+ check(checkedReply("You're done with the chair squats and glute bridges.",""+k,"What should I skip?").includes("skip the remaining"));
+ check(contradictsLog("Wall push-ups are still pending.",k));
+ check(!contradictsLog("Wall push-ups are logged.",k));
+ check(!contradictsLog("Once you are done with chair squats, rest.",k));
+ check(checkedReply("You did a great job naming your cactus.",k).includes("cactus"));
+ verifyRequestedMoves("Wall push-ups without chair squats",[item("wall")]);
+ let excluded=false;
+ try{verifyRequestedMoves("Wall push-ups without chair squats",[item("wall"),item("chair")])}catch{excluded=true}
+ check(excluded);
+ let caught=false;
+ try{verifyRequestedMoves("Add wall push-ups and chair squats",[item("wall")])}catch{caught=true}
+ check(caught);
+ const rows=[{date:next,plan:[item("air")]}],style=profileOptions({equipment:["Freehand"],setup:true});
+ check(verifySchedule([k,next],rows,style));
+ check(!verifySchedule([next,next],rows,style));
+ check(!verifySchedule([next],[{...rows[0],date:k}],style));
+ check(!verifySchedule([next],[],style));
+ state.days[next]={plan:[],touched:true};
+ check(!verifySchedule([next],rows,style));
+ state.days=old;
+ for(let i=0;i<51;i++)recordCoachRequest(1000,{ok:true,text:"private"});
+ recordCoachRequest(500,null);
+ check(coachSamples.length===50&&!coachSamples.at(-1).ok&&qualityPanel().includes("1.00 s"));
+ check(!JSON.stringify(coachSamples).includes("private"));
+})()`);
+console.log("PASS: grounded follow-ups, suggestion checks, date integrity and private diagnostics");

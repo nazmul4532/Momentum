@@ -152,6 +152,25 @@ function scheduleSlots(dates) {
   }
   return slots;
 }
+function verifySchedule(dates, rows, style, sessions = false) {
+  const wanted = dates.filter(
+    (k) => k >= today() && !protectPlan(state.days[k]),
+  );
+  if (
+    !wanted.length ||
+    new Set(dates).size !== dates.length ||
+    rows.length !== wanted.length ||
+    rows.some(
+      (row, i) =>
+        !validDate(row.date) ||
+        row.date !== wanted[i] ||
+        (sessions && !row.plan.length) ||
+        row.plan.some((x) => !permittedMove(x.id, style)),
+    )
+  )
+    return false;
+  return true;
+}
 async function planDates(dates, text, style, version, prior) {
   const slots = scheduleSlots(dates);
   const sessions = sessionCount(text) || prior?.sessions;
@@ -268,6 +287,13 @@ async function planDates(dates, text, style, version, prior) {
       if (plan.some((x) => !permittedMove(x.id, style))) throw Error();
       return { date, block, plan };
     });
+    if (!verifySchedule(dates, rows, style, sessions))
+      throw Error("Invalid dates");
+    if (!prior)
+      verifyRequestedMoves(
+        text,
+        rows.flatMap((r) => r.plan),
+      );
     schedule = {
       sessions,
       rows,
@@ -287,9 +313,13 @@ async function planDates(dates, text, style, version, prior) {
           : "") +
         "Nothing has changed yet.",
     );
-  } catch {
+  } catch (error) {
+    schedule = null;
+    blockedSuggestions++;
     reply(
-      "I couldn’t validate that schedule. Try fewer dates or change your equipment preferences.",
+      /^(Missing from|The suggestion had)/.test(error.message)
+        ? error.message
+        : "I couldn’t validate that schedule. Try fewer dates or change your equipment preferences.",
     );
   } finally {
     if (version === requestVersion) {
@@ -348,7 +378,7 @@ function schedulePreview() {
 function applySchedule() {
   const s = currentSchedule();
   if (!s) return;
-  if (s.rows.some((r) => r.date < today() || protectPlan(state.days[r.date]))) {
+  if (!verifySchedule(s.dates, s.rows, s.style, s.sessions)) {
     schedule = null;
     messages.push({
       role: "assistant",

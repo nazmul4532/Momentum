@@ -285,6 +285,17 @@ async function askCompanion(text) {
   const token = requestVersion;
   const field = $("#prompt");
   const interactive = $("#coachMode").value === "auto" && !discussionOnly(text);
+  const fact = factualTurn(text, messages.at(-1));
+  if (fact) {
+    field.value = "";
+    messages.push(
+      { role: "user", text, chat: true },
+      { role: "assistant", chat: true, ...fact },
+    );
+    paintCoach();
+    if (typeof window !== "undefined") speakIfRequested();
+    return;
+  }
   const direct = interactive && lookupCard(text);
   if (direct) {
     const card = { ...direct, facts: companionFacts() };
@@ -331,7 +342,11 @@ async function askCompanion(text) {
   const general = {
     selectedDate: selected,
     today: today(),
-    scheduledRoutine: routineText(day.plan),
+    scheduledRoutine:
+      selected < today() && !state.days[selected]
+        ? "No log"
+        : routineText(day.plan),
+    stillPending: dayFacts(selected).pending,
     loggedAsCompleted: day.plan
       .filter((x) => x.done)
       .map((x) => catalog[x.id].name),
@@ -388,20 +403,23 @@ async function askCompanion(text) {
     }
     if (!response.ok || !answer.reply) throw Error();
     if (token === requestVersion) {
+      const verified = checkedReply(answer.reply, selected, text);
+      const trusted = verified === answer.reply;
       const card =
-        interactive && answer.card
+        trusted && interactive && answer.card
           ? { ...answer.card, facts, checked: [] }
           : null;
       messages.push({
         role: "assistant",
-        text: answer.reply,
+        text: verified,
         chat: true,
         card,
-        followups: interactive ? answer.followups : null,
+        followups: trusted && interactive ? answer.followups : null,
         suggested: true,
-        destination: destinations.has(answer.destination)
-          ? answer.destination
-          : null,
+        destination:
+          trusted && destinations.has(answer.destination)
+            ? answer.destination
+            : null,
       });
     }
   } catch {
@@ -556,6 +574,13 @@ async function sendCoach(t, feedback = null, routed = false) {
         a.plan = styleRoutine(a.plan, style, 15);
       if (feedback && decision) a.plan = styleRoutine(a.plan, style, 15);
       a.plan = fitStyle(a.plan, style);
+      if (!feedback && !safe)
+        try {
+          verifyRequestedMoves(t, a.plan);
+        } catch (error) {
+          blockedSuggestions++;
+          a = { plan: null, reply: error.message };
+        }
     }
     messages.push({ role: "assistant", text: a.reply });
     proposal = a.plan;
@@ -659,6 +684,7 @@ async function sendCoach(t, feedback = null, routed = false) {
     if (token !== requestVersion) return;
     if (!r.ok) throw Error(a.error || "AI request failed");
     if (Array.isArray(a.plan) && a.plan.some((x) => !permitted.has(x?.id))) {
+      blockedSuggestions++;
       a = feedback
         ? feedbackPlan(getDay().plan, feedback.d, feedback.note)
         : {
@@ -667,16 +693,20 @@ async function sendCoach(t, feedback = null, routed = false) {
               "That proposal conflicts with your training preferences. Try an alternative or adjust your preferences.",
           };
     }
-    if (
-      feedback &&
-      memory.scaleBack &&
-      Array.isArray(a.plan) &&
-      a.plan.length
-    ) {
-      a.plan = adjustRoutine(a.plan.slice(0, 4), memory);
-    }
+    if (a.plan == null) a.reply = checkedReply(a.reply, selected, t);
     if (a.plan !== null && a.plan !== undefined) {
       try {
+        a.plan = normalizePlan(a.plan, true);
+        if (
+          Array.isArray(a.plan) &&
+          a.plan.length &&
+          (feedback ||
+            !/\d|\b(?:sets?|reps?|seconds?|minutes?|only|exactly)\b/i.test(t))
+        ) {
+          if (feedback && memory.scaleBack) a.plan = a.plan.slice(0, 4);
+          if (memory.scaleBack || memory.readyForMore)
+            a.plan = adjustRoutine(a.plan, memory);
+        }
         proposal = normalizePlan(fitStyle(a.plan, style), true).map((x) => ({
           ...x,
           part: 0,
@@ -686,11 +716,14 @@ async function sendCoach(t, feedback = null, routed = false) {
           done: false,
           kg: "",
         }));
+        if (!feedback) verifyRequestedMoves(t, proposal);
         a.reply = previewSummary(proposal, selected);
       } catch (e) {
         proposal = null;
-        a.reply =
-          "This routine exceeded the exercise limits. Try a shorter session or fewer sets.";
+        blockedSuggestions++;
+        a.reply = /^(Missing from|The suggestion had)/.test(e.message)
+          ? e.message
+          : "This routine exceeded the exercise limits. Try a shorter session or fewer sets.";
       }
     }
     messages.push({ role: "assistant", text: a.reply });

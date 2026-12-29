@@ -320,3 +320,230 @@ document.addEventListener("click", (e) => {
   );
   section.querySelector("summary").focus();
 });
+
+// Resolve complete catalogue names, longest first so "wall push-up" never
+// implies that the user also asked for a regular push-up.
+function movementMentions(text) {
+  const words = (s) =>
+    s
+      .toLowerCase()
+      .replace(/push[\s-]?ups?\b/g, "pushup")
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+  let rest = " " + words(text) + " ";
+  const ids = [];
+  for (const [id, c] of Object.entries(catalog).sort(
+    (a, b) => b[1].name.length - a[1].name.length,
+  )) {
+    const name = words(c.name);
+    if (!name) continue;
+    const phrase = new RegExp(" " + name + "s?(?= )", "g");
+    if (phrase.test(rest)) {
+      ids.push(id);
+      rest = rest.replace(phrase, " ");
+    }
+  }
+  return ids;
+}
+function dayFacts(date) {
+  const day = date < today() && !state.days[date] ? { plan: [] } : getDay(date);
+  const done = [],
+    pending = [];
+  for (const x of day.plan) {
+    if (x.done) {
+      done.push(catalog[x.id].name);
+      continue;
+    }
+    const sets = x.sets - (x.completedSets || 0);
+    const amount =
+      x.minutes || usesSeconds(x)
+        ? dose({ ...x, sets })
+        : sets * x.reps +
+          " reps" +
+          (catalog[x.id].side ? " per side" : "") +
+          " (" +
+          sets +
+          " × " +
+          x.reps +
+          ")";
+    pending.push(
+      catalog[x.id].name +
+        " · " +
+        amount +
+        (x.part || x.logged ? " · in progress" : ""),
+    );
+  }
+  return { date, done, pending };
+}
+function logSummary(date) {
+  const { done, pending } = dayFacts(date);
+  if (!state.days[date] && date < today())
+    return formatted(date) + " · No workout logged.";
+  return (
+    formatted(date) +
+    "\nCompleted · " +
+    (done.join(", ") || "None logged") +
+    "\nRemaining · " +
+    (pending.join(", ") || "None")
+  );
+}
+function factualTurn(text, previous) {
+  if (
+    /^(?:what(?:'s| is| counts as) (?:a |one )?set|what are sets)[?!. ]*$/i.test(
+      text.trim(),
+    )
+  ) {
+    return {
+      text: "A set is a group of repetitions. For example, 2 × 8 chair squats means eight squats, a break, then eight more. That’s 16 reps in two sets.",
+    };
+  }
+  if (
+    /\b(her|his|their|wife|partner|other user|you|preview|draft|week|month|should|could|would|why|skip|easier|instead|how to)\b/i.test(
+      text,
+    )
+  )
+    return null;
+  const follow = previous?.logDate;
+  const question =
+    /\b(checked off|ticked off|finished|completed|left|remaining|still to do|still pending|still on (?:my|the) list|have i done|did i do)\b/i.test(
+      text,
+    );
+  if (
+    !question &&
+    !(
+      follow &&
+      /\b(how many|what about|how much|does that leave|yesterday|today)\b/i.test(
+        text,
+      )
+    )
+  )
+    return null;
+  if (
+    !/^(?:what|which|how|did|have|is|are|show|tell|and|was|yesterday|today)\b/i.test(
+      text.trim(),
+    )
+  )
+    return null;
+  const ids = movementMentions(text);
+  if (
+    !ids.length &&
+    !(
+      follow &&
+      /^(?:and )?(?:what about (?:yesterday|today)|yesterday|today|how many|how much|what remains|what.s left)[?!. ]*$/i.test(
+        text,
+      )
+    ) &&
+    !/\b(workout|sets?|reps?|exercises?|routine|training|checked off|ticked off)\b/i.test(
+      text,
+    )
+  )
+    return null;
+  if (
+    /\b(?:homework|chores|tasks?|emails?|shopping|work project|budget|money|food|books?)\b/i.test(
+      text,
+    )
+  )
+    return null;
+  const dates = requestedDates(text);
+  if (dates && dates.length !== 1) return null;
+  const date = /\byesterday\b/i.test(text)
+    ? shift(today(), -1)
+    : /\btoday\b/i.test(text)
+      ? today()
+      : dates?.[0] ||
+        (/\d/.test(text) && text.includes(selected) ? selected : follow) ||
+        selected;
+  if (!validDate(date)) return null;
+  return { text: logSummary(date), logDate: date };
+}
+// Compare status claims against logged IDs, including moves absent from the
+// routine. A suggestion or a conditional instruction is not a log entry.
+function contradictsLog(reply, date) {
+  const { done } = dayFacts(date);
+  return reply.split(/[.!?;\n]+/).some((sentence) => {
+    if (/^\s*(?:when|if|once|after|before|until)\b/i.test(sentence))
+      return false;
+    const finished =
+      /\b(?:you(?:'re|’re| are| have|’ve|'ve)? (?:already |just )?(?:did|done|completed|logged|finished|checked off)|(?:is|are|were|was|been) (?:already )?(?:done|complete|completed|logged|finished|checked off))\b/i.test(
+        sentence,
+      );
+    const pending =
+      /\b(?:still pending|not yet (?:done|finished|completed)|still (?:left|remaining)|haven.t (?:done|finished|completed))\b/i.test(
+        sentence,
+      );
+    if (!finished && !pending) return false;
+    return movementMentions(sentence).some(
+      (id) => done.includes(catalog[id].name) !== (finished && !pending),
+    );
+  });
+}
+function checkedReply(reply, date, question = "") {
+  if (
+    /\bI(?:'ve|’ve| have| just)? (?:already )?(?:saved|deleted|updated|approved|sent|scheduled|changed|logged|renamed|set up|enabled|disabled)\b/i.test(
+      reply,
+    )
+  ) {
+    blockedSuggestions++;
+    return "No changes were made. Use the app controls to review and confirm any changes.";
+  }
+  if (
+    dayFacts(date).pending.length &&
+    /\byou(?:'re|’re| are) (?:all )?(?:done|finished)(?: for (?:the day|today)| with (?:your|the) (?:workout|routine))\b/i.test(
+      reply,
+    )
+  ) {
+    blockedSuggestions++;
+    return (
+      logSummary(date) +
+      "\nYou can stop here if you need a break. Unfinished exercises will stay unchecked."
+    );
+  }
+  if (
+    contradictsLog(reply, date) ||
+    /\byou(?:'ve|’ve| have)? (?:already |just )?(?:finished|completed|checked off|logged)\b(?=.{0,50}\b(?:workouts?|sets?|reps?|minutes?|routine|session|exercises?|training|push.?ups?|squats?|today|yesterday)\b)|\byou have \d+ .{0,40}(?:remaining|left)\b/i.test(
+      reply,
+    )
+  ) {
+    blockedSuggestions++;
+    const guidance =
+      /\b(skip|tired|exhausted|wiped|low energy)\b/i.test(question) &&
+      dayFacts(date).pending.length
+        ? "\nIf you’re tired, you can skip the remaining exercises and rest. Your log stays as it is."
+        : "";
+    return logSummary(date) + guidance;
+  }
+  return reply;
+}
+function verifyRequestedMoves(text, plan) {
+  if (!Array.isArray(plan)) return;
+  const excluded = [];
+  const positive = text
+    .replace(
+      /\b(?:replace|swap|change)\b[^,.!?]*?\b(?:with|for|to)\b/gi,
+      (match) => {
+        excluded.push(...movementMentions(match));
+        return " ";
+      },
+    )
+    .replace(
+      /\b(?:except|avoid|skip|without|remove|exclude|instead of|no)\b[^.!?;]*(?=[.!?;]|$)/gi,
+      (match) => {
+        excluded.push(...movementMentions(match));
+        return " ";
+      },
+    );
+  if (excluded.some((id) => plan.some((x) => x.id === id)))
+    throw Error(
+      "The suggestion had an exercise you excluded. Try another variation.",
+    );
+  const required = movementMentions(positive);
+  const missing = required.filter((id) => !plan.some((x) => x.id === id));
+  if (missing.length)
+    throw Error(
+      "Missing from the suggestion · " +
+        missing.map((id) => catalog[id].name).join(", ") +
+        ". Try different equipment or revise the request.",
+    );
+  if (plan.length === 0 && !/\b(?:rest|off|empty|clear|recovery)\b/i.test(text))
+    throw Error("The suggestion had no exercises. Try a different request.");
+}
