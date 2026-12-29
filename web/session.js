@@ -41,10 +41,29 @@ function soundToggle() {
   if (!state.profile.cueLevel) return "<small>Timer muted in Profile</small>";
   return `<button class="link" data-step="bell" aria-pressed="${soundOn}">Timer sound ${soundOn ? "on" : "off"}</button>`;
 }
+function savedStep(d) {
+  const s = d.resume;
+  if (!s || !["warm","move","rest","cool","bonus"].includes(s.stage) ||
+      !Number.isSafeInteger(s.elapsed) || s.elapsed < 0 || s.elapsed > 86400000)
+    return null;
+  const next = d.plan.findIndex(x => !x.done);
+  if (!d.plan.length || s.index !== next) return null;
+  if (next < 0) return ["cool","bonus"].includes(s.stage) ? s : null;
+  const x = d.plan[next];
+  return !["cool","bonus"].includes(s.stage) && x.id === s.id &&
+    (x.completedSets || 0) === s.set && !!x.sideTwo === s.side ? s : null;
+}
+function checkpointStep() {
+  const d = getDay(sessionDate);
+  const x = d.plan[index];
+  d.resume = {stage,index,elapsed:stepTime,id:x?.id || "",
+    set:x?.completedSets || 0,side:!!x?.sideTwo};
+}
 function startSession() {
   const d = getDay();
   index = d.plan.findIndex((x) => !x.done);
-  if (index < 0) return;
+  const checkpoint = savedStep(d);
+  if (index < 0 && !checkpoint) return;
   sessionDate = selected;
   stage = "preview";
   const first = d.plan[index];
@@ -52,11 +71,12 @@ function startSession() {
     index === 0 &&
     ["walk", "marchup", "march", "cycle"].includes(first.id) &&
     first.minutes >= 5;
-  const resume = completed(d) || timedLog(d);
+  const resume = checkpoint || completed(d) || timedLog(d);
   session.innerHTML =
     sessionHead("Before you begin") +
     `<h2 id="moveName" tabindex="-1">${planName(d)}</h2>
  <p>${formatted(selected)} · ${d.plan.length - completed(d)} left</p>
+ ${checkpoint ? `<div class="tip">Saved at ${duration(checkpoint.elapsed)} · ${checkpoint.stage === "move" ? esc(catalog[first.id].name) + " · Set " + (checkpoint.set + 1) : ({warm:"Warm-up",cool:"Cool down",rest:"Rest",bonus:"Extra walk"})[checkpoint.stage]}. Time away is excluded.</div>` : ""}
  <ol class="lineup">${d.plan.map((x) => `<li><button class="link" data-guide="${x.id}">${esc(catalog[x.id].name)}</button><b>${x.done ? "✓ Done" : dose(x) + (x.kg === "" ? previewLoad(x, sessionDate) : "")}</b></li>`).join("")}</ol>
  <div class="tip">${resume ? "After a long break, warm up again." : plannedWarm ? "Start easy. The first 5 minutes are your warm-up." : "Warm up gently for 5 minutes."}</div>
  <div class="step-actions">${plannedWarm && !resume ? "" : '<button data-step="warm" class="secondary">Warm up · 5 min</button>'}<button class="primary" data-step="go">${resume ? "Resume session" : plannedWarm ? "Start warm-up" : "Already warm · Start"}</button></div>
@@ -94,15 +114,17 @@ function commitTime(keepRunning = false, now = Date.now()) {
     if (limit) x.part = (x.part || 0) + used;
   }
   remaining = Math.max(0, remaining - used);
+  checkpointStep();
   // Move the time origin forward without restarting the scheduled audio cue.
   intervalStart = keepRunning ? now : 0;
   if (!keepRunning && (!limit || remaining > 0)) workoutAudio.cancel();
   persist();
 }
-function finishRecord() {
+function finishRecord(keepStep = false) {
   if (!record) return;
   stopClock();
   window.endWorkoutMusic();
+  if (!keepStep) delete getDay(sessionDate).resume;
   record.end = Date.now();
   if (!record.work && !record.rest) getDay(sessionDate).sessions.pop();
   record = null;
@@ -128,7 +150,7 @@ function updateClock() {
   if (!record || clockEnded || !el("clock")) return;
   const now = Date.now();
   let elapsed = intervalStart ? Math.max(0, now - intervalStart) : 0;
-  if (elapsed >= 60000 && (!limit || elapsed < remaining)) {
+  if (elapsed >= 15000 && (!limit || elapsed < remaining)) {
     commitTime(true, now);
     elapsed = 0;
   }
@@ -158,11 +180,11 @@ function updateClock() {
     if (transferFocus) next.focus();
   }
 }
-function showStage(next, auto = true) {
+function showStage(next, auto = true, resumeTime = 0) {
   stopClock();
   stage = next;
   clockEnded = false;
-  stepTime = 0;
+  stepTime = resumeTime;
   const d = getDay(sessionDate),
     x = d.plan[index],
     active = stage === "move",
@@ -179,7 +201,9 @@ function showStage(next, auto = true) {
       : bonus
         ? 120000
         : 300000;
-  remaining = active && limit ? Math.max(0, limit - (x.part || 0)) : limit;
+  remaining = Math.max(0, limit - (active ? (x.part || 0) : resumeTime));
+  checkpointStep();
+  persist();
   const title = active
     ? c.name
     : rest
@@ -379,7 +403,10 @@ session.onclose = () => {
         ?.focus({ preventScroll: true });
   }
 };
-window.addEventListener("pagehide", endSession);
+window.addEventListener("pagehide", () => {
+  finishRecord(true);
+  endSession();
+});
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && intervalStart && record) {
     updateClock();
@@ -422,6 +449,8 @@ session.onclick = (e) => {
   }
   if (["go", "warm", "bonus"].includes(step)) {
     beginRecord();
+    const saved = step === "go" && stage === "preview" && savedStep(getDay(sessionDate));
+    if (saved) return showStage(saved.stage, true, saved.elapsed);
     return showStage(step === "go" ? "move" : step);
   }
   if (step === "timer") {

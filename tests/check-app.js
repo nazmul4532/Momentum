@@ -38,6 +38,10 @@ const context = vm.createContext({
   confirm: () => true,
 });
 const run = (s) => vm.runInContext(s, context);
+context.el = id => document.querySelector("#" + id);
+context.window = { addEventListener() {} };
+run(fs.readFileSync(path.join(__dirname, "../web/session.js"), "utf8"));
+delete context.window;
 for (const name of [
   "guides",
   "planner",
@@ -137,10 +141,6 @@ assert.equal(
   ),
   12,
 );
-context.el = id => document.querySelector("#" + id);
-context.window = { addEventListener() {} };
-run(fs.readFileSync(path.join(__dirname, "../web/session.js"), "utf8"));
-delete context.window;
 handlers.input({target:{id:"note",value:"draft <test>"}});
 const toggle={dataset:{act:"toggle",i:"0"}};
 const event={target:{closest:selector=>selector==="[data-act]"?toggle:null}};
@@ -845,12 +845,16 @@ console.log("PASS: both week starts, all remaining lengths and 128 protected-day
   now+=65000;tick("updateClock()");
   assert.equal(saves,1);
   assert.equal(day.plan[0].part,65000);
+  assert.equal(tick("savedStep(getDay()).elapsed"),65000);
+  assert.equal(tick("savedStep({...getDay(),plan:[{id:'other'}]})"),null);
   now+=10000;tick("commitTime()");
   now+=120000;tick("updateClock()");
   assert.equal(day.sessions[0].work,75000);
   tick('stage="rest";limit=remaining=60000;intervalStart=Date.now()');
   now+=11000;tick("updateClock();commitTime()");
   assert.equal(controls.get("totalElapsed").textContent,"01:15");
+  assert.equal(tick("savedStep(getDay()).stage"),"rest");
+  assert.equal(tick("savedStep(getDay()).elapsed"),11000);
   day.plan[0].done=true;
   day.plan.push({id:"air",minutes:0,done:false});
   tick('stage="move";index=1;limit=0;intervalStart=Date.now()');
