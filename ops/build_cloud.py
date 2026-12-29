@@ -42,7 +42,7 @@ for module in modules:
     text = web(module+".js")
     if module == "studio":
         menu = web("phone.js")
-        sync = menu[:menu.index('function dialogHead(')].replace('}, 6000);','}, 120000);').replace('saveStatus("Saved on PC");','saveStatus(synced ? "Synced" : "This tab only");').replace('reconnect to PC','check connection').replace('PC disconnected','Sync unavailable')
+        sync = menu[:menu.index('async function phoneLink(')].replace('}, 6000);','}, 120000);').replace('saveStatus("Saved on PC");','saveStatus(synced ? "Synced" : "This tab only");').replace('reconnect to PC','check connection').replace('PC disconnected','Sync unavailable')
         text += "\n"+sync+"\n"+menu[menu.index("async function signOut("):]
     if module == "diary":
         text=text.replace('"Saved on PC"', '(synced ? "Synced" : "Saved in this tab")').replace("on the PC","in the cloud").replace("Autosaved to your account in the cloud.",'$'+'{synced?"Encrypted and synced to your cloud account.":"Stored only in this tab."}')
