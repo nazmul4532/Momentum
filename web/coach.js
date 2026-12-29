@@ -318,7 +318,7 @@ function resolveClarification(choice) {
   if(!pending || busy)return;
   const {kind,text}=pending;
   if(choice==="chat"){
-    const prompt=("Just give me advice about this — "+text).slice(0,480);
+    const prompt=("Just give me advice about this. "+text).slice(0,480);
     return askCompanion(prompt,true);
   }
   if(choice!=="confirm")return;
@@ -566,7 +566,7 @@ function dumbbellTurn(text) {
       .replace(/kilograms?|kilos?|kgs?/g, "")
       .replace(/\b(?:and|or|plus)\b|[,;&+]/g, " ")
       .replace(/[^\d.]+$/, "").replace(/\.$/, "").replace(/^[^\d.]*/, "");
-    const sizes = /kg|kilo/.test(q) && !/lb|pound|[-–−]|\bto\b/.test(q) && dumbbellSizes(values);
+    const sizes = /kg|kilo/.test(q) && !/lb|pound|[-\u2013−]|\bto\b/.test(q) && dumbbellSizes(values);
     if (!sizes?.length)
       return { text: "Which sizes do you have in kg per dumbbell? List them individually, for example 2.5, 5 and 7.5 kg.", inventory: rack };
     return { text: "I found " + sizes.join(", ") + " kg per dumbbell. Review the list before saving. It will replace your saved sizes and enable dumbbell workouts.", inventory: sizes };
@@ -591,7 +591,7 @@ function dumbbellTurn(text) {
       }
       suggested ||= !entered;
       const weight = entered ? x.kg : tip.kg;
-      lines.push(c.name + " — " + weight + (c.equipment === "Dumbbells" ? " kg each" : " kg") +
+      lines.push(c.name + " · " + weight + (c.equipment === "Dumbbells" ? " kg each" : " kg") +
         " · " + (entered ? "Already entered" : tip.reason));
     }
     if (unconfirmed.length)
@@ -1021,7 +1021,7 @@ function exactRoutine(text) {
     return {
       plan: null,
       reply:
-        "That list exceeds session limits. Try 5–15 reps, 10–60 seconds per interval, or up to 30 minutes of cardio.",
+        "That list exceeds session limits. Try 5 to 15 reps, 10 to 60 seconds per interval, or up to 30 minutes of cardio.",
     };
   }
 }

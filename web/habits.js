@@ -37,7 +37,7 @@ function habitRows(tracks, dates, now) {
       .map((day) => {
         const checked = day <= now && !!track.hits[day];
         return `<button data-track="${i}" data-date="${day}" aria-label="${name}, ${formatted(day)}" aria-pressed="${checked}" ${day === now ? 'aria-current="date"' : ""} ${day > now ? "disabled" : ""}>
-        <small>${formatted(day, { weekday: "short" })}</small><b>${parseDate(day).getDate()}</b><span aria-hidden="true">${checked ? "✓" : day > now ? "–" : "○"}</span></button>`;
+        <small>${formatted(day, { weekday: "short" })}</small><b>${parseDate(day).getDate()}</b><span aria-hidden="true">${checked ? "✓" : day > now ? "·" : "○"}</span></button>`;
       })
       .join("")}</div></article>`;
     })
@@ -56,7 +56,7 @@ function setupHabits() {
       dates = habitWeek(anchor);
     const label = (day) =>
       formatted(day, { month: "short", day: "numeric", year: "numeric" });
-    el("habitRange").textContent = label(dates[0]) + " – " + label(dates[6]);
+    el("habitRange").textContent = label(dates[0]) + " to " + label(dates[6]);
     el("habitNext").disabled = dates[6] >= now;
     el("habitToday").disabled = dates.includes(now);
     el("habitPrev").disabled = dates[0] <= "0001-01-07";

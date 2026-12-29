@@ -65,7 +65,7 @@ function renderToday() {
  ${selected === today() ? dailyLink() : ""}
  <div class="layout daily"><div class="stack day-main"><section class="card" id="workout"><div class="card-head"><div><h2>Workout routine</h2><b class="elapsed">◷ ${clockLabel(timedLog(d,"work"))} guided · ${clockLabel(timedLog(d,"rest"))} rest</b></div><button class="secondary" data-act="edit">Edit routine</button></div>
  ${d.plan.length ? d.plan.map(exerciseRow).join("") : '<div class="empty">No exercises scheduled.</div>'}
- <button class="link changeWorkout" data-act="coach">Adjust with ${buddyName()} →</button><div class="tip">Strength days · Warm up 5 min. Start light and rest 60–90 sec between sets. Stop for pain, dizziness or unusual breathlessness.</div></section>
+ <button class="link changeWorkout" data-act="coach">Adjust with ${buddyName()} →</button><div class="tip">Strength days · Warm up 5 min. Start light and rest 60 to 90 sec between sets. Stop for pain, dizziness or unusual breathlessness.</div></section>
  ${completed(d) || timedLog(d) ? effortPicker(d) : ""} ${total < 4 ? activityLog(d) : ""}<section class="card"><h2>Workout notes</h2><form id="noteForm"><label class="caption"><textarea aria-label="Workout notes" id="note" rows="2" maxlength="2000" placeholder="What stood out?">${esc(noteDrafts.get(selected) ?? d.note)}</textarea></label><div class="noteActions"><button class="secondary" type="submit">Save note</button><span id="noteStatus" role="status">${noteDrafts.has(selected) ? "Unsaved draft" : ""}</span></div></form></section>
  </div><div class="stack"><div class="card milestones"><div class="card-head"><h2>Next milestone</h2></div>${journey()}${badgeShelf(progressFor(), true)}</div>${weekPanel()}${total >= 4 ? activityLog(d) : ""}</div></div>`;
 }
@@ -107,8 +107,13 @@ function renderHistory() {
       : '<div class="empty">Your logged workouts will appear here.</div>'
   }</section>`;
 }
+function coachPunctuation(text) {
+  return text
+    .replace(/(\d)[ \t]*(?:[\u2013\u2014]|-{2})[ \t]*(?=\d)/g, "$1 to ")
+    .replace(/[ \t]*(?:[\u2013\u2014]|-{2})[ \t]*/g, " · ");
+}
 function coachText(m) {
-  const text = esc(m.text);
+  const text = esc(m.role === "assistant" ? coachPunctuation(m.text) : m.text);
   if(m.report)return text+renderReport(m.report);
   if (!m.chat || m.role !== "assistant") return text;
   return text
@@ -125,7 +130,7 @@ function renderCoach() {
  ${aiBlock()?'<p class="tip" role="status">'+esc(aiBlock())+'</p>':""}${reportPicker()}<div id="chatLog" role="log">${messages.length ? messages.map((m, i) => `<div class="bubble ${m.role === "user" ? "user" : ""}">${coachText(m)}${m.role === "user" && state.personal?.enabled ? `<button class="remember" data-remember="${i}">Remember</button>` : ""}${companionExtras(m, i)}</div>`).join("") : aiBlock() ? "" : state.profile.mode === "ai" ? '<div class="bubble">How are you feeling about training today?</div>' : '<div class="bubble">Open chat requires local AI.</div>'}
  ${busy ? '<div class="bubble thinking" role="status"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>Thinking…<small>You can minimize this chat.</small></div>' : ""}</div>
  ${schedulePreview()}
- ${proposal ? `<div class="proposal"><h3>Suggested routine</h3>${scopeLabel()}<ul>${proposal.length ? proposal.map((x) => `<li><button class="link" data-guide="${x.id}" data-tempo="${x.tempo || "normal"}">${esc(catalog[x.id].name)}</button> — ${dose(x)}${previewLoad(x)}${x.tempo === "slow" ? " · slow" : x.tempo === "pause" ? " · pause" : ""}</li>`).join("") : "<li>Rest day</li>"}</ul><p>Replacing this routine clears its checkmarks and weights.</p><div class="chips">${pendingStyle?.scope === "weeks" ? "" : '<button class="primary" data-act="apply">' + (pendingStyle?.scope === "save" ? "Apply & update Profile" : "Apply to this day") + "</button>"}${(!pendingStyle || pendingStyle.scope === "weeks") && selected >= today() && !/pain|injur|dizz|chest (?:pressure|tight|hurt|ache|discomfort)|faint|breathless|sick/i.test(messages.filter((m) => !m.chat && m.role === "user").at(-1)?.text || "") ? '<button class="secondary" data-act="replan">Review coming weeks</button>' : ""}<button class="secondary" data-act="dismiss">Dismiss</button></div></div>` : ""}
+ ${proposal ? `<div class="proposal"><h3>Suggested routine</h3>${scopeLabel()}<ul>${proposal.length ? proposal.map((x) => `<li><button class="link" data-guide="${x.id}" data-tempo="${x.tempo || "normal"}">${esc(catalog[x.id].name)}</button> · ${dose(x)}${previewLoad(x)}${x.tempo === "slow" ? " · slow" : x.tempo === "pause" ? " · pause" : ""}</li>`).join("") : "<li>Rest day</li>"}</ul><p>Replacing this routine clears its checkmarks and weights.</p><div class="chips">${pendingStyle?.scope === "weeks" ? "" : '<button class="primary" data-act="apply">' + (pendingStyle?.scope === "save" ? "Apply & update Profile" : "Apply to this day") + "</button>"}${(!pendingStyle || pendingStyle.scope === "weeks") && selected >= today() && !/pain|injur|dizz|chest (?:pressure|tight|hurt|ache|discomfort)|faint|breathless|sick/i.test(messages.filter((m) => !m.chat && m.role === "user").at(-1)?.text || "") ? '<button class="secondary" data-act="replan">Review coming weeks</button>' : ""}<button class="secondary" data-act="dismiss">Dismiss</button></div></div>` : ""}
  ${
    !messages.length && !busy && !proposal && !currentSchedule()
      ? `<div class="chips quickPrompts">${[

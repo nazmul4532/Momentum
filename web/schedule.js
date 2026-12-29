@@ -27,9 +27,9 @@ function upcomingSessions(start, count) {
   return dates.length === count ? dates : [];
 }
 function requestedDates(text, anchor = selected) {
-  // Expand shorthand such as "Jan 1–3" and "Dec 30, 31, Jan 1, 2 and 3".
+  // Expand shorthand such as "Jan 1-3" and "Dec 30, 31, Jan 1, 2 and 3".
   text = text.replace(
-    /\b((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)\.?\s*(\d{1,2})\b((?:(?:\s*[,–—-]\s*|\s+(?:through|and|to|until)\s+)\d{1,2}\b(?!\s*(?:reps?|min|sec|sets?|push|squat)))+)/gi,
+    /\b((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)\.?\s*(\d{1,2})\b((?:(?:\s*[,\u2013\u2014-]\s*|\s+(?:through|and|to|until)\s+)\d{1,2}\b(?!\s*(?:reps?|min|sec|sets?|push|squat)))+)/gi,
     (_, m, d, tail) => m + " " + d + tail.replace(/\d+/g, (n) => m + " " + n),
   );
   const months = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
@@ -77,7 +77,7 @@ function requestedDates(text, anchor = selected) {
   }
   const range =
     matches.length === 2 &&
-    /^\s*(?:to|through|until|[-–—])\s*$/i.test(
+    /^\s*(?:to|through|until|[-\u2013\u2014])\s*$/i.test(
       text.slice(matches[0].index + matches[0][0].length, matches[1].index),
     );
   if (keys.length === 2 && range) {

@@ -318,7 +318,7 @@ function openProfile(first = false, inventory = null) {
     const options = draft();
     const sizes = el("rackField").hidden ? p.dumbbellKg : dumbbellSizes(options.dumbbellKg);
     if (sizes === null) {
-      fields.dumbbellKg.setCustomValidity("Enter up to 32 sizes in kg (0.1–200), separated by commas. Use at most one decimal place.");
+      fields.dumbbellKg.setCustomValidity("Enter up to 32 sizes in kg (0.1 to 200), separated by commas. Use at most one decimal place.");
       return fields.dumbbellKg.reportValidity();
     }
     if (fields.displayName) {

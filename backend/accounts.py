@@ -339,7 +339,7 @@ class Accounts:
                 ):
                     raise Failure(
                         400,
-                        "Use a 3–32 character username and a password of at least 15 characters.",
+                        "Use a username of 3 to 32 characters and a password of at least 15 characters.",
                     )
                 db.execute("BEGIN IMMEDIATE")
                 if db.execute(
@@ -606,7 +606,7 @@ class Accounts:
                     if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{2,31}", name):
                         raise Failure(
                             400,
-                            "Use 3–32 letters, digits, dots, underscores or hyphens. Start with a letter or digit.",
+                            "Use 3 to 32 letters, digits, dots, underscores or hyphens. Start with a letter or digit.",
                         )
                     flow["join"] = name
                 self.flows[result["state"]] = flow
@@ -632,7 +632,7 @@ class Accounts:
                 row = db.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
                 password = data.get("password", "")
                 if not isinstance(password, str) or not 15 <= len(password) <= 256:
-                    raise Failure(400, "Choose a password of 15–256 characters.")
+                    raise Failure(400, "Choose a password of 15 to 256 characters.")
                 if not row["verifier"]:
                     if remote or not s["google_only"] or s["google_until"] <= now:
                         raise Failure(

@@ -855,3 +855,8 @@ console.log("PASS: both week starts, all remaining lengths and 128 protected-day
   assert.equal(run("activeMinutes("+JSON.stringify(day)+")"),7);
   console.log("PASS: guided time, checkpoints, pauses, rest, reps and separate manual minutes");
 }
+
+assert.match(fs.readFileSync(path.join(__dirname,"../web/index.html"),"utf8"), /<title>Momentum<\/title>/);
+assert.equal(run('coachText({role:"assistant",text:"First \\u2014 second"})'), "First · second");
+assert.equal(run('coachText({role:"user",text:"First \\u2014 second"})'), "First \u2014 second");
+assert.equal(run('coachPunctuation("10\\u201320 seconds")'), "10 to 20 seconds");
