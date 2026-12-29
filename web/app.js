@@ -332,6 +332,10 @@ document.addEventListener("click", async (e) => {
       switchAI("ai", true);
       $("#prompt").focus();
     }
+    if (a === "resolve-intent") {
+      if ($("#prompt").value.trim()) return notify("Send or clear your draft first.");
+      return resolveClarification(b.dataset.choice);
+    }
     if (a === "draft-question") {
       const question = messages.at(-1)?.followups?.[Number(b.dataset.index)];
       const field = $("#prompt");

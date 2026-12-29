@@ -73,6 +73,8 @@ Open **Coach → Preferences** and choose Warm, Playful, Direct or Calm. **Use s
 
 ### Conversation
 
+In **Auto**, a short message like “my weight” can mean advice or a report. Choose **Just advice** or **Show my records**. For an unclear workout change, you can choose **Preview workout**. You can also type your choice or continue chatting. Asking for clarification does not apply changes. Explicit requests such as “Show my weight history” still use local records and respect report permissions.
+
 For everyday advice, open **Coach → Turn on local AI**. Ask about anything from cooking to a tricky conversation. **Auto** lets you talk through a problem before deciding what to do. Try “I keep stopping after three days” and explain what happened last time. You can ask what would make a workout easier without applying a change. When you want a preview, ask for a specific day or use **Workout**. The quick workout buttons always request a preview. Choose **Chat** for answers only or **Workout** to explicitly request a preview. You can ask follow-up questions while reviewing a preview. Only applying a preview changes your workout.
 
 With local AI in **Auto**, ask where to find a feature. Coach can suggest a shortcut from your current menu. Tap it to open the screen. For example, on the owner’s PC, ask “Where can I allow users?” and tap **Open Admin**. Check the signup reference with your family member before approving.

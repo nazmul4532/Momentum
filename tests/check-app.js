@@ -625,3 +625,144 @@ run(`(()=>{
   state=original; selected=previousDate;
 })()`);
 console.log("PASS: inventory review, available sizes, hard sessions, history and unconfirmed loads");
+
+const intentCases = {
+  "chat": [
+    "I feel low on energy today",
+    "My energy has changed since last week",
+    "My muscles feel tight after my last workout",
+    "Last week I missed a workout and feel guilty",
+    "I struggle with consistency",
+    "I want to track my weight",
+    "How often should I weigh myself?",
+    "How many calories did I burn last week?",
+    "My habits are a mess",
+    "How can I build consistency?",
+    "I broke my streak today",
+    "What about last week?",
+    "I love my vinyl records",
+    "I finished my workout last week",
+    "How much energy does my PC use?",
+    "How many sessions are left in my therapy course?",
+    "Show me my current workout",
+    "Can you show me how to track my weight?",
+    "What are good habits for my first week?",
+    "I want to try squats",
+    "I need energy for my workout",
+    "How do I know my workouts are working?",
+    "plan my training for an interview",
+    "How much weight should I use for rows?",
+    "I can't keep up with my workouts this week",
+    "I'm worried about my weight gain this year",
+    "what's left in my morning routine",
+    "Did I do the right thing by skipping my workout?",
+    "My left knee hurts after squats",
+    "How do I do a left side plank?",
+    "What is a set in tennis?",
+    "I did my best today",
+    "my new workout routine",
+    "am I getting stronger or do I need to train harder?",
+    "today I feel great",
+    "no more reports please",
+    "Can we talk about my weight?",
+    "could you help me choose a workout for this week",
+    "What about energy drinks?",
+    "why did my weight change this week?",
+    "i don't want to track my weight",
+    "How much energy do I need for training today?",
+    "my energy today is low",
+    "i am training for a 5k next week",
+    "My main goal is to slim down and feel stronger physically",
+    "How many hours should I sleep after a workout?",
+    "No changes please, what if I use dumbbells?",
+    "Don't show my training history",
+    "I feel like my energy is dropping this month",
+    "Tell me how to improve my workout consistency",
+    "I need workout ideas",
+    "Show me how to build stronger muscles",
+    "What's a good habit before my workout?",
+    "How much does my cat weigh?",
+    "How do I check off a finished workout?",
+    "I have no energy today",
+    "show me my plans for next week",
+    "What do you do for fun?",
+    "Can you give my cactus a name?",
+    "How much does my backpack weigh?",
+    "Can you explain what left means in a workout?"
+  ],
+  "ask": [
+    "My weight",
+    "My workouts last week",
+    "I have 15 minutes",
+    "Make it easier",
+    "what about my energy?",
+    "my energy",
+    "my habits",
+    "rest day",
+    "make it shorter",
+    "freehand only"
+  ],
+  "report": [
+    "How much do I weigh?",
+    "Show my weight history",
+    "can you show me my last 7 days?",
+    "How many workouts did I complete last month?",
+    "show my progress over time",
+    "Which muscles have I neglected?",
+    "Show my workout history",
+    "My personal best",
+    "How consistent have I been this month?",
+    "When did I last do pushups?",
+    "how are my habits going?",
+    "How am I doing this week?",
+    "how's my progress?",
+    "show me my last workout",
+    "i want to know my weight",
+    "what is my streak?",
+    "Am I getting stronger?",
+    "What was my weight last month?",
+    "Can I see my weight history?",
+    "show my streak"
+  ],
+  "log": [
+    "How many sets are left today?",
+    "did i do all my sets today?",
+    "Did I finish my workout today?"
+  ],
+  "card": [
+    "Show my training progress",
+    "show me how to do a plank",
+    "Which badge can I unlock next?"
+  ],
+  "plan": [
+    "Create my next three workouts",
+    "Plan my next 3 sessions",
+    "Build a 20 minute cardio workout"
+  ]
+};
+for (const [expected,questions] of Object.entries(intentCases)) {
+  for (const question of questions) {
+    context.testQuestion = question;
+    const actual=run(`(()=>{
+      const q=testQuestion;
+      if(ambiguousRequest(q,null,false))return "ask";
+      if(reportIntent(q)?.report)return "report";
+      if(factualTurn(q))return "log";
+      if(lookupCard(q))return "card";
+      if(directPlanRequest(q)||wantsWorkout(q))return "plan";
+      return "chat";
+    })()`);
+    assert.equal(actual,expected,question);
+  }
+}
+console.log("PASS: "+Object.values(intentCases).flat().length+" conversation routing cases");
+
+run(`(()=>{
+  const last={report:{kinds:["training"],range:["",today()],ids:[]}};
+  for (const q of ["And I feel tired this week","What about my energy drinks?", "This week I missed my workouts","How about tips for better habits?"]) {
+    if (reportIntent(q,last) || reportIntent(q,last,"training")) throw Error("Topic switch: "+q);
+  }
+  if (!reportIntent("And my habits?",last)?.report) throw Error("Report follow-up");
+  if (ambiguousRequest("15 minutes",{suggested:true,text:"How long do you have?"},false)) throw Error("Answered question");
+  if (ambiguousRequest("Make it easier",null,true)) throw Error("Existing preview");
+})()`);

@@ -244,8 +244,10 @@ function directPlanRequest(text) {
 }
 function wantsWorkout(text, pending = false) {
   const t = requestBody(text);
+  if (discussionOnly(t) || describesGoal(t) ||
+      /^(?:i want|i need) (?:to (?:try|understand|learn|talk|discuss)|energy|help|motivation)/.test(t)) return false;
   if (
-    /\b(?:preferences?|settings?|checklists?|quiz|flashcards?|badges?|achievements?|progress|guides?|illustrations?|advice|tips|learn|understand|buy|shopping|explain|meal|meals|recipe|study|vacation|trip|budget|presentation|interview|meeting|homework|sleep routine|morning routine|evening routine|skincare|work schedule)\b/.test(
+    /\b(?:preferences?|settings?|ideas?|checklists?|quiz|flashcards?|badges?|achievements?|progress|guides?|illustrations?|advice|tips|learn|understand|buy|shopping|explain|meal|meals|recipe|study|vacation|trip|budget|presentation|interview|meeting|homework|sleep routine|morning routine|evening routine|skincare|work schedule)\b/.test(
       t,
     )
   )
@@ -291,13 +293,50 @@ function wantsWorkout(text, pending = false) {
   );
 }
 
-async function askCompanion(text) {
+// Choices are produced locally and expire on the next message. A model
+// cannot supply button actions, change mode, or approve its own proposal.
+function clarifyIntent(text,kind){
+  const workout=kind==="workout";
+  return {
+    role:"assistant",chat:true,privateReport:true,
+    text:workout?"Would you like a workout preview or just advice?":
+      "Do you want advice or a look at your "+reportLabels[kind].toLowerCase()+" history?",
+    clarification:{kind,text}
+  };
+}
+function ambiguousRequest(text,last,pending){
+  const q=requestBody(text).replace(/[?.!]+$/,"").trim();
+  if(last?.suggested && /\?\s*$/.test(last.text) && !last.report) return null;
+  if(!pending && /^(?:make it (?:easier|harder|shorter|longer)|(?:i (?:only )?have )?\d+ (?:mins?|minutes?)|(?:more|less) (?:cardio|strength)|(?:use )?(?:bodyweight|dumbbells?|freehand) only|rest day|no jumping|change it|easier|harder)$/.test(q))
+    return clarifyIntent(text,"workout");
+  if(historySignal(text,last)!=="unclear")return null;
+  const kind=/\bweight\b/.test(q)?"weight":/\benergy\b/.test(q)?"energy":/\bhabits?\b/.test(q)?"habits":/\bmuscles\b/.test(q)?"muscles":"training";
+  return clarifyIntent(text,kind);
+}
+function resolveClarification(choice) {
+  const pending=messages.at(-1)?.clarification;
+  if(!pending || busy)return;
+  const {kind,text}=pending;
+  if(choice==="chat"){
+    const prompt=("Just give me advice about this — "+text).slice(0,480);
+    return askCompanion(prompt,true);
+  }
+  if(choice!=="confirm")return;
+  if(kind==="workout")return sendCoach(text,null,true);
+  if(!Object.hasOwn(reportLabels,kind))return;
+  const range=reportPeriod(text);
+  const result=range?makeReport([kind],range,movementMentions(text),text):{text:"Which past dates should I use?"};
+  messages.push({role:"user",text:"Show my records",chat:true,privateReport:true},
+    {role:"assistant",chat:true,privateReport:true,...result});
+  paintCoach();
+}
+async function askCompanion(text, plain = false) {
   const token = requestVersion;
   const field = $("#prompt");
-  const interactive = $("#coachMode").value === "auto" &&
-    !discussionOnly(text) && !describesGoal(text);
-  const fact =
-    reportIntent(text, messages.at(-1)) || factualTurn(text, messages.at(-1));
+  const interactive = !plain && $("#coachMode").value === "auto" &&
+    !discussionOnly(text) && !describesGoal(text) &&
+    !/^(?:i (?:feel|felt|struggle|struggled|am worried|broke|have no)|i['’]m (?:worried|struggling)|my .+ (?:feels?|hurts?))\b/i.test(text);
+  const fact = !plain && (reportIntent(text, messages.at(-1)) || factualTurn(text, messages.at(-1)));
   if (fact) {
     field.value = "";
     messages.push(
@@ -409,7 +448,7 @@ async function askCompanion(text) {
     context = JSON.stringify(general);
   }
   field.value = "";
-  messages.push({ role: "user", text, chat: true });
+  messages.push({ role: "user", text: plain ? "Just advice" : text, chat: true });
   busy = true;
   paintCoach();
   try {
@@ -432,6 +471,11 @@ async function askCompanion(text) {
       answer.workout === true &&
       token === requestVersion
     ) {
+      if (!wantsWorkout(text, !!(proposal || currentSchedule()))) {
+        messages.at(-1).privateReport=true;
+        messages.push(clarifyIntent(text,"workout"));
+        return;
+      }
       messages.pop();
       busy = false;
       field.value = text;
@@ -445,6 +489,11 @@ async function askCompanion(text) {
       Object.hasOwn(reportLabels, answer.report)
     ) {
       const data = reportIntent(text, messages.at(-2), answer.report);
+      if (!data && !answer.reply) {
+        messages.at(-1).privateReport = true;
+        messages.push(clarifyIntent(text,answer.report));
+        return;
+      }
       if (data) {
         messages.at(-1).privateReport = true;
         messages.push({ role: "assistant", chat: true, ...data });
@@ -559,6 +608,26 @@ async function sendCoach(t, feedback = null, routed = false) {
   const base = trainingStyle(),
     exact = exactRoutine(t);
   const mode = $("#coachMode").value;
+  if (!feedback && !routed && mode==="auto") {
+    if (messages.at(-1)?.clarification) {
+      const reply=t.toLowerCase().replace(/[.!?]+$/,"");
+      const workout=messages.at(-1).clarification.kind==="workout";
+      const chat=/^(?:just )?(?:advice|chat|talk|discuss|tips|advice please|talk about it|just talk)$/.test(reply);
+      const confirm=workout?/^(?:workout|preview|preview workout|plan|draft it)$/.test(reply):
+        /^(?:show (?:me )?(?:my )?(?:logs|records|history|report)|report|records|history|logs)$/.test(reply);
+      if(chat||confirm){
+        $("#prompt").value="";
+        return resolveClarification(chat?"chat":"confirm");
+      }
+    }
+    const clarify=ambiguousRequest(t,messages.at(-1),!!(proposal || currentSchedule()));
+    if(clarify){
+      $("#prompt").value="";
+      messages.push({role:"user",text:t,chat:true,privateReport:true},clarify);
+      paintCoach();
+      return;
+    }
+  }
   const localTurn = !feedback && !routed && (
     /^(?:hey[, ]+)?(?:who are you|what(?:['’]s| is) your name|what should i call you|what are you called)[?!. ]*$/i.test(t)
       ? { text: "I’m " + buddyLabel() + ", your training buddy." }
