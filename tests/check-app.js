@@ -307,11 +307,11 @@ assert.ok(
   ),
 );
 run(`(()=>{
-  if (angleKinds.size !== 95) throw Error("Check second-view coverage");
-  for (const id of angleKinds.keys()) {
+  if (angleKinds.size !== Object.keys(catalog).length) throw Error("Check second-view coverage");
+  for (const id of Object.keys(catalog)) {
     const double = demoFrame(id, 350);
     const single = demoFrame(id, 350, "normal", false);
-    if (!double.includes("268 132") || !single.includes("160 132") || pose(id,0).includes("268 132"))
+    if (!double.includes("<text") || !double.includes("268 132") || !single.includes("160 132") || pose(id,0).includes("268 132"))
       throw Error("Wrong diagram layout: " + id);
   }
   for (const id of Object.keys(catalog)) {
