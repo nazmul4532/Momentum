@@ -1,6 +1,6 @@
-# Optional hosted Coach beta
+# Momentum Cloud operations
 
-[Guest build](../README.md) · [Launch checklist](../docs/public-deployment.md)
+[Cloud quick start](../README.md) · [How hosting works](../docs/public-deployment.md) · [Storage choices](../docs/editions.md)
 
 [Momentum Cloud](https://momentum.nazlab.workers.dev/) is live. The deployed Worker uses the shared training interface and a cloud-only browser adapter. Google sign-in creates an account without an invitation. The account menu shows a code under Cloud account. Choose cloud sync for cross-device progress, or tab-only use for temporary workouts. Cloud and Personal databases are independent. The shared dashboard includes Profile, workouts, Progress, Journal, reminders and Neko. The mobile web manifest uses the shared black headband mascot.
 
@@ -22,12 +22,21 @@ wrangler deploy --dry-run --config wrangler.jsonc
 
 Tests use synthetic identities, SQLite and a simulated AI response. No provider secrets are required. A dry run checks packaging only.
 
-## Prepare hosted sign-in
+## Provision a new environment
 
 1. Obtain owner approval before deployment. Confirm a dedicated [Free account](https://developers.cloudflare.com/workers/platform/limits/) without payment details. Keep preview routes off. Use only this Worker with run_worker_first enabled. Never publish the standalone guest bundle. The sign-in page will be publicly reachable once routing is enabled.
-2. Use an ignored wrangler.local.jsonc beside the checked-in configuration. Keep Worker name `momentum` and ORIGIN `https://momentum.nazlab.workers.dev`. Confirm the account subdomain before enabling a route. Keep both rate-limit bindings. Bind an isolated [D1 database](https://developers.cloudflare.com/d1/platform/pricing/) as DB and initialize it with schema.sql. Never copy Personal data or credentials.
+2. Use an ignored wrangler.local.jsonc beside the checked-in configuration. Keep Worker name `momentum` and ORIGIN `https://momentum.nazlab.workers.dev`. Confirm the account subdomain before enabling a route. Keep the login, AI and storage rate-limit bindings. Bind an isolated [D1 database](https://developers.cloudflare.com/d1/platform/pricing/) as DB and initialize it with schema.sql. Never copy Personal data or credentials.
 3. Create a separate [Google web client](https://developers.google.com/identity/openid-connect/openid-connect) for testing with the exact redirect `https://momentum.nazlab.workers.dev/beta/callback`. Store GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET as Worker secrets. Google test-mode restrictions can still apply until the OAuth project is ready for production. Start with routes disabled. For an approved sign-in test, restore the hourly cleanup schedule `17 * * * *` and set BETA_ENABLED to yes. Confirm the cleanup schedule is active before admitting users. Verify signed-out requests cannot load the library or workout assets. Test consent, cancellation, expiry and sign-out with two identities.
 4. Keep AI_ENABLED off until privacy disclosures, consent and the [free allocation](https://developers.cloudflare.com/workers-ai/platform/pricing/) have been checked. Test [Gemma 4](https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/) with synthetic prompts first. Bind Workers AI as AI and set AI_ENABLED to yes for approved tests only. Test outages, concurrent requests, cleanup and rollback before launch. Revert both flags to no and remove routes to end testing.
+
+## Update the existing deployment
+
+Use the existing database, Google client and Worker secrets. Preserve the original DATA_KEY. Replacing it without migrating records makes prior saves unreadable. Skip provisioning for normal releases.
+
+1. Run the local checks above. Compare the target, route, flags, schedule and bindings against the current live configuration. Keep secrets outside source control.
+2. For a release, run `wrangler deploy --config wrangler.local.jsonc` from the cloud directory. Record the deployed version and Git commit. Documentation-only changes need no deployment.
+3. Verify the sign-in page, protected routes, sign-in and sign-out. With a test account, save a sample workout and journal entry, reload and check a second browser. Verify a different account cannot see them. Confirm tab-only changes disappear on reload. Use synthetic data for AI checks.
+4. If the release breaks saves, suspend writes and investigate. For a code regression, roll back to a compatible Worker version. Database recovery is a separate [incident procedure](../docs/public-deployment.md#recovery).
 
 ## Data and limits
 

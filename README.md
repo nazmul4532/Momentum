@@ -1,8 +1,28 @@
 # Momentum Cloud
 
-[Open the hosted beta](https://momentum.nazlab.workers.dev/) · [Cloud build and operations](cloud/README.md)
+[Open Momentum](https://momentum.nazlab.workers.dev/) · [Compare editions](docs/editions.md) · [Hosting and recovery](docs/public-deployment.md) · [Operator guide](cloud/README.md)
 
-Use the top-right account menu for Profile and Cloud account. Choose **Sync my progress** for encrypted cloud saves, or **Use this tab only** for a temporary session. The Journal opens from the main navigation. Fitness exports exclude journal entries.
+Momentum Cloud is the hosted fitness companion. It runs in your browser on a phone or desktop, even when the Personal PC is off. This is the `public-staging` branch. For Windows and private family access, visit [Momentum Personal](https://github.com/nazmul4532/Momentum/tree/main).
+
+## Start and keep your progress
+
+1. Sign in with Google. New Cloud accounts register automatically.
+2. Choose **Sync my progress** to keep workouts, weight, habits, settings, saved memories and journal entries across devices. **Use this tab only** clears temporary work on reload. You can enable sync from the banner before leaving.
+3. Open **Today** and choose **Begin workout**. After finishing, select **Save note** for any workout note. Journal entries autosave separately.
+4. Check **Cloud account** in the top-right menu for **Synced** before switching devices. Use the same Google account on the other device. Work on one device at a time.
+
+Even with the same email, your Personal history stays on the PC. Cloud uses its own encrypted D1 records. Fitness JSON exports exclude journals. Read [what survives a reload and how to handle a conflict](docs/editions.md#what-survives-in-cloud).
+
+## Service overview
+
+Cloudflare Workers handles Google sign-in, the shared training interface and account checks. Workers AI powers optional Gemma 4 coaching. The built-in planner is available without AI. Cloud has no connection to your Personal GPU. D1 provides rolling recovery. There is currently no independent automatic Cloud archive.
+
+- [Daily use](docs/user-guide.md) covers the shared workout, companion and journal features. Windows-only sections apply to Personal.
+- [How Cloud is hosted](docs/public-deployment.md) traces requests, sync, AI limits and recovery.
+- [Build, test and administer the Worker](cloud/README.md) describes deployment configuration and operational checks.
+
+<details>
+<summary>Developer reference for the historical guest prototype</summary>
 
 ## Standalone guest prototype
 
@@ -18,34 +38,4 @@ The shared illustration library comes from reviewed Personal sources. To bring o
 
 Never serve the repository root, run the inherited Windows launcher from this checkout or publish the Personal backend. The separate Worker runs the shared training UI. Review [the public deployment plan](docs/public-deployment.md) before any release.
 
----
-
-# Momentum
-
-A Windows fitness companion with guided workouts, habits, goals, a private journal, family accounts and optional local AI with user-approved memory. Android installation uses private Tailscale HTTPS. The PC hosts the app. Family members can also use their own phones over Tailscale.
-
-**New owner?** Open `Momentum.exe` on the PC and select **Create owner account**. Your first account is also your personal workout profile. [Follow the first-run guide](docs/getting-started.md).
-
-**Replacing a PC?** [Restore the family database first](docs/recovery.md). Creating an empty account can complicate recovery.
-
-## Find a guide
-
-The notes below describe the inherited Personal sources. See [Coach reports and the owner pause switch](docs/user-guide.md#personal-reports) or the [public beta plan](docs/public-deployment.md).
-
-| I want to… | Start here |
-| --- | --- |
-| Create the owner account and confirm my first backup | [Getting started](docs/getting-started.md) |
-| Sign in, invite family, link Google or connect a phone | [Accounts and phones](docs/accounts-and-phones.md) |
-| Plan a workout, use Coach, customize your cat or write a journal | [Daily use](docs/user-guide.md) |
-| Find the database, understand the schedule or check a backup | [Backup policy and locations](docs/backups.md) |
-| Recover a lost PC or inspect an older snapshot | [Recovery procedure](docs/recovery.md) |
-| Build from source or run tests | [Development](docs/development.md) |
-| See planned improvements and priorities | [To-do list](docs/roadmap.md) |
-| Understand privacy and security limitations | [Security](SECURITY.md) |
-
-## Where everything lives
-
-- **Source** · [github.com/nazmul4532/Momentum](https://github.com/nazmul4532/Momentum). A fresh clone requires a Windows build. Git excludes the executable, family data, keys and backups.
-- **Live database** · `%LOCALAPPDATA%\Momentum\family.sqlite3` under the host Windows account.
-- **Backups** · with the Windows task installed, normal desktop exit checks for changes and keeps up to **three** encrypted snapshots in `G:\Momentum\Backups`. The app does not run a periodic backup timer.
-- **Recovery** · use the matching `Recovery-Key.txt` with the backup utility. Keep key contents out of Git, screenshots and support messages. The offline kit's `RESTORE.txt` explains where to look.
+</details>

@@ -1,5 +1,7 @@
 # Daily use
 
+This guide uses Personal labels. For Cloud, see [which features and saves carry over](editions.md). Cloud uses **Synced** where Personal shows **Saved on PC**. Windows setup, pairing and family controls apply only to Personal.
+
 [Home](../README.md) · [First launch](getting-started.md) · [Accounts and phones](accounts-and-phones.md) · [Backup policy](backups.md)
 
 ## Find your way around
