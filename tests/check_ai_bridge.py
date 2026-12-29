@@ -247,6 +247,16 @@ try:
             )
         )
 
+    with patch.object(
+        server, "local_chat", side_effect=[select("conversation"), "Here."]
+    ) as call:
+        with send_chat(member_auth) as r:
+            assert json.load(r) == {"reply": "Here."}
+        system = call.call_args.args[0]["messages"][0]["content"]
+        assert "Signed-in role: family member" in system
+        assert "Rhythm lab" in system and '"Admin":' not in system
+        assert chat["context"] not in system
+
     with patch.object(server, "local_chat", return_value=select("access")):
         with send_chat(auth) as r:
             assert json.load(r)["destination"] == "Admin"
