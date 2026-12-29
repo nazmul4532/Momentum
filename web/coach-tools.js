@@ -500,6 +500,21 @@ function checkedReply(reply, date, question = "") {
   }
   if (
     contradictsLog(reply, date) ||
+    (/\b(skip|tired|exhausted|wiped|low energy|what(?:'s| is) left)\b/i.test(
+      question,
+    ) &&
+      !/\b(repeat|again|another)\b/i.test(question) &&
+      reply
+        .split(/[.!?;\n]+/)
+        .some(
+          (sentence) =>
+            /\b(?:suggest|recommend|try|stick to|focus on|start with|doing|finish with)\b/i.test(
+              sentence,
+            ) &&
+            movementMentions(sentence).some((id) =>
+              dayFacts(date).done.includes(catalog[id].name),
+            ),
+        )) ||
     /\byou(?:'ve|’ve| have)? (?:already |just )?(?:finished|completed|checked off|logged)\b(?=.{0,50}\b(?:workouts?|sets?|reps?|minutes?|routine|session|exercises?|training|push.?ups?|squats?|today|yesterday)\b)|\byou have \d+ .{0,40}(?:remaining|left)\b/i.test(
       reply,
     )

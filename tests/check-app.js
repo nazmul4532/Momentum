@@ -444,7 +444,8 @@ run(`(()=>{
  check(!factualTurn("What exercises did my wife finish today?",fact));
  check(checkedReply("I updated your profile",k).includes("No changes"));
  check(checkedReply("You're done for the day",k).includes("Remaining"));
- check(checkedReply("You're done with the chair squats and glute bridges.",""+k,"What should I skip?").includes("skip the remaining"));
+ check(checkedReply("You're done with the chair squats and glute bridges.",k,"What should I skip?").includes("skip the remaining"));
+ check(checkedReply("I'd suggest doing just the wall push-ups.",k,"I'm wiped. What would you skip?").includes("skip the remaining"));
  check(contradictsLog("Wall push-ups are still pending.",k));
  check(!contradictsLog("Wall push-ups are logged.",k));
  check(!contradictsLog("Once you are done with chair squats, rest.",k));
