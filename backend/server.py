@@ -10,7 +10,7 @@ import ipaddress
 import copy
 from backend.planner import week_request, week_result
 
-import json, os, re, webbrowser, threading, argparse
+import json, os, re, webbrowser, threading, argparse, time
 
 ROOT = Path(__file__).resolve().parents[1] / "web"
 OLLAMA = "http://127.0.0.1:11434"
@@ -701,11 +701,30 @@ class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=str(ROOT), **kw)
 
+    def usage_snapshot(self, generation):
+        try:
+            return self.runtime.usage(generation)
+        except Exception:
+            # Optional diagnostics must never interrupt a request or its cleanup.
+            return None
+
     def json_response(self, obj, code=200):
         b = json.dumps(obj).encode()
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(b)))
+        metrics = getattr(self, "request_usage", None)
+        if metrics:
+            self.request_usage = None
+            worker, start, initial = metrics
+            final = self.usage_snapshot(worker)
+            if final:
+                elapsed = max(0.001, time.monotonic() - start)
+                cpu = round(
+                    100 * (final[0] - initial[0]) / elapsed / (os.cpu_count() or 1), 1
+                )
+                self.send_header("X-Coach-CPU", str(min(100, max(0, cpu))))
+                self.send_header("X-Coach-RAM-MiB", str(final[1]))
         self.end_headers()
         try:
             self.wfile.write(b)
@@ -892,6 +911,10 @@ class Handler(SimpleHTTPRequestHandler):
                 raise ValueError("Invalid prompt")
             if self.runtime:
                 generation = self.runtime.start()
+                if user["owner"] and not self.remote:
+                    usage = self.usage_snapshot(generation)
+                    if usage:
+                        self.request_usage = (generation, time.monotonic(), usage)
             if model not in local_models():
                 return self.json_response(
                     {"error": "Choose an installed local model in Settings."}, 400

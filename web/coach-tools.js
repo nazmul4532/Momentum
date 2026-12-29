@@ -250,3 +250,73 @@ function companionExtras(m, i) {
       : "")
   );
 }
+
+// Tab lifetime only. Never store URLs, prompts, answers, account IDs or tokens.
+const coachSamples = [];
+let blockedSuggestions = 0;
+function recordCoachRequest(elapsed, response) {
+  const metric = (name) => {
+    const raw = response?.headers?.get(name);
+    return raw != null && Number.isFinite(+raw) ? +raw : null;
+  };
+  coachSamples.push({
+    ms: Math.round(elapsed),
+    ok: !!response?.ok,
+    cpu: metric("X-Coach-CPU"),
+    ram: metric("X-Coach-RAM-MiB"),
+  });
+  if (coachSamples.length > 50) coachSamples.shift();
+}
+function qualityPanel() {
+  const values = (key) =>
+    coachSamples
+      .map((x) => x[key])
+      .filter(Number.isFinite)
+      .sort((a, b) => a - b);
+  const times = values("ms"),
+    mid = Math.floor(times.length / 2);
+  const median = times.length
+    ? ((times[mid] + times[Math.floor((times.length - 1) / 2)]) / 2000).toFixed(
+        2,
+      ) + " s"
+    : "—";
+  const stats = [
+    ["Requests", times.length],
+    ["Failed", coachSamples.filter((x) => !x.ok).length],
+    ["Median time", median],
+    [
+      "Last request",
+      times.length ? (coachSamples.at(-1).ms / 1000).toFixed(2) + " s" : "—",
+    ],
+  ];
+  if (typeof ownerPC !== "undefined" && ownerPC) {
+    const cpu = values("cpu"),
+      ram = values("ram");
+    stats.push(
+      [
+        "Worker CPU",
+        cpu.length
+          ? (cpu.reduce((a, b) => a + b, 0) / cpu.length).toFixed(1) + "%"
+          : "—",
+      ],
+      ["High RAM sample", ram.length ? ram.at(-1) + " MiB" : "—"],
+    );
+  }
+  return `<details class="coachQuality"><summary>Coach diagnostics</summary>
+    <dl>${stats.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>
+    <p>Last 50 local AI requests in this tab. One message can use several requests.</p>
+    ${values("cpu").length ? "<p>PC worker CPU averaged per request. RAM sampled at response time. Shared sessions can overlap.</p>" : ""}
+    <p>Suggestions blocked this session · ${blockedSuggestions}</p>
+    <button type="button" class="secondary" data-clear-metrics>Clear diagnostics</button></details>`;
+}
+document.addEventListener("click", (e) => {
+  if (!e.target.hasAttribute?.("data-clear-metrics")) return;
+  coachSamples.length = 0;
+  blockedSuggestions = 0;
+  const section = e.target.closest(".coachQuality");
+  section.innerHTML = qualityPanel().replace(
+    /^<details[^>]*>|<\/details>$/g,
+    "",
+  );
+  section.querySelector("summary").focus();
+});

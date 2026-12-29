@@ -2,6 +2,7 @@
 
 import os, socket, subprocess, threading, time, sys
 from pathlib import Path
+import pywintypes
 import win32api, win32con, win32gui, win32job, win32process
 from backend import server
 
@@ -207,6 +208,31 @@ class Runtime:
                 time.sleep(0.1)
         self.release(owner)
         raise ConnectionError("Could not start Ollama")
+
+    def usage(self, owner):
+        """Take a job-only snapshot without starting a sampler or loading a model."""
+        with self.lock:
+            if not owner or self.job is not owner:
+                return None
+            totals = win32job.QueryInformationJobObject(
+                owner, win32job.JobObjectBasicAccountingInformation
+            )
+            cpu = (totals["TotalKernelTime"] + totals["TotalUserTime"]) / 1e7
+            size = 0
+            for pid in win32job.QueryInformationJobObject(
+                owner, win32job.JobObjectBasicProcessIdList
+            ):
+                try:
+                    handle = win32api.OpenProcess(0x410, False, pid)
+                    try:
+                        size += win32process.GetProcessMemoryInfo(handle)[
+                            "WorkingSetSize"
+                        ]
+                    finally:
+                        handle.Close()
+                except (OSError, pywintypes.error):
+                    continue
+            return cpu, round(size / 2**20)
 
     def release(self, owner):
         with self.lock:

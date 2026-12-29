@@ -56,13 +56,17 @@ function leave() {
 async function api(path, options = {}) {
   const headers = { ...options.headers };
   if (loginToken) headers.Authorization = "Bearer " + loginToken;
-  const response = await fetch(path, {
-    ...options,
-    headers,
-    cache: "no-store",
-  });
-  if (response.status === 401 && loginToken) leave();
-  return response;
+  const measure = ["/api/chat", "/api/week", "/api/coach"].includes(path);
+  const start = performance.now();
+  let response;
+  try {
+    response = await fetch(path, { ...options, headers, cache: "no-store" });
+    if (response.status === 401 && loginToken) leave();
+    return response;
+  } finally {
+    if (measure && typeof recordCoachRequest === "function")
+      recordCoachRequest(performance.now() - start, response);
+  }
 }
 async function postAccount(action, data = {}) {
   const r = await api("/api/" + action, {
