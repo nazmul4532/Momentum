@@ -36,12 +36,8 @@ function reply(status, body = "", cookies = [], location) {
 }
 const redirect = (location, cookies) => reply(303, "", cookies, location);
 const limited = () =>
-  reply(
-    429,
-    'Too many requests. Please try later. <a href="/">Guest workouts</a>',
-  );
-const unavailable = () =>
-  reply(503, 'Beta unavailable. <a href="/">Guest workouts</a>');
+  reply(429, 'Too many requests. Please try later. <a href="/">Workouts</a>');
+const unavailable = () => reply(503, "Private beta unavailable.");
 const ready = (env) =>
   !!(
     env.BETA_ENABLED === "yes" &&
@@ -53,10 +49,22 @@ const ready = (env) =>
   );
 const aiOn = (env) => !!(env.AI_ENABLED === "yes" && env.AI && env.ASK_LIMIT);
 
-async function beta(req, env, url, identify) {
-  if (!ready(env)) return unavailable();
-  if (!env.ORIGIN?.startsWith("https://") || url.origin !== env.ORIGIN)
-    return reply(403);
+// Rotate session keys whenever the invite list changes.
+const sessionKey = (env, token) =>
+  digest(JSON.stringify([token, env.BETA_INVITES]));
+async function currentUser(req, env) {
+  const token = readCookie(req, session);
+  return (
+    valid(token) &&
+    (await env.DB.prepare(
+      "SELECT subject FROM sessions WHERE id=? AND expires>?",
+    )
+      .bind(await sessionKey(env, token), now())
+      .first())
+  );
+}
+
+async function beta(req, env, url, identify, invited) {
   if (
     ![
       "/beta",
@@ -121,7 +129,7 @@ async function beta(req, env, url, identify) {
     if (!consumed) return failed();
     let subject;
     try {
-      subject = await identify(env, code, verifier, nonce);
+      subject = await identify(env, code, verifier, nonce, invited);
     } catch {
       return failed();
     }
@@ -130,21 +138,14 @@ async function beta(req, env, url, identify) {
     await env.DB.prepare(
       "INSERT INTO sessions(id,subject,expires) VALUES(?,?,?)",
     )
-      .bind(await digest(token), subject, now() + 28800)
+      .bind(await sessionKey(env, token), subject, now() + 28800)
       .run();
     return redirect("/beta", [
       cookie(flow, "", 0),
       cookie(session, token, 28800),
     ]);
   }
-  const token = readCookie(req, session);
-  const user =
-    valid(token) &&
-    (await env.DB.prepare(
-      "SELECT subject FROM sessions WHERE id=? AND expires>?",
-    )
-      .bind(await digest(token), now())
-      .first());
+  const user = await currentUser(req, env);
   if (path === "/beta" && req.method === "GET")
     return reply(
       200,
@@ -242,8 +243,19 @@ export function makeWorker(identify = exchange) {
     async fetch(req, env) {
       try {
         const url = new URL(req.url);
+        if (!env.ORIGIN?.startsWith("https://") || url.origin !== env.ORIGIN)
+          return reply(403);
+        const invited = (env.BETA_INVITES || "")
+          .toLowerCase()
+          .split(",")
+          .map((s) => s.trim());
+        if (
+          !ready(env) ||
+          !invited.every((email) => /^[a-z0-9.]+@gmail[.]com$/.test(email))
+        )
+          return unavailable();
         if (url.pathname === "/beta" || url.pathname.startsWith("/beta/"))
-          return await beta(req, env, url, identify);
+          return await beta(req, env, url, identify, invited);
         if (
           ![
             "/",
@@ -256,13 +268,14 @@ export function makeWorker(identify = exchange) {
           !["GET", "HEAD"].includes(req.method)
         )
           return reply(404);
-        const asset = await env.ASSETS.fetch(req);
-        if (
-          ready(env) &&
-          req.method === "GET" &&
-          url.pathname === "/guest.css" &&
-          asset.ok
-        )
+        if (!(await currentUser(req, env)))
+          return ["/", "/index.html"].includes(url.pathname)
+            ? redirect("/beta")
+            : reply(403);
+        const result = await env.ASSETS.fetch(req);
+        const asset = new Response(result.body, result);
+        asset.headers.set("Cache-Control", "private, no-store");
+        if (req.method === "GET" && url.pathname === "/guest.css" && asset.ok)
           return new Response(
             (await asset.text()) +
               "\nheader a{color:inherit;display:inline-block;padding:12px 0}",
@@ -274,7 +287,6 @@ export function makeWorker(identify = exchange) {
             },
           );
         if (
-          ready(env) &&
           req.method === "GET" &&
           ["/", "/index.html"].includes(url.pathname) &&
           asset.ok

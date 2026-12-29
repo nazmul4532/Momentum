@@ -1,5 +1,5 @@
 {
-  "name": "momentum-coach-beta",
+  "name": "momentum",
   "main": "worker.js",
   "compatibility_date": "2026-01-01",
   "workers_dev": false,
@@ -10,7 +10,11 @@
     "binding": "ASSETS",
     "run_worker_first": true,
   },
-  "vars": { "BETA_ENABLED": "no", "AI_ENABLED": "no" },
+  "vars": {
+    "ORIGIN": "https://momentum.nazlab.workers.dev",
+    "BETA_ENABLED": "no",
+    "AI_ENABLED": "no",
+  },
   "ratelimits": [
     {
       "name": "LOGIN_LIMIT",

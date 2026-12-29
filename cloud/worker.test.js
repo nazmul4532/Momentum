@@ -6,13 +6,14 @@ import { generateKeyPair, SignJWT } from "jose";
 import { digest, verifyIdentity } from "./google.js";
 import { makeWorker } from "./worker.js";
 
-const origin = "https://beta.example";
+const origin = "https://momentum.nazlab.workers.dev";
 const ok = { limit: async () => ({ success: true }) };
 function harness() {
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync(new URL("schema.sql", import.meta.url), "utf8"));
   const env = {
     BETA_ENABLED: "yes",
+    BETA_INVITES: "tester@gmail.com",
     ORIGIN: origin,
     GOOGLE_CLIENT_ID: "test",
     GOOGLE_CLIENT_SECRET: "synthetic",
@@ -56,7 +57,7 @@ function harness() {
     const r = await request("/beta/login", "", "");
     assert.equal(r.status, 303);
     const params = new URL(r.headers.get("Location")).searchParams;
-    assert.equal(params.get("scope"), "openid");
+    assert.equal(params.get("scope"), "openid email");
     assert.equal(params.get("code_challenge_method"), "S256");
     assert.equal(params.get("redirect_uri"), origin + "/beta/callback");
     const cookie = r.headers.get("Set-Cookie").split(";")[0];
@@ -89,6 +90,8 @@ test("signed synthetic Google token checks issuer, audience, age, nonce and subj
   const token = (overrides) =>
     new SignJWT({
       sub: "id",
+      email: "tester@gmail.com",
+      email_verified: true,
       nonce: "once",
       iss: "https://accounts.google.com",
       aud: "test",
@@ -99,7 +102,13 @@ test("signed synthetic Google token checks issuer, audience, age, nonce and subj
       .setProtectedHeader({ alg: "RS256" })
       .sign(keys.privateKey);
   assert.equal(
-    await verifyIdentity(await token({}), "test", "once", keys.publicKey),
+    await verifyIdentity(
+      await token({}),
+      "test",
+      "once",
+      ["tester@gmail.com"],
+      keys.publicKey,
+    ),
     await digest("google:id"),
   );
   for (const diff of [
@@ -107,10 +116,18 @@ test("signed synthetic Google token checks issuer, audience, age, nonce and subj
     { iss: "wrong" },
     { nonce: "wrong" },
     { sub: "" },
+    { email_verified: false },
+    { email: "other@gmail.com" },
     { azp: "other" },
   ])
     await assert.rejects(
-      verifyIdentity(await token(diff), "test", "once", keys.publicKey),
+      verifyIdentity(
+        await token(diff),
+        "test",
+        "once",
+        ["tester@gmail.com"],
+        keys.publicKey,
+      ),
     );
 });
 
@@ -179,7 +196,7 @@ test("disabled bindings, payload constraints, provider outages, escaped text and
   assert.equal((await request("/beta/login", "", "")).status, 429);
   env.BETA_ENABLED = "no";
   assert.equal((await request("/beta")).status, 503);
-  assert.equal((await request("/api/models")).status, 404);
+  assert.equal((await request("/api/models")).status, 503);
 });
 test("concurrent per-account and global caps, no reset on re-login", async () => {
   const { login, ask, env, db } = harness();
@@ -199,7 +216,7 @@ test("concurrent per-account and global caps, no reset on re-login", async () =>
   assert.equal((await ask(id)).status, 429);
 });
 test("expired sign-in flow and disabled guest entry never create a session", async () => {
-  const { db, start, request, env } = harness();
+  const { db, start, request, env, login } = harness();
   const { path, cookie } = await start();
   db.exec("UPDATE flows SET expires=0");
   const r = await request(path + "expired", cookie);
@@ -213,7 +230,22 @@ test("expired sign-in flow and disabled guest entry never create a session", asy
   env.ASSETS = {
     fetch: async () => new Response("<span>Guest preview</span>"),
   };
-  assert.match(await (await request("/")).text(), /Coach beta/);
+  assert.equal((await request("/")).headers.get("Location"), "/beta");
+  const sid = await login("tester");
+  assert.match(await (await request("/", sid)).text(), /Coach beta/);
+  for (const path of ["/guest.css", "/guest.js", "/library.js", "/buddy.svg"]) {
+    assert.equal((await request(path)).status, 403);
+    assert.match(
+      (await request(path, sid)).headers.get("Cache-Control"),
+      /no-store/,
+    );
+  }
+  env.BETA_INVITES = "other@gmail.com";
+  assert.equal((await request("/library.js", sid)).status, 403);
+  assert.equal((await request("/beta/ask", sid, "question=test")).status, 303);
+  env.BETA_INVITES = "";
+  assert.equal((await request("/")).status, 503);
+  env.BETA_INVITES = "tester@gmail.com";
   env.GOOGLE_CLIENT_SECRET = "";
   assert.doesNotMatch(await (await request("/")).text(), /Coach beta/);
   assert.equal((await request("/beta/login", "", "")).status, 503);
