@@ -236,17 +236,6 @@ function installCloudUI() {
     () => location.replace("/beta"),
     Math.max(0, identity.expires * 1000 - Date.now()),
   );
-  const info = document.createElement("details");
-  info.className = "cloudHint";
-  const summary = document.createElement("summary");
-  const mode = document.createElement("strong");
-  mode.id = "gpuTestStatus";
-  mode.hidden = true;
-  mode.textContent = "GPU only · ";
-  summary.append(mode, gpuAvailable ? "AI privacy, limits & routing" : "AI privacy & limits");
-  const detail = document.createElement("p");
-  detail.textContent = "Gemma 4 · 40/day. Cloudflare receives your request, recent questions and the last AI reply, buddy name, preferences and enabled memories.";
-  info.append(summary,detail);
   if (cloudAI && gpuAvailable) {
     const label = document.createElement("label");
     label.textContent = "Admin · My AI requests";
@@ -258,16 +247,16 @@ function installCloudUI() {
     routing.value = state.profile.gpuFallback === true ? "allow" : "cloud";
     routing.onchange = () => {
       localOnly = routing.value === "only";
-      mode.hidden = !localOnly;
+
       if (!localOnly) {
         state.profile.gpuFallback = routing.value === "allow";
         persist();
       }
+      el("chatSource").textContent = coachSource();
     };
     label.append(routing);
-    info.append(label);
+    el("adminOptions").append(label);
   }
-  el("chatForm").before(info);
   if (document.body.dataset.admin === "yes") {
     const admin = el("adminTab");
     admin.removeAttribute("data-view");

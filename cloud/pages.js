@@ -74,7 +74,7 @@ export function adminPage(rows, after, gpu, total) {
  ${gpu.stats?.ms ? `<p>Last job · ${(gpu.stats.ms/1000).toFixed(1)} s</p>` : ""}
  ${gpu.stats?.vram ? `<small>Peak on this PC during the job · ${gpu.stats.vram} MiB VRAM · ${gpu.stats.load}% GPU (all apps)</small>` : ""}
  ${gpu.connected && gpu.enabled ? '<form method="post" action="/beta/admin"><button name="op" value="gpuTest">Test local GPU only</button></form>' : ""}
- <p>Only your admin account can use this PC. Choose your route in chat under AI privacy, limits &amp; routing. Disabling stops active inference.</p>
+ <p>Only your admin account can use this PC. Choose your route in Chat tools. Disabling stops active inference.</p>
  <form method="post" action="/beta/admin"><button name="op" ${!gpu.paired && !gpu.enabled ? "disabled style=opacity:.55" : ""} value="${gpu.enabled ? "gpuOff" : "gpuOn"}">${gpu.enabled ? "Disable" : "Enable"} GPU fallback</button></form></article>` : ""}
  <h2>Members</h2>
  <p>Match the code on the member’s Cloud account screen. Disabling signs them out on every device.</p>
