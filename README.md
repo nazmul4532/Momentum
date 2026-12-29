@@ -34,3 +34,5 @@ See [Coach reports and the owner pause switch](docs/user-guide.md#personal-repor
 - **Live database** · `%LOCALAPPDATA%\Momentum\family.sqlite3` under the host Windows account.
 - **Backups** · with the Windows task installed, normal desktop exit checks for changes and keeps up to **three** encrypted snapshots in `G:\Momentum\Backups`. The app does not run a periodic backup timer.
 - **Recovery** · use the matching `Recovery-Key.txt` with the backup utility. Keep key contents out of Git, screenshots and support messages. The offline kit's `RESTORE.txt` explains where to look.
+
+See [GPU fallback](docs/public-deployment.md#gpu-fallback), [Cloud archives](docs/recovery.md#cloud-archives) and the [reliability roadmap](docs/roadmap.md).

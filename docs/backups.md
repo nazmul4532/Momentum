@@ -88,3 +88,9 @@ The installer registers an on-demand task and puts the key and utility in a rest
 Deleting a family member removes their live records immediately. Momentum queues a digest of the account number and username for backup cleanup. The next backup refreshes the local pending snapshot. On the next successful backup with the registered G: drive connected, the backup utility removes the member from each authenticated managed archive, checks that the remaining data restores and replaces each changed archive atomically. It then clears the queue. Interrupted cleanup retries at the next backup.
 
 Before restoring or moving the recovery kit to another PC, connect G:, open Momentum and wait for a successful backup. Old copies can still contain the member until cleanup succeeds. The restore tool can apply pending removals only when the original live database is available. Manually copied archives, exported files and disconnected copies are outside this process.
+
+## Independent Cloud backups
+
+The Windows task **Momentum - Cloud backup** runs at 8 PM Dhaka time daily with missed-run catch-up and two retries at 30-minute intervals. It needs a signed-in Windows session, internet, valid Wrangler access and the registered G: drive. Check `%LOCALAPPDATA%\MomentumCloudBackup\status` and Task Scheduler after an outage. If authorization expires, renew Wrangler access and rerun the task.
+
+The job retains the latest three verified changed snapshots under `G:\Momentum\CloudBackups`. Unchanged checks may leave older files in place. Previous copies can contain deleted accounts until rotation. Protect both the drive and a separate copy of the keys. See [Cloud archives](recovery.md#cloud-archives) for scope and verification.

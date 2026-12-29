@@ -79,3 +79,15 @@ if ($LASTEXITCODE -ne 0) { throw 'Restore stopped. Check the destination and ori
 The Personal archives do not contain cloud accounts or the cloud database. The Cloudflare Worker uses its own 32-byte DATA_KEY. The Windows-protected deployment copy is stored outside version control in `.secrets/cloud-storage.dpapi` under the Personal checkout. The offline copy is `G:\Momentum\Keys\Cloud-storage-key.sealed`. It requires the matching Personal recovery key. Losing the Worker secret and both copies makes encrypted cloud records unrecoverable.
 
 For an authorized restore, keep the site closed and restore the correct D1 snapshot first. The sealed file uses a 12-byte nonce followed by AES-GCM ciphertext and tag. The protection key is the base64-decoded Recovery-Key.txt and associated data is the UTF-8 label `Momentum Cloud storage key v1`. Decryption returns the original base64 DATA_KEY string. Transfer it directly into the Worker secret through a trusted local process. Never print it, paste it in chat, or commit it. Verify a test account before restoring access and reconcile subsequent deletions. The sealed key is not a copy of D1.
+
+## Cloud archives
+
+For an offline drill on a trusted Windows PC, use the installed utility or the copy in the recovery kit. Keep the original archive and sibling Keys directory together. Replace the placeholder with the actual filename.
+
+```powershell
+& "G:\Momentum\Recovery\dist\MomentumCloudBackup.exe" "G:\Momentum\CloudBackups\cloud-EXAMPLE.mmc"
+```
+
+This verifies the archive, restores into memory and checks that records decrypt. Add `--restore-copy D:\secure\new.sqlite3` for a new isolated SQLite database in a protected folder. This copy contains readable account metadata and encrypted records. Protect it like production data. No command here writes to D1.
+
+The independent archive covers accounts, encrypted synced fitness and journal records, and usage counters. It excludes sessions, pending logins, deployment secrets, relay state and tab-only data. For disaster recovery, provision a clean staging database using the matching Cloud schema. Import the validated tables privately, restore the matching DATA_KEY and configure fresh service credentials. Reconcile deletions and disabled users since the snapshot. Confirm account isolation, sign-in and saves before switching the Worker binding. Preserve the previous database for rollback. This cutover is manual.
