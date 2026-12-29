@@ -626,10 +626,17 @@ class Handler(SimpleHTTPRequestHandler):
         return auth[7:] if auth.startswith("Bearer ") else ""
 
     def allowed(self, post=False):
-        for field in ("Host", "Origin", "Authorization", "Content-Length"):
+        for field in (
+            "Host",
+            "Origin",
+            "Authorization",
+            "Content-Length",
+            "Content-Type",
+            "Content-Encoding",
+        ):
             if len(self.headers.get_all(field, [])) > 1:
                 return False
-        if "Transfer-Encoding" in self.headers:
+        if "Transfer-Encoding" in self.headers or "Content-Encoding" in self.headers:
             return False
         if post and self.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin":
             return False
@@ -665,6 +672,8 @@ class Handler(SimpleHTTPRequestHandler):
         super().end_headers()
 
     def read_body(self, limit):
+        if self.headers.get_content_type() != "application/json":
+            raise Failure(415, "Expected a JSON request.")
         length = self.headers.get("Content-Length", "")
         if not re.fullmatch("[0-9]{1,9}", length):
             raise ValueError()
@@ -915,7 +924,9 @@ class Handler(SimpleHTTPRequestHandler):
                     },
                 }
             )
-            result = json.loads(reply)
+            result = json.loads(
+                reply, object_pairs_hook=unique_object, parse_constant=invalid_number
+            )
             if self.path == "/api/week":
                 return self.json_response(week_result(result, schema))
             if not isinstance(result, dict) or not isinstance(result.get("reply"), str):

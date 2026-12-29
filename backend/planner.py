@@ -125,6 +125,8 @@ def week_request(data):
 
 
 def week_result(result, schema):
+    if not isinstance(result, dict) or result.keys() != schema["properties"].keys():
+        raise ValueError("Unexpected schedule slots")
     blocks = [result[str(i)] for i in range(len(schema["properties"]))]
     if any(
         block not in schema["properties"][str(i)]["enum"]

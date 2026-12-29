@@ -64,3 +64,10 @@ for invalid in ([], slots[::-1], slots * 5, [dict(date="2027-02-30", kind="easy"
         continue
     raise AssertionError("Invalid schedule accepted")
 print("PASS: dated Gemma schedule and slot validation")
+
+try:
+    week_result({**sample, "unexpected": "rest"}, schema)
+except ValueError:
+    pass
+else:
+    raise AssertionError("Unexpected date accepted")

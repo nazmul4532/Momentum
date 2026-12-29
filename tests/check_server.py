@@ -57,11 +57,23 @@ with tempfile.TemporaryDirectory() as temp:
     threading.Thread(target=http.serve_forever, daemon=True).start()
     base = "http://127.0.0.1:" + str(http.server_port)
 
-    def send(action, body=None, token="", url=base, expected=200, origin=None):
+    def send(
+        action,
+        body=None,
+        token="",
+        url=base,
+        expected=200,
+        origin=None,
+        media="application/json",
+    ):
         req = Request(
             url + "/api/" + action,
             data=json.dumps(body or {}).encode(),
-            headers={"Origin": origin or url, "Authorization": "Bearer " + token},
+            headers={
+                "Content-Type": media,
+                "Origin": origin or url,
+                "Authorization": "Bearer " + token,
+            },
         )
         try:
             with urlopen(
@@ -100,6 +112,7 @@ with tempfile.TemporaryDirectory() as temp:
         assert all("/" not in name and name[0] != "." for name in server.ASSETS)
         send("coach", expected=401)
         send("coach", origin="https://example.org", expected=403)
+        auth("journal", media="text/plain", expected=415)
         auth("journal", expected=401)
         owner_details = dict(name="owner", password=secrets.token_urlsafe(24))
         token = auth("setup", owner_details)["token"]
