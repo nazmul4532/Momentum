@@ -3,6 +3,7 @@
 const catPresets = [
   {
     cat: "Neko",
+    catStyle: "Headband",
     coat: "Midnight",
     markings: "Solid",
     fur: "Fluffy",
@@ -11,6 +12,7 @@ const catPresets = [
   },
   {
     cat: "Leo",
+    catStyle: "Headband",
     coat: "Snow",
     markings: "Solid",
     fur: "Fluffy",
@@ -19,6 +21,7 @@ const catPresets = [
   },
   {
     cat: "Mikus",
+    catStyle: "Headband",
     coat: "Silver",
     markings: "Tabby",
     fur: "Sleek",
@@ -27,6 +30,7 @@ const catPresets = [
   },
   {
     cat: "Lasagna",
+    catStyle: "Headband",
     coat: "Ginger",
     markings: "Tabby",
     fur: "Fluffy",
@@ -57,6 +61,7 @@ const scarves = {
   Pink: "#ff96d5",
 };
 const catOptions = {
+  catStyle: ["Headband", "Detailed"],
   coat: Object.keys(catCoats),
   markings: ["Solid", "Tabby", "Tuxedo"],
   fur: ["Fluffy", "Sleek"],
@@ -74,25 +79,37 @@ function catLook(input = {}) {
     look[key] = choices.includes(input?.[key])
       ? input[key]
       : catPresets[0][key];
+  // Existing presets move together. Keep the old rendering for saved custom cats.
+  if (input?.catStyle == null && !catPresets.some(p => sameCat(p, look)) &&
+      !(look.coat === "Midnight" && look.markings === "Solid" && look.fur === "Fluffy"))
+    look.catStyle = "Detailed";
   return look;
 }
-function classicCat({coat, markings, fur}) {
-  return coat === "Midnight" && markings === "Solid" && fur === "Fluffy";
-}
+const headbandEyes = { Amber: "#985200", Sky: "#1764aa", Green: "#15573e", Lilac: "#693ba5" };
 function catSVG(input, happy = false, portrait = false) {
-  const { coat, eyes, markings, scarf, fur } = catLook(input);
-  if (classicCat({coat, markings, fur}))
+  const { coat, eyes, markings, scarf, fur, catStyle } = catLook(input);
+  if (catStyle === "Headband") {
+    const black = coat === "Midnight";
+    const darkFace = black || coat === "Cocoa";
+    const [body, stripe, bib] = catCoats[coat];
+    const color = black ? "#20202c" : body;
+    const tabby = markings === "Tabby";
+    const tux = markings === "Tuxedo";
+    const cheek = tux ? "#fffaf0" : black ? "#353546" : bib;
+    const eye = darkFace ? catEyes[eyes] : headbandEyes[eyes];
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
 <g stroke="#10101c" stroke-width="4" stroke-linejoin="round">
-${portrait ? "" : `<path fill="#242432" d="M88 87Q119 94 104 61C100 51 113 46 116 60Q128 111 80 101"/>
-<path fill="#20202c" d="M34 68Q25 85 26 108H44L49 100H70L76 108H94Q96 84 85 66Z"/>
-<path fill="#3c3c50" d="M49 92q9-26 21 0" stroke="none"/>
-`}<path fill="#20202c" d="M15 44 17 9Q30 10 40 23 58 17 76 23 87 10 99 9L103 46Q119 86 59 84T15 44Z"/>
-<path fill="#353546" stroke="none" d="M20 62q13-18 36-5 22-14 44 5Q94 81 59 81T20 62"/>
+${portrait ? "" : `<path fill="${black ? "#242432" : color}" d="M88 87Q119 94 104 61C100 51 113 46 116 60Q128 111 80 101"/>
+<path fill="${color}" d="M34 68Q25 85 26 108H44L49 100H70L76 108H94Q96 84 85 66Z"/>
+<path fill="${tux ? "#fffaf0" : black ? "#3c3c50" : bib}" d="M49 92q9-26 21 0" stroke="none"/>
+`}<path fill="${color}" d="M15 44 17 9Q30 10 40 23 58 17 76 23 87 10 99 9L103 46${fur === "Sleek" ? "Q111 82 59 82T15 44Z" : "Q119 86 59 84T15 44Z"}"/>
+${tabby ? `<path stroke="${stripe}" stroke-width="3" d="M18 48l7 2M17 56l6-1M100 48l-7 2M101 56l-6-1" stroke-linecap="round"/>
+${portrait ? "" : `<path stroke="${stripe}" d="M108 73l6-1M108 82l6 1M105 91l4 3"/>`}` : ""}${tux ? '<path fill="#fffaf0" stroke="none" d="M59 42Q55 58 42 62H76Q63 58 59 42"/>' : ""}<path fill="${cheek}" stroke="none" d="M20 62q13-18 36-5 22-14 44 5Q94 81 59 81T20 62"/>
 <path fill="${scarves[scarf]}" d="M14 31Q60 19 104 31L105 44Q58 34 13 44Z"/>
-<path stroke="${catEyes[eyes]}" d="${happy ? "M31 56q5-7 10 0m35 0q5-7 10 0" : "M36 51v6m45-6v6"}" stroke-width="7" stroke-linecap="round"/>
-<path stroke="#fff3d8" d="M48 63q5 10 11 0 5 10 11 0" fill="none" stroke-linecap="round"/>
+<path stroke="${eye}" d="${happy ? "M31 56q5-7 10 0m35 0q5-7 10 0" : "M36 51v6m45-6v6"}" stroke-width="7" stroke-linecap="round"/>
+<path stroke="${black && !tux ? "#fff3d8" : "#272038"}" d="M48 63q5 10 11 0 5 10 11 0" fill="none" stroke-linecap="round"/>
 ${portrait ? "" : `<path fill="${scarves[scarf]}" d="M39 81 59 99 82 81Q59 87 39 81Z"/>`}</g></svg>`;
+  }
   const [base, stripe, light, highlight] = catCoats[coat],
     fluff = fur === "Fluffy",
     tabby = markings === "Tabby",
@@ -136,7 +153,7 @@ const catImage = (look, happy = false) =>
 function buddyTile(input, square = false, compact = false) {
   const look = catLook(input);
   const face = catSVG(look, false, true);
-  const classic = classicCat(look);
+  const classic = look.catStyle === "Headband";
   const scale = compact ? 1.12 : square ? 0.87 : 0.99;
   const x = classic ? 59 : 56;
   const y = classic ? 47 : 44;
@@ -197,11 +214,12 @@ function openCatEditor() {
   )
     saved.push(active);
   const labels = {
+    catStyle: "Style",
     coat: "Coat",
     markings: "Pattern",
     fur: "Fur",
     eyes: "Eyes",
-    scarf: "Scarf",
+    scarf: "Band / scarf",
   };
   box.innerHTML = `<div class="modal-head"><h2 id="catTitle">Choose your buddy</h2><button class="close" data-close aria-label="Close">×</button></div>
  <form id="nameCat">
