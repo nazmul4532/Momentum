@@ -73,7 +73,7 @@ function catLook(input = {}) {
     cat:
       String(input?.cat || "")
         .trim()
-        .slice(0, 18) || "Neko",
+        .slice(0, 18) || catPresets[0].cat,
   };
   for (const [key, choices] of Object.entries(catOptions))
     look[key] = choices.includes(input?.[key])

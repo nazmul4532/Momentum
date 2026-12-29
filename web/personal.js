@@ -75,13 +75,13 @@ function trackingPanel(p) {
  <div class="weekHits">${weekly.map((k) => `<button aria-pressed="${!!t.hits[k]}" data-hit="${i}" data-on="${k}" aria-label="${formatted(k)}">${formatted(k, { weekday: "narrow" })}</button>`).join("")}</div></div>`;
    })
    .join("")}
- ${p.tracks.length < 16 ? `<form id="newTrack"><label>New habit or goal<input required maxlength="64" name="title" placeholder="Read for 10 minutes"></label><label>Target days<input type="number" min="1" max="365" name="target" placeholder="Blank for ongoing habits"></label><button class="primary">Add tracker</button></form>` : ""}<small>Tap a habit for today or a day to edit. Coach can’t see these logs.</small>`;
+ ${p.tracks.length < 16 ? `<form id="newTrack"><label>New habit or goal<input required maxlength="64" name="title" placeholder="Read for 10 minutes"></label><label>Target days<input type="number" min="1" max="365" name="target" placeholder="Blank for ongoing habits"></label><button class="primary">Add tracker</button></form>` : ""}<small>Tap a habit for today or a day to edit. Daily checkmarks stay out of AI prompts.</small>`;
 }
 function buddyPanel(p) {
-  return `${reportPreferences(p)}<label>Companion personality<select id="companionTone">${tones.map((t) => `<option ${p.tone === t ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+  return `${reportPreferences(p)}<label>${buddyName()} · Personality<select id="companionTone">${tones.map((t) => `<option ${p.tone === t ? "selected" : ""}>${t}</option>`).join("")}</select></label>
 <p>${{ Warm: "Encouraging and friendly.", Playful: "Cat jokes and lighthearted encouragement.", Direct: "Brief answers and practical next steps.", Calm: "Gentle, patient and low pressure." }[p.tone]}</p>
 <label class="inlineChoice"><input type="checkbox" id="useNotes" ${p.enabled ? "checked" : ""}>Use saved memories</label>
-<small>Coach uses memories you save. Turning this off keeps them for later. Avoid sensitive details.</small>
+<small>${buddyName()} uses memories you save. Turning this off keeps them for later. Avoid sensitive details.</small>
 ${p.notes.map((text, i) => `<div class="memoryRow"><span>${esc(text)}</span><button class="link" data-forget="${i}">Forget</button></div>`).join("")}
 ${p.enabled && p.notes.length < 12 ? `<form id="newMemory"><label>New memory · ${p.notes.length}/12<textarea name="memory" maxlength="160" required placeholder="I prefer short explanations with examples."></textarea></label><button class="primary">Save memory</button></form>` : ""}
 <small>Forgetting or disabling memory clears chat and previews. Older backups may retain notes.</small>`;
@@ -97,16 +97,16 @@ function welcomePrivacy() {
   const p = (state.personal ??= normalizePersonal());
   const d = el("privacyWelcome");
   d.innerHTML = `<form>
-    <header><small>YOUR PRIVACY</small><h2 id="privacyTitle">What can Neko use?</h2></header>
+    <header><small>YOUR PRIVACY</small><h2 id="privacyTitle">What can ${buddyName()} use?</h2></header>
     <div class="privacyBody">
     <p>Reports are calculated on your device. Your weight and journal entries stay out of automatic AI prompts.</p>
-    <label class="toggleRow"><span><b>Personalize Neko</b><small>Show weight trends locally and let local AI chat use enabled goal names and today’s energy.</small></span><input type="checkbox" name="personalize" ${p.weightReports && p.chatContext ? "checked" : ""}></label>
+    <label class="toggleRow"><span><b>Personalize ${buddyName()}</b><small>Show weight trends locally and let local AI chat use enabled goal names and today’s energy.</small></span><input type="checkbox" name="personalize" ${p.weightReports && p.chatContext ? "checked" : ""}></label>
     <details class="privacyDetails"><summary>Choose separately</summary>
     <label class="toggleRow"><span>Local weight reports</span><input type="checkbox" name="weightReports" ${p.weightReports ? "checked" : ""}></label>
     <label class="toggleRow"><span>Goals and energy in local AI chat</span><input type="checkbox" name="chatContext" ${p.chatContext ? "checked" : ""}></label></details>
     <label class="toggleRow"><span><b>Daily reminder</b><small>Group check-ins, workouts, habits and a Sunday recap. Customize in Reminders.</small></span><input type="checkbox" name="daily" ${p.remind ? "checked" : ""}></label>
     <label id="welcomeTime" ${p.remind ? "" : "hidden"}>Local time <input type="time" name="time" required value="${p.remind || "19:00"}"></label>
-    <p>Coach already uses recent training. Review these choices anytime in Coach → Preferences.</p>
+    <p>${buddyName()} uses recent training. Review these choices anytime in ${buddyName()} → Preferences.</p>
     </div>
     <footer><button type="button" class="secondary" id="privacySkip">Keep current settings</button><button class="primary">Save choices</button></footer></form>`;
   const form = d.querySelector("form");
@@ -187,7 +187,7 @@ function openPersonal(page) {
     d = el("personalPanel");
   d.dataset.page = page;
   d.innerHTML = `<div class="modal-head"><h2 id="personalTitle">My Momentum</h2><button class="close" data-close aria-label="Close">×</button></div><div class="personalLinks">${Object.entries(
-    { goals: "Habits", buddy: "Coach", reminders: "Reminders" },
+    { goals: "Habits", buddy: buddyName(), reminders: "Reminders" },
   )
     .map(
       ([id, title]) =>
@@ -334,7 +334,7 @@ function reminderTick() {
         box.hidden
       )
         return;
-      return r.showNotification("Momentum", {
+      return r.showNotification(buddyLabel() + " · Momentum", {
         body: "Your daily reminder is ready.",
         tag: "momentum-day",
         icon: buddyPNG || "/app192.png",

@@ -84,8 +84,12 @@ function progressFor(data = state, through = today()) {
     earned: awards.filter((a) => a[3] >= a[4]).length,
   };
 }
+// Use plain text for DOM properties and escape only at an HTML boundary.
+function buddyLabel() {
+  return state.profile?.cat || catPresets[0].cat;
+}
 function buddyName() {
-  return esc(state.profile.cat || catPresets[0].cat);
+  return esc(buddyLabel());
 }
 function catArt(p, pet = false) {
   return `<span class="cat-art cat-${p.stage} ${pet ? "purring" : ""}" aria-hidden="true"><span class="aura"></span><img alt="" src="${catImage(state.profile, pet)}"><span class="spark">✦</span><span class="heart">♥</span></span>`;

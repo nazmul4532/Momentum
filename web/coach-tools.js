@@ -304,7 +304,7 @@ function qualityPanel() {
       ["High RAM sample", ram.length ? ram.at(-1) + " MiB" : "—"],
     );
   }
-  return `<details class="coachQuality"><summary>Coach diagnostics</summary>
+  return `<details class="coachQuality"><summary>${buddyName()} diagnostics</summary>
     <dl>${stats.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>
     <p>Last 50 local AI requests in this tab. One message can use several requests.</p>
     ${values("cpu").length ? "<p>PC worker CPU averaged per request. RAM sampled at response time. Shared sessions can overlap.</p>" : ""}

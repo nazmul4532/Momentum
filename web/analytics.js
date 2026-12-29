@@ -292,7 +292,7 @@ function makeReport(kinds, range, ids = [], question = "") {
       sections.push({
         kind,
         locked: true,
-        lines: ["Off in Coach preferences."],
+        lines: ["Off in " + buddyLabel() + "’s preferences."],
       });
       continue;
     }
@@ -594,7 +594,7 @@ function renderReport(report) {
             ? "<details><summary>See breakdown</summary>" + body + "</details>"
             : body) +
           (locked
-            ? '<button class="secondary" data-personal="buddy">Coach preferences</button>'
+            ? '<button class="secondary" data-personal="buddy">' + buddyName() + '’s preferences</button>'
             : "") +
           "</section>"
         );
@@ -605,7 +605,7 @@ function renderReport(report) {
 }
 function reportPreferences(p) {
   return (
-    '<details class="reportPrefs"><summary>What Neko can see</summary><small>Reports use this account on this device. Results stay out of AI prompts.</small>' +
+    '<details class="reportPrefs"><summary>What ' + buddyName() + ' can see</summary><small>Reports use this account on this device. Results stay out of AI prompts.</small>' +
     [
       ["history", "Long-term workout reports"],
       ["weightReports", "Body weight reports"],

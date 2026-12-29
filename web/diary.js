@@ -144,7 +144,7 @@
    <div class="pageInfo"><span id="pageStatus" role="status"></span><span id="wordCount"></span></div>
    <p id="pageConflict" hidden>Copy your draft before discarding it to load the version on the PC.</p>
    <div class="pageActions"><button class="primary" id="pageSave">Save</button><button class="link" id="discardPage">Discard draft</button><button class="link" id="removePage">Delete entry</button></div></section>
-   <aside><h3>Saved days <span id="pageCount"></span></h3><div id="pageList"></div><p>Autosaved to your account on the PC. Your coach and fitness backups never receive these entries.</p></aside></div>`;
+   <aside><h3>Saved days <span id="pageCount"></span></h3><div id="pageList"></div><p>Autosaved to your account on the PC. Entries stay out of AI prompts and fitness exports.</p></aside></div>`;
     dialog.showModal();
     el("pageClose").onclick = close;
     el("pageSave").onclick = save;

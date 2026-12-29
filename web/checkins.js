@@ -40,7 +40,7 @@ function weightCard() {
  <p>Optional. No effect on XP or coaching.</p></section>`;
 }
 function effortPicker(day) {
-  return `<div class="effort"><h3>How did it feel?</h3><div>${efforts.map((value) => `<button class="secondary" data-effort="${value}" aria-pressed="${day.effort === value}">${value}</button>`).join("")}</div><p>Coach adapts future plans.</p></div>`;
+  return `<div class="effort"><h3>How did it feel?</h3><div>${efforts.map((value) => `<button class="secondary" data-effort="${value}" aria-pressed="${day.effort === value}">${value}</button>`).join("")}</div><p>${buddyName()} adapts future plans.</p></div>`;
 }
 // Require two comparable, completed days. Never infer an increase from a
 // single rating, an unfinished set, a different tempo or a heavier load.
@@ -194,7 +194,7 @@ function memoryPanel() {
        `<div class="history-row"><span>${catalog[id].name}</span><b>${kg} kg</b></div>`,
    )
    .join("")}
- <p>Coach sees recent activity and dumbbell loads. Journals stay private. Manage report access in Coach preferences.</p></section>`;
+ <p>Manage report access in ${buddyName()}’s preferences. Journal entries stay private.</p></section>`;
 }
 document.addEventListener("change", (e) => {
   if (e.target.form?.id === "weightLog" && e.target.name === "day")

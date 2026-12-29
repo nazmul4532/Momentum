@@ -147,7 +147,7 @@ function offlineAnswer(t) {
   if (/harder|increase|progress/.test(q))
     return {
       reply:
-        "Only increase when you have recovered well and can finish with good technique. Try a small increase in weight or one extra set on just one exercise, using Edit routine. The offline coach won’t increase intensity automatically.",
+        "Only increase when you have recovered well and can finish with good technique. Try a small increase in weight or one extra set on just one exercise, using Edit routine. Offline mode won’t increase intensity automatically.",
       plan: null,
     };
   if (
@@ -368,6 +368,7 @@ async function askCompanion(text) {
   const memory = coachingMemory();
   const day = getDay();
   const general = {
+    companionName: buddyLabel(),
     selectedDate: selected,
     today: today(),
     scheduledRoutine:
@@ -525,7 +526,7 @@ function dumbbellTurn(text) {
       !/\b(body|weigh|lose|gain|buy|fat|plan|routine)\b/.test(q) &&
       /\b(today|this workout|my workout|this session|my session)\b/.test(q)) {
     if (!rack.length) return { text: "Add the sizes you have in kg per dumbbell to get suggestions for this workout.", inventory: state.profile.dumbbellKg || [] };
-    if (!reportAccess().history) return { text: "Training history is off in Coach preferences. I can’t use previous lifts for suggestions." };
+    if (!reportAccess().history) return { text: "Training history is off in " + buddyLabel() + "’s preferences. I can’t use previous lifts for suggestions." };
     const day = /\btoday\b/.test(q) ? today() : selected;
     const lifts = getDay(day).plan.filter(x => !x.done && gearFor(x.id) === "Dumbbells");
     if (!lifts.length) return { text: "There are no remaining dumbbell exercises on the selected day." };
@@ -557,12 +558,16 @@ async function sendCoach(t, feedback = null, routed = false) {
   const base = trainingStyle(),
     exact = exactRoutine(t);
   const mode = $("#coachMode").value;
-  const loadTurn = !feedback && !routed && dumbbellTurn(t);
-  if (loadTurn) {
+  const localTurn = !feedback && !routed && (
+    /^(?:hey[, ]+)?(?:who are you|what(?:['’]s| is) your name|what should i call you|what are you called)[?!. ]*$/i.test(t)
+      ? { text: "I’m " + buddyLabel() + ", your training buddy." }
+      : dumbbellTurn(t)
+  );
+  if (localTurn) {
     $("#prompt").value = "";
     messages.push(
       { role: "user", text: t, chat: true, privateReport: true },
-      { role: "assistant", ...loadTurn, chat: true, privateReport: true },
+      { role: "assistant", ...localTurn, chat: true, privateReport: true },
     );
     paintCoach();
     return;
