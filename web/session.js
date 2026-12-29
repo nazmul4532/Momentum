@@ -35,7 +35,7 @@ async function keepAwake() {
   } catch {}
 }
 function sessionHead(label, timed = false) {
-  return `<div class="modal-head"><small>${label}</small>${timed ? '<strong id="clock"></strong>' : ""}<button class="close" data-step="exit" aria-label="Close and save">×</button></div>`;
+  return `<div class="modal-head"><small>${label}</small>${timed ? '<strong id="clock"></strong>' : ""}<button class="close" data-step="exit" aria-label="${stage === "recap" || stage === "check" ? "Close" : "Close and save"}">×</button></div>`;
 }
 function soundToggle() {
   if (!state.profile.cueLevel) return "<small>Timer muted in Profile</small>";
@@ -287,6 +287,18 @@ function nextOpenDay() {
     if (!protectPlan(state.days[k]) && getDay(k).plan.length) return k;
   }
 }
+function showCompletionNote() {
+  sessionDate = selected;
+  stage = "recap";
+  session.innerHTML =
+    sessionHead(formatted(sessionDate)) +
+    `<h2 id="moveName" tabindex="-1">Workout complete!</h2>
+     ${workoutNoteForm(sessionDate, true)}
+     <div class="step-actions"><button class="primary" data-step="exit">Done</button></div>`;
+  session.showModal();
+  el("moveName").focus({ preventScroll: true });
+  session.scrollTop = 0;
+}
 function finishCheck() {
   finishRecord();
   stage = "check";
@@ -297,6 +309,7 @@ function finishCheck() {
  <p>${completed(d)} exercises · ${clockLabel(timedLog(d, "work"))} guided · ${clockLabel(timedLog(d, "rest"))} rest</p>
  <div class="ratings">${efforts.map((v, i) => `<button class="secondary" data-rate="${v}" aria-pressed="${d.effort === v}">${["Too easy", "Just right", "Too hard"][i]}</button>`).join("")}</div>
  <p id="responseNote" role="status"></p>
+ ${workoutNoteForm(sessionDate, true)}
  <label class="feedbackField">Training preference<select id="trainingPreference"><option value="">No preference</option>${trainingPreferences.map((v) => `<option>${v}</option>`).join("")}</select></label>
  <label class="feedbackField">Anything else you want ${buddyName()} to change?<textarea id="trainingRequest" rows="2" maxlength="360" placeholder="Optional · More leg work, shorter sets…"></textarea></label>
  <small>Freehand only and No jumping also update Profile. Your message goes to ${buddyName()} when you request a plan.</small>
