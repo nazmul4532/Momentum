@@ -680,6 +680,6 @@
  .weightRow b{margin-right:0}
  .weightRow button{padding:4px;font-size:12px}
  .weightStats small,.weightEnds small{font-size:11px}
- #weightPoint{justify-content:center;gap:0;padding-bottom:10px}
+ #weightPoint{flex-direction:column;justify-content:center;gap:0;padding-bottom:10px}
  .weightHeading{gap:12px}
 }
