@@ -70,3 +70,5 @@ Keys/
 !/cloud/schema.sql
 
 /cloud-build/
+!/tests/package.json
+!/tests/package-lock.json

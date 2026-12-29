@@ -1,0 +1,60 @@
+import {chromium} from "playwright-core";
+import {spawn} from "node:child_process";
+import {once} from "node:events";
+import assert from "node:assert/strict";
+import {randomUUID} from "node:crypto";
+
+const host = spawn(process.env.TEST_PYTHON || "python", ["tests/browser_host.py"],
+  {stdio:["pipe","pipe","inherit"]});
+let browser;
+try {
+  const [buf] = await Promise.race([once(host.stdout,"data"),once(host,"exit").then(()=>{throw Error("fixture exited")})]);
+  const origin = "http://127.0.0.1:"+Number(buf.toString());
+  browser = await chromium.launch({channel:"chrome",headless:true});
+  const page = await browser.newPage({serviceWorkers:"block"});
+  page.setDefaultTimeout(8000);
+  const errors=[];
+  page.on("pageerror", e=>errors.push(e.message));
+  await page.route("**/*",route=>new URL(route.request().url()).origin===origin ?
+    route.continue() : route.abort());
+  await page.goto(origin);
+  assert.equal(await page.title(),"Momentum");
+  await page.fill("#enter [name=name]","fixture");
+  const password=randomUUID();
+  for(const field of ["password","again"]) await page.fill("#enter [name="+field+"]",password);
+  await page.click("#enter button.primary");
+  await page.fill("#customProfile [name=nickname]","Coach <3");
+  await page.click("#preferencesForm footer .primary");
+  await page.click("#privacySkip");
+  await page.fill("#note","Sample <workout>");
+  await page.click("#noteForm button");
+  await page.waitForFunction(()=>document.querySelector("#noteStatus")?.textContent==="Saved on PC");
+  await page.reload();
+  await page.waitForSelector("#note");
+  assert.equal(await page.inputValue("#note"),"Sample <workout>");
+  assert.equal(await page.textContent("#userName"),"Coach <3");
+  for(const [width,height] of [[320,650],[390,800],[812,375],[1280,760]]) {
+    await page.setViewportSize({width,height});
+    await page.waitForTimeout(240);
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    for(const [button,id] of [["[data-library]","library"],["#openDiary","diary"],
+      ["#openHabits","habitBoard"],["#coachButton","coachPanel"],["[data-act=session]","session"]]){
+      await page.locator(button+":visible").first().click();
+      const dialog=page.locator("#"+id+"[open]");
+      await dialog.waitFor();
+      await dialog.evaluate(d=>{d.scrollTop=d.scrollHeight});
+      await page.waitForTimeout(200);
+      const close=dialog.locator(".close:visible").first();
+      assert(await close.evaluate(el=>{
+        const b=el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
+      }),id+" close hidden at "+width);
+      await close.click();
+    }
+  }
+  assert.deepEqual(errors,[]);
+  console.log("PASS: sign-up, profile, saved note, 20 responsive dialog checks");
+} finally {
+  host.stdin.end();
+  await browser?.close();
+}
