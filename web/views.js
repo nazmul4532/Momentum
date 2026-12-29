@@ -48,7 +48,7 @@ function renderToday() {
     total = d.plan.length,
     m = activeMinutes(d),
     weekly = weekKeys().filter((k) => strengthSession(getDay(k))).length;
-  const finished = isSession(d);
+  const finished = isSession(d), interrupted = savedStep(d);
   const next = d.plan.find((x) => !x.done);
   return `<div class="week">${weekKeys()
     .map(
@@ -59,7 +59,7 @@ function renderToday() {
  <section class="hero"><div><small>${finished ? "✓ Workout complete" : d.source === "ai" ? "AI workout" : selected === today() ? "Today’s plan" : "Selected day"}</small>
  <h2>${planName(d)}</h2>
  <p>${next ? esc(catalog[next.id].name) + " · " + dose(next) : finished ? "Take a moment to cool down." : "Take time to recover."}</p>
- <div class="hero-actions"><button class="primary" data-act="${next ? "session" : finished ? "focus-workout" : "edit"}">${next ? (done || timedLog(d) ? "Resume workout" : "Begin workout") + " &nbsp; →" : finished ? "Review workout" : "Customize day"}</button><button class="ghost" data-act="plan-week">Plan my week</button></div></div>
+ <div class="hero-actions"><button class="primary" data-act="${next || interrupted ? "session" : finished ? "focus-workout" : "edit"}">${next || interrupted ? (interrupted || done || timedLog(d) ? "Resume workout" : "Begin workout") + " &nbsp; →" : finished ? "Review workout" : "Customize day"}</button><button class="ghost" data-act="plan-week">Plan my week</button></div></div>
  ${heroBuddy()}</section>
 <div class="quickline"><span>${total ? `<b>${done}/${total}</b> exercises` : "<b>Rest</b> day"}</span><span><b>${m}/${state.profile.goal}</b> min</span><span><b>${weekly}/${state.profile.weekly}</b> strength this week</span></div>
  ${selected === today() ? dailyLink() : ""}

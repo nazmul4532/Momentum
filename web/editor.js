@@ -54,6 +54,7 @@ function saveEdited() {
     let normalized = normalizePlan(editorItems, true);
     let d = writeDay();
     d.source = "edited";
+    delete d.resume;
     d.plan = normalized.map((x, i) => {
       let old = getDay().plan[i];
       if (

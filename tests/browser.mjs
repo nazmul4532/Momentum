@@ -39,6 +39,8 @@ try {
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     for(const [button,id] of [["[data-library]","library"],["#openDiary","diary"],
       ["#openHabits","habitBoard"],["#coachButton","coachPanel"],["[data-act=session]","session"]]){
+      if (id==="session" && !await page.locator(button).count())
+        await page.locator(".day").filter({hasText:"Mon"}).first().click();
       await page.locator(button+":visible").first().click();
       const dialog=page.locator("#"+id+"[open]");
       await dialog.waitFor();
@@ -50,8 +52,27 @@ try {
         return el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
       }),id+" close hidden at "+width);
       await close.click();
+      if(id==="session") await page.locator('.day[aria-current="date"]').click();
     }
   }
+  // Simulate an abrupt interruption by resuming from a durable timer snapshot.
+  await page.locator(".day").filter({hasText:"Mon"}).first().click();
+  await page.click("[data-act=session]");
+  await page.click("[data-step=go]");
+  await page.waitForTimeout(1500);
+  await page.click("[data-step=timer]");
+  await page.waitForFunction(()=>document.querySelector("#saveStatus")?.textContent==="Saved on PC");
+  const elapsed = await page.locator("#timeBar").evaluate(el=>el.value);
+  assert(elapsed > 0);
+  await page.reload();
+  await page.locator(".day").filter({hasText:"Mon"}).first().click();
+  await page.click("[data-act=session]");
+  assert.match(await page.innerText("#session"),/Saved at/);
+  await page.waitForTimeout(1100);
+  await page.click("[data-step=go]");
+  const restored = await page.locator("#timeBar").evaluate(el=>el.value);
+  assert(restored >= elapsed && restored < elapsed+1000);
+  await page.click("#session .close");
   assert.deepEqual(errors,[]);
   console.log("PASS: sign-up, profile, saved note, 20 responsive dialog checks");
 } finally {

@@ -72,3 +72,6 @@ Keys/
 /cloud-build/
 !/tests/package.json
 !/tests/package-lock.json
+
+*.mmc
+CloudBackups/

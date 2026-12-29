@@ -5,7 +5,8 @@ function effortPicker(day) {
 }
 // Require two comparable, completed days. Never infer an increase from a
 // single rating, an unfinished set, a different tempo or a heavier load.
-function progressionHistory(logs) {
+function progressionHistory(logs, end = logs[0]?.[0]) {
+  const cutoff = end && shift(end, -14);
   const seen = new Map(),
     eligible = {};
   for (const [date, day] of logs) {
@@ -13,6 +14,7 @@ function progressionHistory(logs) {
       if (seen.has(x.id)) continue;
       const matches = day.plan.filter((y) => y.id === x.id);
       const comparable =
+        date >= cutoff &&
         isSession(day) &&
         day.effort === "easy" &&
         x.done &&
@@ -36,6 +38,7 @@ function progressionHistory(logs) {
       )
         continue;
       eligible[x.id] = {
+        kg: Number(x.kg),
         timed: usesSeconds(x),
         sets: x.sets,
         reps: x.reps,
@@ -102,7 +105,7 @@ function coachingMemory(end = selected) {
   const done = logs.filter(([, d]) => isSession(d));
   const scaleBack =
     rated[0] === "hard" || rated.filter((v) => v === "hard").length >= 2;
-  const progression = scaleBack ? {} : progressionHistory(logs);
+  const progression = scaleBack ? {} : progressionHistory(logs, last);
   let preference =
     logs.find(([, d]) => typeof d.preference === "string")?.[1].preference ||
     "";

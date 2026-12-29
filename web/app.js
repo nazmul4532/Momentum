@@ -292,6 +292,7 @@ document.addEventListener("click", async (e) => {
     if (a === "toggle") {
       let x = writeDay().plan[+b.dataset.i];
       if (x) {
+        delete writeDay().resume;
         x.completedSets = 0;
         x.part = 0;
         x.sideTwo = false;

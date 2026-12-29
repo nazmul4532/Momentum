@@ -298,6 +298,10 @@ function normalizeState(s) {
     if (!validDate(k) || !d || typeof d !== "object")
       throw Error("Invalid day in backup");
     out.days[k] = {
+      resume: d.resume && typeof d.resume === "object" ? {
+        stage:d.resume.stage, index:d.resume.index, elapsed:d.resume.elapsed,
+        id:d.resume.id, set:d.resume.set, side:d.resume.side === true
+      } : undefined,
       effort: efforts.includes(d.effort) ? d.effort : "",
       preference:
         trainingPreferences.includes(d.preference) || d.preference === ""
