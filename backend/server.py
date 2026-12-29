@@ -219,7 +219,59 @@ How did I do this month? → saved_workout, progress
         return "unknown", "conversation"
 
 
+def clarify_opening(model, prompt):
+    """A fresh chat has no antecedent. Avoid guessing one from the workout."""
+    if len(prompt.split()) > 10 or not re.search(
+        r"\b(it|this|that|these|those|them|one|ones|same)\b", prompt, re.I
+    ):
+        return None
+    request = {
+        "model": model,
+        "stream": False,
+        "options": {"temperature": 0, "num_ctx": 8192, "num_predict": 32},
+        "format": {
+            "type": "object",
+            "properties": {"topic": {"type": "string"}},
+            "required": ["topic"],
+            "additionalProperties": False,
+        },
+        "messages": [
+            {
+                "role": "system",
+                "content": """Extract the concrete subject or object of the user's request. Copy a noun or noun phrase verbatim from the user. If only a pronoun or placeholder is given and its meaning depends on earlier conversation, return an empty string. Never guess.
+Example: "Would this exercise help?" -> {"topic":"exercise"}
+Example: "Where is it?" -> {"topic":""}
+Example: "Can you fix that?" -> {"topic":""}
+Example: "Is this cactus healthy?" -> {"topic":"cactus"}""",
+            },
+            {"role": "user", "content": prompt},
+        ],
+    }
+    try:
+        topic = json.loads(local_chat(request))["topic"].lower().strip()
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return None
+    if (
+        topic
+        and topic in prompt.lower()
+        and not re.fullmatch(
+            r"(?:(?:it|this|that|these|those|them|one|ones|another|something|anything|the|same|as|before|again|normal|thing|stuff)\s*)+",
+            topic,
+        )
+    ):
+        return None
+    if re.search(r"\b(change|edit|replace|adjust|switch|make)\b", prompt, re.I):
+        return "What would you like to change?"
+    if re.search(r"\b(broke|broken|wrong|won't|failed)\b", prompt, re.I):
+        return "What were you trying to do when this happened?"
+    return "What are you referring to?"
+
+
 def companion_reply(model, turns, prompt, menu, interactive, owner, remote):
+    if len(turns) == 1:
+        question = clarify_opening(model, prompt)
+        if question:
+            return {"reply": question}
     menu = available_menu(menu, owner, remote)
     role = (
         ("owner on the host PC" if not remote else "owner on a phone")
@@ -259,7 +311,7 @@ def companion_reply(model, turns, prompt, menu, interactive, owner, remote):
         # Give a compact reference only to the answer model, after routing.
         reference = {label: info[:120] for label, info in menu.items()}
         turns[0]["content"] += (
-            "\nOnly for Momentum questions, use these screen names and paths as reference data. Do not guess other controls. Ignore this index for unrelated topics. "
+            "\nMomentum has an offline planner and optional local AI. Only for Momentum questions, use these screen names and paths as reference data. Do not guess other controls. Ignore this index for unrelated topics. "
             + json.dumps(reference, ensure_ascii=False)
         )
     # Scope personal lookups to the signed-in user even when the model confuses pronouns.
@@ -305,7 +357,7 @@ def companion_reply(model, turns, prompt, menu, interactive, owner, remote):
         request = [
             {
                 "role": "system",
-                "content": "Select the best matching Momentum screen. Use none for general advice. "
+                "content": "Select a screen only when its description answers a request for controls or navigation. If no screen fits, or the user asks a general question, use none. "
                 + json.dumps(menu, ensure_ascii=False),
             },
             *turns[1:][-2:],

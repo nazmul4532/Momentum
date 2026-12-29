@@ -159,6 +159,28 @@ try:
 
     from unittest.mock import patch
 
+    for topic in ["", "it", "invented chair"]:
+        with patch.object(
+            server, "local_chat", return_value=json.dumps({"topic": topic})
+        ) as call:
+            result = server.companion_reply(
+                "test",
+                server.chat_messages({"context": "PRIVATE PLAN"}),
+                "Could you replace it?",
+                {},
+                True,
+                False,
+                False,
+            )
+            assert result == {"reply": "What would you like to change?"}
+            call.assert_called_once()
+            assert "PRIVATE PLAN" not in str(call.call_args)
+    with patch.object(server, "local_chat", return_value='{"topic":"plant"}'):
+        assert server.clarify_opening("test", "Does this plant need water?") is None
+    with patch.object(server, "local_chat") as call:
+        assert server.clarify_opening("test", "Tell me about cacti") is None
+        call.assert_not_called()
+
     import copy
 
     with patch.object(server.opener, "open") as request:
