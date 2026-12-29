@@ -153,11 +153,11 @@ function planRangeLabel(keys) {
   const label = (day) =>
     formatted(day, { weekday: "short", month: "short", day: "numeric" });
   return keys.length === 1 ? label(keys[0]) + " · 1 day" :
-    label(keys[0]) + " – " + label(keys.at(-1)) + " · " + keys.length + " days";
+    label(keys[0]) + " to " + label(keys.at(-1)) + " · " + keys.length + " days";
 }
 function weekPanel() {
   const week = weekKeys();
-  return `<section class="card planner"><div class="card-head"><div><h2>Weekly plan</h2><p>${formatted(week[0], { month: "short", day: "numeric" })} – ${formatted(week[6], { month: "short", day: "numeric" })}</p></div>
+  return `<section class="card planner"><div class="card-head"><div><h2>Weekly plan</h2><p>${formatted(week[0], { month: "short", day: "numeric" })} to ${formatted(week[6], { month: "short", day: "numeric" })}</p></div>
  <button class="secondary" data-act="plan-week">Plan my week</button></div>
  ${week
    .map((k) => {

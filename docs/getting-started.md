@@ -12,7 +12,7 @@ Sign in to the Windows account that will host your family’s data. Open **Momen
 
 ## 2. Create your account
 
-1. Pick a username of 3–32 characters. Start with a letter or digit. You can also use a dot, underscore or hyphen after the first character.
+1. Pick a username of 3 to 32 characters. Start with a letter or digit. You can also use a dot, underscore or hyphen after the first character.
 2. Enter and confirm a unique password of at least 15 characters. Save it in a password manager. There is no email reset service.
 3. Select **Create owner account**. This account owns the app and tracks your personal fitness. Additional family members should use separate accounts.
 4. If Momentum finds earlier browser records, import only records that belong to you. Wait for the PC save to finish.

@@ -284,14 +284,14 @@ function qualityPanel() {
     ? ((times[mid] + times[Math.floor((times.length - 1) / 2)]) / 2000).toFixed(
         2,
       ) + " s"
-    : "—";
+    : "N/A";
   const stats = [
     ["Requests", times.length],
     ["Failed", coachSamples.filter((x) => !x.ok).length],
     ["Median time", median],
     [
       "Last request",
-      times.length ? (coachSamples.at(-1).ms / 1000).toFixed(2) + " s" : "—",
+      times.length ? (coachSamples.at(-1).ms / 1000).toFixed(2) + " s" : "N/A",
     ],
   ];
   if (typeof ownerPC !== "undefined" && ownerPC) {
@@ -302,9 +302,9 @@ function qualityPanel() {
         "Worker CPU",
         cpu.length
           ? (cpu.reduce((a, b) => a + b, 0) / cpu.length).toFixed(1) + "%"
-          : "—",
+          : "N/A",
       ],
-      ["High RAM sample", ram.length ? ram.at(-1) + " MiB" : "—"],
+      ["High RAM sample", ram.length ? ram.at(-1) + " MiB" : "N/A"],
     );
   }
   return `<details class="coachQuality"><summary>${buddyName()} diagnostics</summary>

@@ -124,8 +124,8 @@ function renderWeight() {
     <small>One entry per date. Weigh-ins stay out of automatic AI prompts.</small></section>
     <section class="card weightTrend"><div class="weightHeading"><h2>Weight trend</h2>
     <div class="weightRanges">${[7, 30, 90, 0].map((d) => `<button data-weight-range="${d}" aria-pressed="${weightRange === d}">${d ? d + "D" : "All"}</button>`).join("")}</div></div>
-    <div class="weightStats"><div><small>Latest</small><strong>${latest ? latest.kg.toFixed(1) + " kg" : "—"}</strong><small>${latest ? weightDate(latest.day) : "No entries"}</small></div>
-    <div><small>Change</small><strong>${change === null ? "—" : (change > 0 ? "+" : "") + change.toFixed(1) + " kg"}</strong><small>${weightRange ? "Last " + weightRange + " days" : "All time"}</small></div>
+    <div class="weightStats"><div><small>Latest</small><strong>${latest ? latest.kg.toFixed(1) + " kg" : "N/A"}</strong><small>${latest ? weightDate(latest.day) : "No entries"}</small></div>
+    <div><small>Change</small><strong>${change === null ? "N/A" : (change > 0 ? "+" : "") + change.toFixed(1) + " kg"}</strong><small>${weightRange ? "Last " + weightRange + " days" : "All time"}</small></div>
     <div><small>Weigh-ins</small><strong>${rows.length}</strong><small>In range</small></div></div>
     ${latest ? weightChart(rows) : '<p class="weightEmpty">Add your first weigh-in to get started. Your trend appears after two dated entries.</p>'}</section>
     ${

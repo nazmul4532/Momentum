@@ -2,8 +2,6 @@
 let desktop = false;
 const root = document.documentElement;
 const el = (id) => document.getElementById(id);
-if (location.search === "?studio")
-  document.title = "Momentum · Training studio";
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
   if (typeof applyProfile === "function" && state.profile.theme === "System") {
     applyProfile();

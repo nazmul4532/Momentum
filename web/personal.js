@@ -418,7 +418,7 @@ function readReply() {
     return;
   }
   const speech = new SpeechSynthesisUtterance(
-    [m.text, ...(m.card?.items || [])].join(". ").slice(0, 3500),
+    [coachPunctuation(m.text), ...(m.card?.items || [])].join(". ").slice(0, 3500),
   );
   speech.voice = voice;
   speech.lang = voice.lang;
