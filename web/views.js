@@ -134,14 +134,69 @@ function coachText(m) {
     .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
     .replace(/(^|\s)\*([^*\n]+)\*(?=\s|[.,!?]|$)/g, "$1<em>$2</em>");
 }
-function renderCoach() {
+// Share the same edition-specific answers between Help and local chat.
+function coachSource() {
+  if (aiBlock() || state.profile.mode !== "ai" || !state.profile.model) return "Offline";
+  if (typeof cloudAI === "undefined") return "On PC";
+  if (gpuAvailable && localOnly) return "PC via Cloud";
+  return gpuAvailable && state.profile.gpuFallback ? "Cloud + PC" : "Cloud AI";
+}
+function helpTopics() {
+  const cloud = typeof cloudAI !== "undefined";
+  const admin = cloud && gpuAvailable;
+  return [
+    ["privacy", "What does AI receive?", cloud
+      ? "Cloudflare receives your message, recent questions, the last AI reply, companion name and training preferences. Enabled memories and permitted goals or energy can also be included. " +
+        (admin ? "Your admin routing choice can also send this context to your PC through Cloudflare." : "Your messages do not go to the site owner’s GPU.")
+      : "AI runs on the host PC. It can use recent chat, training preferences, workout context and enabled memories. Sharing goals and energy is optional."],
+    ["journal", "Can my companion read my journal?",
+      "Journal entries, earlier versions and weigh-ins stay out of automatic AI prompts. Anything you type or paste into chat is part of your message. Keep sensitive details out of chat."],
+    ["saves", "Where is my progress saved?", cloud
+      ? "With sync on, your workouts and journal are saved to your Cloud account. Wait for Synced before changing devices. Tab-only data disappears on reload. Personal and Cloud have separate histories."
+      : "Your Windows PC stores your workouts and private journal. Wait for Saved on PC. To use the same account on a phone, connect through your private phone address while Momentum is running."],
+    ["limits", "What are the AI limits?", cloud
+      ? "Cloud allows up to 40 AI attempts per account and 250 across the site per UTC day. Failed attempts can count. Provider capacity can run out sooner. The built-in planner and these help answers work without AI."
+      : "Personal uses the host PC’s model when available. The built-in planner and these help answers work even if AI is off."],
+    ["memory", "How do I manage saved memories?",
+      "Open Chat tools, then Companion settings. Use Forget beside a memory to remove it, or pause saved memories to keep them for later. Older backups may retain copies."],
+    ["voice", "What happens to voice input?",
+      "Your browser may send audio to its speech provider. Check the transcript before sending. Voice controls are in Chat tools."],
+    ["terms", "How should I use Momentum?",
+      "Use Momentum for personal fitness planning and tracking. Review suggestions before applying them. AI can make mistakes and cannot diagnose or treat health conditions. Protect your account and only enter information you have permission to share."],
+    ["about", "What is Momentum?",
+      "Momentum is a fitness companion for planning workouts, logging habits and keeping a private journal. You’re using Momentum " + (cloud ? "Cloud." : "Personal.") + " You can use the core trackers without AI."],
+  ];
+}
+function helpReply(text) {
+  const q = text.trim().toLowerCase().replace(/[?!.,]+$/,"");
+  const topics = helpTopics();
+  const exact = topics.find(([,title]) => title.toLowerCase().replace(/\?$/,"") === q);
+  if (exact) return exact[2];
+  if (!/^(?:please |can |could |does |do |is |are |who |where |what|how |tell |explain |show |privacy|terms|about )/.test(q)) return "";
+  if (/\b(?:exercise|workout plan|heart rate|calories|speed|weight limit|lifting)\b/.test(q)) return "";
+  const app = /\b(momentum|this app|your|you|coach|companion|chat|ai|cloudflare)\b/.test(q);
+  const topic =
+    /\bjournal\b/.test(q) && /\b(read|see|access|share|shared|private|privacy|sent)\b/.test(q) ? "journal" :
+    /\b(terms of (use|service)|terms and conditions)\b/.test(q) && (app || /^(?:terms|explain (?:the )?terms|what are (?:the )?terms)/.test(q)) ? "terms" :
+    /^(?:what is|tell me about|about) momentum(?: app)?$/.test(q) ? "about" :
+    app && /\b(voice|audio|microphone)\b/.test(q) && /\b(send|sent|privacy|record|share)\b/.test(q) ? "voice" :
+    /\b(ai|cloud|messages?|chat|requests?|quota)\b/.test(q) && /\b(limit|limits|quota|messages per day)\b/.test(q) ? "limits" :
+    /\b(memories|ai memory)\b/.test(q) && /\b(forget|delete|remove|manage|disable)\b/.test(q) ? "memory" :
+    /\b(saved|stored|sync|backed up)\b/.test(q) && /\b(workouts?|progress|journal|momentum)\b/.test(q) ? "saves" :
+    (app || q.startsWith("privacy")) && /\b(privacy|what data|what information|what do you send|who can see my (messages|chats)|who receives my (messages|data)|data sharing)\b/.test(q) ? "privacy" : "";
+  return topics.find(([id]) => id === topic)?.[2] || "";
+}
+function coachUtilities() {
   const model =aiBlock()?"Offline mode":
     state.profile.mode === "ai"
       ? state.profile.model || "Local AI"
       : "Offline mode";
-  return `<div class="coachTools">${aiBlock()?"":state.profile.mode === "offline" ? '<button class="primary" data-act="enable-chat">Turn on local AI</button>' : !state.profile.model ? '<button class="primary" data-act="settings">Choose a model</button>' : ""}<details class="coachContext"><summary>${esc(model)} · Details</summary><p>${esc(styleText(state.profile))}</p>
- <p>${esc(routineText(getDay().plan))}</p>${memoryPanel()}<p>Auto offers coaching and optional previews. Chat gives plain replies. Workout previews a routine.</p></details>${messages.length && !busy ? '<button class="link" data-act="clear-chat">New chat</button>' : ""}</div><small role="status" id="chatHint" hidden></small>
- ${aiBlock()?'<p class="tip" role="status">'+esc(aiBlock())+'</p>':""}${reportPicker()}<div id="chatLog" role="log">${messages.length ? messages.map((m, i) => `<div class="bubble ${m.role === "user" ? "user" : ""}">${coachText(m)}${m.role === "user" && state.personal?.enabled ? `<button class="remember" data-remember="${i}">Remember</button>` : ""}${companionExtras(m, i)}</div>`).join("") : aiBlock() ? "" : state.profile.mode === "ai" ? '<div class="bubble">How are you feeling about training today?</div>' : '<div class="bubble">Open chat requires local AI.</div>'}
+  return `<div class="coachTools"><details class="coachContext"><summary>${esc(model)} · Details</summary><p>${esc(styleText(state.profile))}</p>
+ <p>${esc(routineText(getDay().plan))}</p>${memoryPanel()}<p>Auto offers coaching and optional previews. Chat gives plain replies. Workout previews a routine.</p></details>${messages.length && !busy ? '<button class="link" data-act="clear-chat">New chat</button>' : ""}</div>${reportPicker()}`;
+}
+function renderCoach() {
+  return `${aiBlock()?"":state.profile.mode === "offline" ? '<button class="primary" data-act="enable-chat">Turn on local AI</button>' : !state.profile.model ? '<button class="primary" data-act="settings">Choose a model</button>' : ""}<small role="status" id="chatHint" hidden></small>
+ ${aiBlock()?'<p class="tip" role="status">'+esc(aiBlock())+'</p>':""}<div id="chatLog" role="log">${messages.length ? messages.map((m, i) => `<div class="bubble ${m.role === "user" ? "user" : ""}">${coachText(m)}${m.role === "user" && state.personal?.enabled ? `<button class="remember" data-remember="${i}">Remember</button>` : ""}${companionExtras(m, i)}</div>`).join("") : aiBlock() ? "" : state.profile.mode === "ai" ? '<div class="bubble">How are you feeling about training today?</div>' : '<div class="bubble">Open chat requires local AI.</div>'}
  ${busy ? '<div class="bubble thinking" role="status"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>Thinking…<small>You can minimize this chat.</small></div>' : ""}</div>
  ${schedulePreview()}
  ${proposal ? `<div class="proposal"><h3>Suggested routine</h3>${scopeLabel()}<ul>${proposal.length ? proposal.map((x) => `<li><button class="link" data-guide="${x.id}" data-tempo="${x.tempo || "normal"}">${esc(catalog[x.id].name)}</button> · ${dose(x)}${previewLoad(x)}${x.tempo === "slow" ? " · slow" : x.tempo === "pause" ? " · pause" : ""}</li>`).join("") : "<li>Rest day</li>"}</ul><p>Replacing this routine clears its checkmarks and weights.</p><div class="chips">${pendingStyle?.scope === "weeks" ? "" : '<button class="primary" data-act="apply">' + (pendingStyle?.scope === "save" ? "Apply & update Profile" : "Apply to this day") + "</button>"}${(!pendingStyle || pendingStyle.scope === "weeks") && selected >= today() && !/pain|injur|dizz|chest (?:pressure|tight|hurt|ache|discomfort)|faint|breathless|sick/i.test(messages.filter((m) => !m.chat && m.role === "user").at(-1)?.text || "") ? '<button class="secondary" data-act="replan">Review coming weeks</button>' : ""}<button class="secondary" data-act="dismiss">Dismiss</button></div></div>` : ""}
@@ -154,16 +209,12 @@ function renderCoach() {
                  "Talk through today",
                  "Walk me through my routine for today. What should I focus on and why?",
                ],
-               [
-                 "Feeling stuck",
-                 "I'm struggling to stay consistent. Help me work out what's getting in the way.",
-               ],
              ]
            : [
                ["Wall push-up guide", "Show wall push-ups"],
              ]),
          ["Plan my week", "Plan my week", true],
-         ["15-minute workout", "I only have 15 minutes", true],
+
        ]
          .map(
            ([label, t, plan]) =>

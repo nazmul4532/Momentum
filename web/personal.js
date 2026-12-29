@@ -382,6 +382,7 @@ function dictate() {
     field.value = (field.value + " " + e.results[0][0].transcript)
       .trim()
       .slice(0, 1000);
+    if (el("coachOptions").open) el("coachOptions").close();
     field.focus();
     hint.textContent = "Review, then send.";
   };

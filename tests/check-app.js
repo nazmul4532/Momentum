@@ -251,10 +251,15 @@ assert.equal(run("protectPlan({plan:[{kg:'',completedSets:1}]})"),true);
 console.log("PASS: cross-year schedules, specific dates, invalid ranges and partial set protection");
 run("navigate('coach')");
 assert.match(
-  document.querySelector("#coachStream").innerHTML,
-  /Offline mode/,
+  document.querySelector("#chatSource").textContent,
+  /Offline/,
 );
-assert.equal(run(`renderCoach().split('data-prompt="Show my progress"').length`),2);
+assert.equal(run(`coachUtilities().split('data-prompt="Show my progress"').length`),2);
+assert.doesNotMatch(run("renderCoach()"),/Progress reports|coachContext|Details/);
+for(const q of ["Explain the terms and conditions", "Can you read my journal?", "What data does AI receive?", "Where are my workouts saved?", "What are my chat limits?"])
+  assert(run("helpReply("+JSON.stringify(q)+")"),q);
+for(const q of ["What is my weight limit for lifting?", "Can you check my workout plan?", "What are the limits of a cactus?","What is momentum in physics?"])
+  assert.equal(run("helpReply("+JSON.stringify(q)+")"),"");
 assert.match(run("renderCoach()"),/data-prompt="Plan my week"/);
 assert.match(run("renderCoach()"),/data-prompt="Show wall push-ups"/);
 run("proposal=[item('walk',1,0,10)];setDate('2026-12-29')");
