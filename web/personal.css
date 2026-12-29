@@ -231,3 +231,8 @@
  #habitBoard h2{font-size:21px}
  #addHabit{padding:8px}
 }
+#habitRange{text-wrap:balance;line-height:1.4}
+@media(max-width:500px){
+ #habitBoard{max-width:calc(100vw - 12px);width:calc(100vw - 12px)}
+ #habitBoard .habitDays small{font-size:clamp(10px,3vw,12px)}
+}
