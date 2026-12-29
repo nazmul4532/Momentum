@@ -19,3 +19,9 @@ CREATE TABLE IF NOT EXISTS budgets (
 
 -- Anonymous totals keep the shared cap independent of account deletion.
 CREATE TABLE IF NOT EXISTS retired_usage(day INTEGER PRIMARY KEY, used INTEGER NOT NULL);
+
+CREATE TABLE IF NOT EXISTS records (
+  account TEXT NOT NULL REFERENCES accounts(code) ON DELETE CASCADE,
+  slot TEXT NOT NULL, revision INTEGER NOT NULL, data BLOB NOT NULL,
+  PRIMARY KEY(account,slot)
+);

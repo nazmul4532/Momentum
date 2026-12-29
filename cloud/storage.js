@@ -1,0 +1,191 @@
+// Worker-only storage. The signed session supplies the account, never the form.
+const encoder = new TextEncoder();
+const json = (values, status = 200) =>
+  Response.json(values, {
+    status,
+    headers: {
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+const conflict = () =>
+  json({ error: "Another device saved changes. Reload before editing." }, 409);
+const invalid = () => json({ error: "Invalid data." }, 400);
+const quota = () =>
+  json({ error: "Too much data. Export a copy before continuing." }, 413);
+
+async function readPayload(req) {
+  const max = 900000;
+  if (!req.body || Number(req.headers.get("Content-Length")) > max) return null;
+  let text = "",
+    size = 0;
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  for await (const chunk of req.body) {
+    size += chunk.length;
+    if (size > max) return null;
+    text += decoder.decode(chunk, { stream: true });
+  }
+  return JSON.parse(text + decoder.decode());
+}
+
+async function seal(key, scope, text) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const body = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv, additionalData: encoder.encode(scope) },
+    key,
+    encoder.encode(text),
+  );
+  const bytes = new Uint8Array(12 + body.byteLength);
+  bytes.set(iv);
+  bytes.set(new Uint8Array(body), 12);
+  return bytes;
+}
+async function open(key, scope, row) {
+  const bytes = new Uint8Array(row.data);
+  const plain = await crypto.subtle.decrypt(
+    {
+      name: "AES-GCM",
+      iv: bytes.slice(0, 12),
+      additionalData: encoder.encode(scope),
+    },
+    key,
+    bytes.slice(12),
+  );
+  return new TextDecoder().decode(plain);
+}
+
+export async function store(req, env, user, sessionId) {
+  if (!user || req.headers.get("X-Momentum-Account") !== user.code)
+    return json({ error: "Sign in again." }, 401);
+  if (!env.DATA_KEY) return json({ error: "Cloud storage unavailable." }, 503);
+  if (
+    env.SAVE_LIMIT &&
+    !(await env.SAVE_LIMIT.limit({ key: user.subject })).success
+  )
+    return json({ error: "Please wait before saving again." }, 429);
+  let data;
+  try {
+    data = await readPayload(req);
+  } catch {
+    return invalid();
+  }
+  if (!data) return quota();
+  const { kind, day, op } = data;
+  const diary = kind === "diary";
+  if (!diary && kind !== "journal") return invalid();
+  if (
+    diary &&
+    (typeof day !== "string" ||
+      !/^\d{4}-\d\d-\d\d$/.test(day) ||
+      !Number.isFinite(Date.parse(day)) ||
+      new Date(day).toISOString().slice(0, 10) !== day)
+  )
+    return invalid();
+  const slot = diary ? day : "fitness",
+    db = env.DB,
+    code = user.code;
+  const key = await crypto.subtle.importKey(
+    "raw",
+    Uint8Array.from(atob(env.DATA_KEY), (c) => c.charCodeAt(0)),
+    "AES-GCM",
+    false,
+    ["encrypt", "decrypt"],
+  );
+  const scope = code + "/" + slot;
+  const active =
+    "EXISTS(SELECT 1 FROM accounts JOIN sessions USING(subject) WHERE code=? AND disabled=0 AND id=? AND expires>unixepoch())";
+  if (diary && op === "delete") {
+    const deleted = await db
+      .prepare(
+        "DELETE FROM records WHERE account=? AND slot=? AND revision=? AND " +
+          active +
+          " RETURNING revision",
+      )
+      .bind(code, slot, data.version, code, sessionId)
+      .first();
+    return deleted ? json({ ok: true }) : conflict();
+  }
+  if ((diary && op === "write") || (!diary && data.state !== undefined)) {
+    let text;
+    if (diary) {
+      if (
+        typeof data.body !== "string" ||
+        !data.body.trim() ||
+        data.body.length > 20000
+      )
+        return invalid();
+      text = data.body;
+    } else {
+      const s = data.state;
+      if (
+        s?.version !== 1 ||
+        !s.profile ||
+        !s.days ||
+        Array.isArray(s.days) ||
+        typeof s.days !== "object"
+      )
+        return invalid();
+      text = JSON.stringify({
+        version: 1,
+        profile: s.profile,
+        days: s.days,
+        weights: s.weights,
+        personal: s.personal,
+      });
+    }
+    const previous = diary
+      ? data.version === ""
+        ? 0
+        : data.version
+      : data.revision;
+    if (!Number.isSafeInteger(previous) || previous < 0) return invalid();
+    const blob = await seal(key, scope, text);
+    // A fresh revision on recreation prevents stale edits after a delete.
+    const revision = crypto.getRandomValues(new Uint32Array(2));
+    const next = (revision[0] % 1048576) * 4294967296 + revision[1] + 1;
+    const row =
+      previous === 0
+        ? await db
+            .prepare(
+              "INSERT INTO records(account,slot,revision,data) SELECT ?,?,?,? WHERE " +
+                active +
+                " AND (SELECT count(*) FROM records WHERE account=?)<5001 ON CONFLICT(account,slot) DO NOTHING RETURNING revision",
+            )
+            .bind(code, slot, next, blob, code, sessionId, code)
+            .first()
+        : await db
+            .prepare(
+              "UPDATE records SET revision=?,data=? WHERE account=? AND slot=? AND revision=? AND " +
+                active +
+                " RETURNING revision",
+            )
+            .bind(next, blob, code, slot, previous, code, sessionId)
+            .first();
+    if (!row) return conflict();
+    return json(diary ? { version: next } : { revision: next });
+  }
+  if (op !== undefined) return invalid();
+  const row = await db
+    .prepare("SELECT revision,data FROM records WHERE account=? AND slot=?")
+    .bind(code, slot)
+    .first();
+  if (!diary) {
+    const revision = row?.revision || 0;
+    if (revision === data.revision) return json({ revision });
+    return json({
+      revision,
+      state: row ? JSON.parse(await open(key, scope, row)) : null,
+    });
+  }
+  const days = await db
+    .prepare(
+      "SELECT slot FROM records WHERE account=? AND slot<>'fitness' ORDER BY slot DESC",
+    )
+    .bind(code)
+    .all();
+  return json({
+    body: row ? await open(key, scope, row) : "",
+    version: row?.revision || "",
+    days: days.results.map((row) => row.slot),
+  });
+}

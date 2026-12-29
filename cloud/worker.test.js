@@ -327,3 +327,79 @@ test("hosted chat accepts only the signed-in tab and returns plain JSON", async 
   const answer = await request("/beta/ask", sid, "question=Hi", headers);
   assert.deepEqual(await answer.json(), { reply: "Hi" });
 });
+
+test("encrypted saves, revision conflicts, diary isolation, disable and erasure", async () => {
+  const { db, env, request, login } = harness();
+  env.DATA_KEY = Buffer.from(
+    crypto.getRandomValues(new Uint8Array(32)),
+  ).toString("base64");
+  const a = await login("writer"),
+    b = await login("other"),
+    admin = await login("operator");
+  env.ADMIN_SUBJECT = await digest("synthetic:operator");
+  const code = async (id) =>
+    db
+      .prepare("SELECT code FROM accounts WHERE subject=?")
+      .get(await digest("synthetic:" + id)).code;
+  const first = await code("writer"),
+    second = await code("other");
+  const save = (sid, who, data) =>
+    request("/beta/store", sid, JSON.stringify(data), {
+      "Content-Type": "application/json",
+      "X-Momentum-Account": who,
+    });
+  const fitness = {
+    kind: "journal",
+    revision: 0,
+    state: { version: 1, profile: { name: "private test name" }, days: {} },
+  };
+  const daily = {
+    kind: "diary",
+    op: "write",
+    version: "",
+    day: "2026-10-12",
+    body: "private test note",
+  };
+  const read = { kind: "diary", day: daily.day };
+  assert.equal((await save(b, first, daily)).status, 401);
+  const posts = await Promise.all([
+    save(a, first, fitness),
+    save(a, first, fitness),
+  ]);
+  assert.deepEqual(posts.map((r) => r.status).sort(), [200, 409]);
+  const { revision } = await (await save(a, first, { kind: "journal" })).json();
+  assert.ok(revision > 0);
+  assert.equal((await save(a, first, { ...fitness, revision })).status, 200);
+  assert.equal((await save(a, first, { ...fitness, revision })).status, 409);
+  assert.equal((await save(a, first, daily)).status, 200);
+  assert.equal((await save(a, first, daily)).status, 409);
+  const page = await (await save(a, first, read)).json();
+  assert.equal(page.body, daily.body);
+  assert.deepEqual((await (await save(b, second, read)).json()).days, []);
+  assert.equal((await save(b, second, fitness)).status, 200);
+  for (const r of db.prepare("SELECT data FROM records").all())
+    assert.ok(!Buffer.from(r.data).includes("private test"));
+  const del = { ...read, op: "delete", version: page.version };
+  assert.equal((await save(a, first, del)).status, 200);
+  await save(a, first, daily);
+  assert.equal((await save(a, first, del)).status, 409);
+  await request("/beta/admin", admin, "op=disable&code=" + first);
+  assert.equal((await save(a, first, read)).status, 401);
+  assert.equal(
+    (
+      await request(
+        "/beta/admin",
+        admin,
+        "op=delete&code=" + first + "&confirm=" + first,
+      )
+    ).status,
+    303,
+  );
+  assert.deepEqual(
+    db
+      .prepare("SELECT account FROM records")
+      .all()
+      .map((r) => r.account),
+    [second],
+  );
+});

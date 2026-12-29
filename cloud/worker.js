@@ -1,3 +1,4 @@
+import { store } from "./storage.js";
 import { random, digest, loginUrl, exchange } from "./google.js";
 import { page, adminPage } from "./pages.js";
 
@@ -123,6 +124,9 @@ async function manageAccounts(req, env, url, actor) {
           match +
           " ON CONFLICT(day) DO UPDATE SET used=used+excluded.used",
       ).bind(code, target.subject),
+      env.DB.prepare(
+        "DELETE FROM records WHERE account=? AND EXISTS(SELECT 1 FROM accounts WHERE code=? AND subject=?)",
+      ).bind(code, code, target.subject),
       stmt("DELETE FROM budgets WHERE subject="),
       stmt("DELETE FROM sessions WHERE subject="),
       stmt("DELETE FROM accounts WHERE subject="),
@@ -147,6 +151,7 @@ async function beta(req, env, url, identify) {
       "/beta/ask",
       "/beta/logout",
       "/beta/admin",
+      "/beta/store",
     ].includes(url.pathname)
   )
     return reply(404);
@@ -158,6 +163,18 @@ async function beta(req, env, url, identify) {
         req.headers.get("Sec-Fetch-Site") !== "same-origin")
     )
       return reply(403);
+    if (path === "/beta/store") {
+      if (
+        !/^application\/json(;|$)/i.test(req.headers.get("Content-Type") || "")
+      )
+        return reply(415);
+      return store(
+        req,
+        env,
+        await currentUser(req, env),
+        await digest(readCookie(req, session)),
+      );
+    }
     if (
       !/^application\/x-www-form-urlencoded(?:;|$)/i.test(
         req.headers.get("Content-Type") || "",
@@ -287,11 +304,18 @@ async function beta(req, env, url, identify) {
   const body = await readForm(req);
   if (body instanceof Response) return body;
   const question = body.get("question")?.trim();
+  const kind = body.get("kind") || "chat",
+    details = body.get("details") || "";
+  const fields = Array.from(body.keys()).join(",");
   if (
-    !question ||
-    question.length > 480 ||
-    Array.from(body.keys()).join() !== "question"
+    fields !== "question" &&
+    (!asJSON ||
+      fields !== "question,kind,details" ||
+      details.length > 2500 ||
+      !["chat", "week", "routine"].includes(kind))
   )
+    return reply(400);
+  if (!question || question.length > 480)
     return reply(400, page(true, true, "Enter a single short question."));
   // One atomic D1 statement enforces both ceilings, including concurrent requests.
   const day = Math.floor(now() / 86400);
@@ -325,9 +349,16 @@ async function beta(req, env, url, identify) {
         {
           role: "system",
           content:
-            "You are Neko. Give concise general exercise guidance only. Never diagnose or prescribe treatment. Refer health concerns to qualified care. No access to devices, accounts or workout history. Never request personal details.",
+            kind === "chat"
+              ? "You are Neko, a helpful fitness companion. Answer general questions naturally. Ask for clarification if ambiguous. Never diagnose, prescribe treatment or claim access to devices, accounts or saved records. Refer health concerns to qualified care. Never request secrets. Keep answers short."
+              : 'Choose exercise blocks for the user. Return ONLY JSON {"blocks":["freehand"]} with exactly count entries from options, in slot order. Use one block per slot. For cardio use walk, bike or lowimpact. For recovery use mobility or stroll. For rest use rest. For strength vary muscle groups and match equipment. Use gentle or mobility if easing off. No prose.',
         },
-        { role: "user", content: question },
+        {
+          role: "user",
+          content: details
+            ? JSON.stringify({ question, preferences: details })
+            : question,
+        },
       ],
       chat_template_kwargs: { enable_thinking: false },
       max_tokens: 220,
@@ -372,6 +403,10 @@ export function makeWorker(identify = exchange) {
           ![
             "/",
             "/index.html",
+            "/worker.js",
+            "/app192.png",
+            "/app512.png",
+            "/app.webmanifest",
             "/momentum.js",
             "/momentum.css",
             "/trail.svg",
@@ -382,7 +417,16 @@ export function makeWorker(identify = exchange) {
           !["GET", "HEAD"].includes(req.method)
         )
           return reply(404);
-        if (url.pathname === "/buddy.svg") return env.ASSETS.fetch(req);
+        if (
+          [
+            "/buddy.svg",
+            "/app192.png",
+            "/app512.png",
+            "/app.webmanifest",
+            "/worker.js",
+          ].includes(url.pathname)
+        )
+          return env.ASSETS.fetch(req);
         const member = await currentUser(req, env);
         if (!member)
           return ["/", "/index.html"].includes(url.pathname)
@@ -396,7 +440,7 @@ export function makeWorker(identify = exchange) {
         asset.headers.set("X-Frame-Options", "DENY");
         asset.headers.set(
           "Content-Security-Policy",
-          "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+          "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; connect-src 'self'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
         );
         if (
           req.method === "GET" &&
