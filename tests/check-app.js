@@ -850,7 +850,7 @@ console.log("PASS: both week starts, all remaining lengths and 128 protected-day
   now+=10000;tick("commitTime()");
   now+=120000;tick("updateClock()");
   assert.equal(day.sessions[0].work,75000);
-  tick('stage="rest";limit=remaining=60000;intervalStart=Date.now()');
+  tick('stage="rest";stepTime=0;limit=remaining=60000;intervalStart=Date.now()');
   now+=11000;tick("updateClock();commitTime()");
   assert.equal(controls.get("totalElapsed").textContent,"01:15");
   assert.equal(tick("savedStep(getDay()).stage"),"rest");
