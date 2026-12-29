@@ -390,7 +390,7 @@ async function beta(req, env, url, identify) {
         },
       ];
   const tryGpu = async () => {
-    if (env.GPU && env.RELAY_TOKEN && asJSON && (localOnly || req.headers.get("X-Momentum-Fallback") === "allow")) {
+    if (admin && env.GPU && env.RELAY_TOKEN && asJSON && (localOnly || req.headers.get("X-Momentum-Fallback") === "allow")) {
       try {
         const active = await currentUser(req, env);
         if (active?.subject === user.subject) {
@@ -551,7 +551,7 @@ export function makeWorker(identify = exchange) {
           }
           const html = (await asset.text())
             .replace("__HINTS__", hints)
-            .replace("__RELAY__", env.GPU && env.RELAY_TOKEN ? "yes" : "no")
+            .replace("__RELAY__", member.subject === env.ADMIN_SUBJECT && env.GPU && env.RELAY_TOKEN ? "yes" : "no")
             .replace("__CODE__", member.code)
             .replace(
               "__ADMIN__",

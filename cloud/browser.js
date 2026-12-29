@@ -12,7 +12,7 @@ const ownerPC = false,
   phone = false,
   loginToken = accountCode;
 const cloudAI = document.body.dataset.coach === "yes";
-const gpuAvailable = document.body.dataset.relay === "yes";
+const gpuAvailable = document.body.dataset.admin === "yes" && document.body.dataset.relay === "yes";
 let localOnly = false;
 function profileDialog() {
   const box = el("accountPanel");
@@ -25,29 +25,6 @@ function profileDialog() {
       ? "<p>Cloud sync on · " + esc(el("saveStatus").textContent) + "</p>"
       : "<p>Tab only · Export before reloading.</p>") +
     "<p>Google sign-in · Your Personal account is separate.</p>";
-  if (cloudAI && gpuAvailable) {
-    box.insertAdjacentHTML("beforeend", `<label class="toggleRow"><span><b>Allow GPU fallback</b>
-      <small>If Cloud AI fails, send the same request and context to the site owner’s PC. The owner could read this data. You can turn this off anytime.</small></span>
-      <input type="checkbox" id="gpuConsent"></label>`);
-    if (document.body.dataset.admin === "yes") {
-      box.insertAdjacentHTML("beforeend", `<label class="toggleRow"><span><b>Test with GPU only</b>
-        <small>This tab only. Skip Workers AI, even if the PC is offline. App limits still apply.</small></span>
-        <input type="checkbox" id="gpuOnly"></label>`);
-      const test = box.querySelector("#gpuOnly");
-      test.checked = localOnly;
-      test.onchange = () => {
-        localOnly = test.checked;
-        el("gpuTestStatus").hidden = !localOnly;
-      };
-    }
-    const toggle = box.querySelector("#gpuConsent");
-    toggle.checked = state.profile.gpuFallback === true;
-    toggle.onchange = () => {
-      state.profile.gpuFallback = toggle.checked;
-      persist();
-      notify(toggle.checked ? "GPU fallback allowed" : "GPU fallback off");
-    };
-  }
   box.showModal();
 }
 function leave() {
@@ -266,10 +243,30 @@ function installCloudUI() {
   mode.id = "gpuTestStatus";
   mode.hidden = true;
   mode.textContent = "GPU only · ";
-  summary.append(mode,"AI privacy & limits");
+  summary.append(mode, gpuAvailable ? "AI privacy, limits & routing" : "AI privacy & limits");
   const detail = document.createElement("p");
-  detail.textContent = "Gemma 4 · 40/day. Cloudflare receives your request, recent questions and the last AI reply, buddy name, preferences and enabled memories." + (gpuAvailable ? " If you allow fallback, the site owner’s PC can also read this context." : "");
+  detail.textContent = "Gemma 4 · 40/day. Cloudflare receives your request, recent questions and the last AI reply, buddy name, preferences and enabled memories.";
   info.append(summary,detail);
+  if (cloudAI && gpuAvailable) {
+    const label = document.createElement("label");
+    label.textContent = "Admin · My AI requests";
+    const routing = document.createElement("select");
+    routing.id = "adminRouting";
+    routing.append(new Option("Cloud only", "cloud"),
+      new Option("Cloud, then my PC if unavailable", "allow"),
+      new Option("Test on my PC only (this tab)", "only"));
+    routing.value = state.profile.gpuFallback === true ? "allow" : "cloud";
+    routing.onchange = () => {
+      localOnly = routing.value === "only";
+      mode.hidden = !localOnly;
+      if (!localOnly) {
+        state.profile.gpuFallback = routing.value === "allow";
+        persist();
+      }
+    };
+    label.append(routing);
+    info.append(label);
+  }
   el("chatForm").before(info);
   if (document.body.dataset.admin === "yes") {
     const admin = el("adminTab");

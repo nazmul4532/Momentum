@@ -7,6 +7,8 @@ import {harness,origin} from "../cloud/fixtures.js";
 import {digest} from "../cloud/google.js";
 
 const {db,env,login,worker} = harness();
+env.GPU = {};
+env.RELAY_TOKEN = "fixture";
 env.DATA_KEY = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64");
 env.ADMIN_SUBJECT = await digest("synthetic:owner");
 env.ASSETS = {fetch:async req=>{
@@ -51,12 +53,23 @@ try{
   await p.reload();
   assert.equal(await p.inputValue("#note"),"private workout");
   assert(await p.locator("#adminTab").isVisible());
+  async function checkAccount(admin) {
+    await p.click("#userButton");
+    await p.click("#profileButton");
+    await p.waitForSelector("#accountPanel[open]");
+    assert.equal(await p.locator("#accountPanel input").count(),0);
+    assert.doesNotMatch(await p.innerText("#accountPanel"),/GPU|fallback/i);
+    await p.click("#accountPanel .close");
+    assert.equal(await p.locator("#adminRouting").count(),admin ? 1 : 0);
+  }
+  await checkAccount(true);
   await checkJournal(p);
   cookie=await login("other");
   await p.reload();
   await setup();
   assert.equal(await p.inputValue("#note"),"");
   assert.equal(await p.locator("#adminTab").isVisible(),false);
+  await checkAccount(false);
   await p.click("#openDiary");
   await p.waitForSelector("#pageText:enabled");
   assert.equal(await p.inputValue("#pageText"),"");

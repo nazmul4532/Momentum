@@ -17,6 +17,7 @@ html = web("index.html")
 styles = re.findall(r'<link rel="stylesheet" href="([\w-]+\.css)"', html)
 css = "\n".join(map(web, styles)) + """
 
+#adminRouting{display:block;max-width:100%;width:100%;min-height:44px;margin:4px 0;padding:6px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
 .cloudHint{display:block;padding:4px 16px;color:var(--muted);font-size:12px}
 #syncLabel,.setupHelp{display:none!important}
 .cloudNotice{font-size:12px;color:var(--muted);margin:0 0 14px}

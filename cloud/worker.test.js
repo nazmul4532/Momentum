@@ -359,7 +359,7 @@ test("encrypted saves, revision conflicts, diary isolation, disable and erasure"
   );
 });
 
-test("GPU requires admin pairing, member consent and a provider failure",async()=>{
+test("Only the signed-in admin can request fallback after a provider failure",async()=>{
   const {env,db,request,login}=harness();
   const member=await login("gpu"), owner=await login("admin");
   env.ADMIN_SUBJECT=await digest("synthetic:admin");
@@ -381,7 +381,11 @@ test("GPU requires admin pairing, member consent and a provider failure",async()
   env.AI.run=async()=>{throw Error()};
   assert.equal((await send()).status,503);
   assert.equal(calls,0);
-  const r=await send(consent);
+  // Even older clients that still send the consent header stay on Cloud.
+  assert.equal((await send(consent)).status,503);
+  assert.equal(calls,0);
+  const ownerCode=db.prepare("SELECT code FROM accounts WHERE subject=?").get(env.ADMIN_SUBJECT).code;
+  const r=await request("/beta/ask",owner,"question=Example",{...headers,...consent,"X-Momentum-Account":ownerCode});
   assert.equal((await r.json()).reply,"test fallback");
   assert.equal(calls,1);
   assert.equal((await request("/beta/admin",owner,"op=gpuOff")).status,303);
