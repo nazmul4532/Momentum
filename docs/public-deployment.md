@@ -31,7 +31,7 @@ Fitness writes start on change. Cloud also checks on returning to the tab and ab
 
 Cloudflare receives the question and can receive recent questions, the last AI reply, companion name, training preferences and enabled context. Journal entries and weight logs stay out of automatic prompts. Text typed into chat goes with the request.
 
-Momentum caps AI attempts at five per account and 50 across the site per UTC day. Provider failures after reservation count. Cloudflare has separate [Worker](https://developers.cloudflare.com/workers/platform/limits/), [D1](https://developers.cloudflare.com/d1/platform/limits/) and [AI](https://developers.cloudflare.com/workers-ai/platform/pricing/) limits. App caps do not guarantee zero cost. The built-in planner works during AI outages. Worker or database outages can prevent sign-in, loading and saving.
+Momentum caps AI attempts at 40 per account and 250 across the site per UTC day. Provider failures after reservation count. Cloudflare has separate [Worker](https://developers.cloudflare.com/workers/platform/limits/), [D1](https://developers.cloudflare.com/d1/platform/limits/) and [AI](https://developers.cloudflare.com/workers-ai/platform/pricing/) limits. App caps do not guarantee zero cost. The built-in planner works during AI outages. Worker or database outages can prevent sign-in, loading and saving.
 
 ## Recovery
 
@@ -43,12 +43,12 @@ For an incident, restrict access, suspend writes and cleanup, record the current
 
 Personal uses the default `main` branch. Review shared changes on `public-staging`. Its `ops/build_cloud.py` combines selected web assets and the Cloud adapter into `cloud-build`. Only this directory is bound as static assets. Git pushes alone do not deploy the site. See the [Worker code and release checks](https://github.com/nazmul4532/Momentum/tree/public-staging/cloud). Keep family files and secrets out of the build.
 
-## Optional GPU experiment for trusted testers
+## GPU fallback status
 
-Keep this disconnected by default. A public GPU service would consume home electricity, bandwidth and VRAM, expose visitors' requests to the host, and only work while the PC is awake. An outbound-only client reduces network exposure but still processes untrusted data. Prefer a dedicated isolated machine before allowing strangers.
+Cloud includes a switch at **Admin → GPU fallback**. It starts off. **PC not paired** means there is no host credential and no way for Cloud to deliver a job to the PC. The Cloudflare GPU binding is a coordination service and does not provide a rented GPU. No Windows service or startup task is required to use the regular Cloud site.
 
-- The public app authenticates users and enqueues small expiring jobs. Reject arbitrary URLs, commands, tools, model names, downloads, files and oversized inputs. No desktop credentials or family service bindings in the queue.
-- A separate sandboxed worker with no access to family storage, private network services or user files polls over outbound HTTPS using a narrow, revocable credential. Never forward a router port, expose Ollama, route requests through the Personal app or share its Windows identity. Use a pinned local model, one job at a time, strict time limits and bounded retries.
-- Bind each job and result to one account, consume once and expire rapidly. Keep request bodies out of logs. Explain who can see prompts. No personal analytics by default. Avoid per-second polling against free request limits.
-- Require independent enablement on both ends and an expiring local lease. Wire the owner's local kill switch into the separate worker before connecting it. Pausing should cancel jobs, terminate the worker, invalidate the lease, expire stale results and prevent restart until explicit resume. Default to disabled on disconnect or restart. Today's Admin control covers only the managed Personal worker.
-- Before even an invite-only trial, test cancellation during inference, pause during startup, offline recovery, quota exhaustion, authorization boundaries, load while gaming and zero access to the family environment.
+The server side uses a [hibernating WebSocket](https://developers.cloudflare.com/durable-objects/best-practices/websockets/) in a SQLite-backed Durable Object. A future host helper would connect outbound over HTTPS-protected WebSocket and wait for a request. No router forwarding or public Ollama endpoint is needed. There is no polling for jobs. A separate Windows helper has not been activated. The Personal AI pause control only manages Personal.
+
+After pairing, the admin must enable the relay. Each member can allow fallback in **Cloud account**. Eligible requests retry only after the provider fails, within the same app budgets. An admin can disable fallback, which rejects new jobs, cancels the pending response and signals the helper to stop. A disconnected PC, busy worker or 45-second timeout results in temporary unavailability. The relay holds at most one pending job in memory. The host could read the request and its context.
+
+Before connecting a host, verify model isolation, host credential revocation, cancellation and unload on pause or disconnect, bounded GPU usage and recovery from outages. Use synthetic prompts for those tests. The Cloud switch alone cannot enforce unloading on a malfunctioning PC.

@@ -4,6 +4,14 @@ This guide uses Personal labels. For Cloud, see [which features and saves carry 
 
 [Home](../README.md) · [First launch](getting-started.md) · [Accounts and phones](accounts-and-phones.md) · [Backup policy](backups.md)
 
+## Names and sign-in
+
+Open the account menu, then **Profile → Edit profile**. First and last name are optional, each up to 40 characters. A nickname of up to 18 characters takes priority in the menu. A long name wraps in Profile and can be shortened visually in the header. These limits use browser text units, so some emoji count twice. Older display names remain until you choose a replacement. The Personal username is separate and stays at 3 to 32 characters.
+
+In Cloud, select **Suggest my name from Google** when signing in. If Google supplies the fields, choose **Fill from Google** during setup or in Edit profile. Review and save to keep the names. A normal sign-in requests identity only. Personal can use names supplied during new Google family registration. Existing links and future sign-ins do not overwrite edits. No names are inferred from email addresses.
+
+Cloud uses Google authentication without another Momentum password. Consider enabling [Google two-step verification](https://support.google.com/accounts/answer/185839). Personal still supports password sign-in.
+
 ## Find your way around
 
 Use **Today**, **Exercises**, **Habits**, **Progress** and **Journal** in the desktop sidebar or bottom navigation on your phone. Tap **Today** again to return from a different date to today. **Calendar** sits beside the date. **Begin workout** and **Plan my week** stay on the training card.
