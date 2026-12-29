@@ -1,5 +1,25 @@
 "use strict";
 const $ = (s) => document.querySelector(s);
+// Keep drafts in this signed-in tab only. Saving a note is explicit.
+const noteDrafts = new Map();
+document.addEventListener("input", (e) => {
+  if (e.target.id !== "note") return;
+  if (e.target.value === getDay().note) noteDrafts.delete(selected);
+  else noteDrafts.set(selected, e.target.value);
+  const label = noteDrafts.has(selected) ? "Unsaved draft" : "";
+  if ($("#noteStatus").textContent !== label)
+    $("#noteStatus").textContent = label;
+});
+document.addEventListener("keydown", (e) => {
+  if (
+    e.target.id === "note" &&
+    (e.ctrlKey || e.metaKey) &&
+    e.key.toLowerCase() === "s"
+  ) {
+    e.preventDefault();
+    e.target.form.requestSubmit();
+  }
+});
 
 function timedLog(day) {
   return (day.sessions || []).reduce(
@@ -140,18 +160,27 @@ function navigate(v) {
     const panel = $("#coachPanel");
     if (!panel.open) panel.showModal();
     paintCoach();
+    if (typeof window !== "undefined" && matchMedia("(pointer: fine)").matches)
+      $("#prompt").focus();
     return;
   }
   if ($("#coachPanel").open) $("#coachPanel").close();
   view = v;
   render();
+  if (typeof window !== "undefined") {
+    window.scrollTo(0, 0);
+    $("#heading").focus({ preventScroll: true });
+  }
   if (v === "settings" && state.profile.mode === "ai") refreshModels();
 }
 function render() {
   applyProfile();
-  document
-    .querySelectorAll(".nav")
-    .forEach((b) => b.classList.toggle("active", b.dataset.view === view));
+  document.querySelectorAll(".nav").forEach((b) => {
+    const current = b.dataset.view === view;
+    b.classList.toggle("active", current);
+    if (current) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
   $("#topDate").textContent = formatted(selected, {
     weekday: "long",
     month: "short",
@@ -207,7 +236,13 @@ document.addEventListener("click", (e) => {
     if (a === "edit") openEditor();
     if (a === "session") startSession();
     if (a === "focus-workout")
-      $("#workout")?.scrollIntoView({ behavior: "smooth" });
+      $("#workout")?.scrollIntoView({
+        behavior:
+          state.profile.still ||
+          matchMedia("(prefers-reduced-motion: reduce)").matches
+            ? "instant"
+            : "smooth",
+      });
     if (a === "toggle") {
       let x = writeDay().plan[+b.dataset.i];
       if (x) {
@@ -217,10 +252,16 @@ document.addEventListener("click", (e) => {
         x.done = !x.done;
         persist();
         render();
+        $(`[data-act="toggle"][data-i="${b.dataset.i}"]`)?.focus({
+          preventScroll: true,
+        });
         if (x.done && isSession(getDay())) celebrate();
       }
     }
-    if (a === "day") setDate(b.dataset.date);
+    if (a === "day") {
+      setDate(b.dataset.date);
+      $(".day.selected")?.focus({ preventScroll: true });
+    }
     if (a === "open-day") {
       setDate(b.dataset.date);
       navigate("today");
@@ -265,6 +306,7 @@ document.addEventListener("click", (e) => {
         "Delete all workout history, weight entries, achievements and settings? Your private Journal stays separate. Export a backup first if you want to keep them.",
       )
     ) {
+      noteDrafts.clear();
       state = copy(defaults);
       messages = [];
       proposal = null;
@@ -340,7 +382,6 @@ document.addEventListener("change", async (e) => {
   if (t.id === "recovery") {
     writeDay().recovery = t.checked;
     persist();
-    render();
   }
   if (t.dataset.kg !== undefined) {
     let x = writeDay().plan[+t.dataset.kg];
@@ -360,6 +401,7 @@ document.addEventListener("change", async (e) => {
       if (t.files[0].size > 5000000) throw Error("Backup exceeds 5 MB.");
       let s = normalizeState(JSON.parse(await t.files[0].text()));
       if (confirm("Replace all current records with this backup?")) {
+        noteDrafts.clear();
         state = s;
         proposal = null;
         messages = [];
@@ -376,7 +418,7 @@ document.addEventListener("change", async (e) => {
     }
   }
 });
-document.addEventListener("submit", (e) => {
+document.addEventListener("submit", async (e) => {
   let f = e.target;
   if (f.id === "editorForm") return;
   e.preventDefault();
@@ -384,12 +426,22 @@ document.addEventListener("submit", (e) => {
     writeDay().extra = clamp($("#extraMinutes").value, 0, 600);
     persist();
     render();
+    $("#extraMinutes").focus({ preventScroll: true });
     notify("Activity saved");
   }
   if (f.id === "noteForm") {
-    writeDay().note = $("#note").value.trim();
+    const date = selected;
+    const value = $("#note").value;
+    writeDay().note = value.trim();
+    noteDrafts.delete(date);
+    $("#noteStatus").textContent = "Saving…";
     persist();
-    notify("Note saved");
+    const ok = await flush();
+    if (!ok && !noteDrafts.has(date)) noteDrafts.set(date, value);
+    if (selected === date && $("#noteStatus") && !noteDrafts.has(date))
+      $("#noteStatus").textContent = "Saved on PC";
+    if (!ok && selected === date && $("#noteStatus"))
+      $("#noteStatus").textContent = "Unsaved · Retry";
   }
   if (f.id === "settingsForm") {
     state.profile.name = $("#profileName").value.trim();

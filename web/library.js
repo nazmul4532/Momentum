@@ -38,7 +38,7 @@ function openGuide(id, tempo) {
     .slice(0, 2);
   const link = (key, label) =>
     `<button class="link" data-guide="${key}">${label} · ${catalog[key].name} →</button>`;
-  guide.innerHTML = `<div class="modal-head"><div><h2>${c.name}</h2><p>${c.group}</p></div><button class="close" data-close aria-label="Close">×</button></div>
+  guide.innerHTML = `<div class="modal-head"><div><h2 id="guideHeading" tabindex="-1">${c.name}</h2><p>${c.group}</p></div><button class="close" data-close aria-label="Close">×</button></div>
  ${atlasFacts(c)}${demoGuide(id, tempo)}
  <div class="instructions"><h3>Set up</h3><p>${setup}</p><h3>${c.type === "hold" ? "Hold" : "Move"}</h3><p>${move}</p>
  <h3>Form check</h3><p>${c.cue}</p></div>
@@ -46,6 +46,7 @@ function openGuide(id, tempo) {
  ${variationPanel(id)}${c.family ? (c.alt && !c.family.includes(c.alt) ? link(c.alt, "Alternative") : "") : `<div class="related">${c.alt ? link(c.alt, "Alternative") : ""}${related.map((k) => link(k, "Related")).join("")}</div>`}
  <footer>${el("library").open && state.profile.mode === "ai" ? '<button class="primary" id="useMove">Ask coach to include this</button>' : ""}<button class="secondary" data-close>Done</button></footer>`;
   if (!guide.open) guide.showModal();
+  el("guideHeading").focus({ preventScroll: true });
   guide.scrollTop = 0;
   if (el("useMove"))
     el("useMove").onclick = () => {

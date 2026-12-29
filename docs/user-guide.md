@@ -20,6 +20,12 @@ A starter plan is available on every date. Select **Plan my week** to choose a w
 
 Select any exercise picture for its setup, movement, muscles and cue. The illustrations are simplified references. The [ACE exercise library](https://www.acefitness.org/resources/everyone/exercise-library/) and [Mayo Clinic technique guide](https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842) offer additional guidance.
 
+## Workout notes and keyboard navigation
+
+Workout notes stay in the current tab as separate drafts for each date until you select **Save note** or press **Ctrl+S** (**Command+S** on Mac) in the note field. Wait for **Saved on PC** before closing the app or switching devices. Unsaved drafts are not included in backups. The private Journal has its own autosave.
+
+Press **Tab** to reach **Skip to main content**. Use **Space** to check off a focused exercise, and **Escape** to close Coach or leave the guided workout.
+
 ## Follow a workout
 
 - **Begin workout** previews your exercises. Choose a five-minute warm-up or start directly if already warm. A planned opening walk, march or cycle of at least five minutes doubles as your warm-up. After the last set, follow the optional five-minute cooldown. See [American Heart Association warm-up and cooldown guidance](https://www.heart.org/en/healthy-living/fitness/fitness-basics/warm-up-cool-down).

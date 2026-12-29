@@ -148,6 +148,9 @@ document.addEventListener("click", (e) => {
     day.effort = day.effort === effort ? "" : effort;
     persist();
     render();
+    document
+      .querySelector(`[data-effort="${effort}"]`)
+      ?.focus({ preventScroll: true });
     notify(day.effort ? "Effort saved" : "Rating removed");
   }
 });

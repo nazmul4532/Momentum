@@ -3,6 +3,7 @@ const vm = require("node:vm"),
   fs = require("node:fs"),
   assert = require("node:assert/strict"),
   path = require("node:path");
+const handlers = {};
 const elements = new Map(),
   storage = new Map();
 const node = () => ({
@@ -10,6 +11,7 @@ const node = () => ({
   innerHTML: "",
   value: "",
   classList: { toggle() {}, add() {}, remove() {} },
+  focus() {document.activeElement=this;},
   querySelector() { return null; },
   showModal() {},
   close() {},
@@ -22,7 +24,7 @@ const document = {
   querySelectorAll() {
     return [];
   },
-  addEventListener() {},
+  addEventListener(event,fn) {handlers[event]=fn;},
 };
 const context = vm.createContext({
   document,
@@ -90,6 +92,20 @@ assert.equal(
   ),
   12,
 );
+handlers.input({target:{id:"note",value:"draft <test>"}});
+const toggle={dataset:{act:"toggle",i:"0"}};
+const event={target:{closest:selector=>selector==="[data-act]"?toggle:null}};
+handlers.click(event);
+assert.equal(document.activeElement,document.querySelector('[data-act="toggle"][data-i="0"]'));
+assert.match(document.querySelector("#content").innerHTML,/draft &lt;test&gt;/);
+handlers.click(event);
+run("setDate('2026-12-29')");
+assert.doesNotMatch(document.querySelector("#content").innerHTML,/draft &lt;test&gt;/);
+run("setDate('2026-12-28')");
+assert.match(document.querySelector("#content").innerHTML,/draft &lt;test&gt;/);
+assert.doesNotMatch(run("JSON.stringify(state)"),/draft <test>/);
+run("noteDrafts.clear()");
+console.log("PASS: workout note draft isolation, escaping and focus after checking an exercise");
 run("navigate('history')");
 assert.match(document.querySelector("#content").innerHTML, /17 min/);
 run("navigate('settings')");

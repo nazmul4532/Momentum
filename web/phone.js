@@ -74,7 +74,11 @@ setInterval(() => {
   if (dirty || !document.hidden) syncNow();
 }, 6000);
 window.addEventListener("beforeunload", (e) => {
-  if (dirty || conflicted) {
+  if (
+    dirty ||
+    conflicted ||
+    (typeof noteDrafts !== "undefined" && noteDrafts.size)
+  ) {
     e.preventDefault();
     e.returnValue = "";
   }
@@ -253,9 +257,15 @@ async function profileDialog() {
 el("syncLabel").hidden = !ownerPC;
 el("syncLabel").onclick = phoneLink;
 async function signOut(warn) {
+  if (
+    noteDrafts.size &&
+    !confirm("Discard unsaved workout notes and sign out?")
+  )
+    return;
   if (await flush()) {
     try {
       await account("logout");
+      noteDrafts.clear();
       leave();
     } catch (err) {
       warn(err);
@@ -277,6 +287,9 @@ el("userMenu").addEventListener("beforetoggle", (e) => {
   }
 });
 el("profileButton").onclick = profileDialog;
+el("accountPanel").addEventListener("close", () =>
+  el("userButton").focus({ preventScroll: true }),
+);
 
 el("toggleTools").onclick = () => {
   const expanded = el("tools").classList.toggle("expanded");

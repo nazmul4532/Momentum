@@ -22,15 +22,16 @@
   <body class="locked">
     <dialog id="customProfile" aria-labelledby="profileTitle"></dialog>
     <dialog id="styleScope" aria-labelledby="scopeTitle"></dialog>
-    <div id="gate">Opening Momentum…</div>
+    <div id="gate" role="main">Opening Momentum…</div>
     <div id="syncAlert" hidden>
       Another device saved first. Your changes are unsaved.
       <button>Export copy</button><button>Reload PC version</button>
     </div>
     <dialog id="diary" aria-labelledby="diaryTitle"></dialog>
-    <dialog id="accountPanel"></dialog>
-    <dialog id="ripple"></dialog>
+    <dialog id="accountPanel" aria-label="Your account"></dialog>
+    <dialog id="ripple" aria-label="Review upcoming changes"></dialog>
     <div class="shell">
+      <a class="skipLink" href="#heading">Skip to main content</a>
       <aside class="sidebar">
         <div class="brand">
           <div class="logo">
@@ -81,7 +82,7 @@
         <header class="top">
           <div>
             <div class="eyebrow" id="topDate"></div>
-            <h1 id="heading">Your training day</h1>
+            <h1 id="heading" tabindex="-1">Your training day</h1>
             <p id="subheading">A little progress, every day.</p>
           </div>
           <div class="userActions">
@@ -112,7 +113,7 @@
             </div>
           </div>
         </header>
-        <div id="content" aria-live="polite"></div>
+        <div id="content"></div>
       </main>
       <button id="coachButton" data-act="coach" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -166,7 +167,7 @@
         </footer>
       </form>
     </dialog>
-    <dialog id="editor">
+    <dialog id="editor" aria-label="Edit workout">
       <form id="editorForm">
         <div class="modal-head">
           <div>
@@ -231,9 +232,9 @@
       <div id="playlist"></div>
       <button class="link" data-sound="clear">Clear playlist</button>
     </dialog>
-    <dialog id="pair"></dialog>
-    <dialog id="guide"></dialog>
-    <dialog id="planner"></dialog>
+    <dialog id="pair" aria-label="Phone access"></dialog>
+    <dialog id="guide" aria-labelledby="guideHeading"></dialog>
+    <dialog id="planner" aria-label="Plan my week"></dialog>
     <dialog id="session" aria-labelledby="moveName"></dialog>
     <div id="toast" role="status"></div>
   </body>

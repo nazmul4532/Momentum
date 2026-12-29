@@ -55,7 +55,7 @@ function startSession() {
   const resume = completed(d) || timedLog(d);
   session.innerHTML =
     sessionHead("Before you begin") +
-    `<h2>${planName(d)}</h2>
+    `<h2 id="moveName" tabindex="-1">${planName(d)}</h2>
  <p>${formatted(selected)} · ${d.plan.length - completed(d)} left</p>
  <ol class="lineup">${d.plan.map((x) => `<li><button class="link" data-guide="${x.id}">${esc(catalog[x.id].name)}</button><b>${x.done ? "✓ Done" : dose(x)}</b></li>`).join("")}</ol>
  <div class="tip">${resume ? "Resume where you left off. Warm up again if you’ve had a long break." : plannedWarm ? "Start at an easy pace. The first five minutes are your warm-up." : "Ease in with five minutes of gentle movement before your first set."}</div>
@@ -63,6 +63,7 @@ function startSession() {
  ${!resume ? '<button class="link" data-step="change">Want something different today?</button>' : ""}
  <div>${soundToggle()}</div>${musicBar()}`;
   session.showModal();
+  el("moveName").focus({ preventScroll: true });
   session.scrollTop = 0;
 }
 function beginRecord() {
@@ -140,10 +141,15 @@ function updateClock() {
       stage === "rest"
         ? "Start when you’re ready."
         : "Timer finished. Confirm to continue.";
+    const transferFocus = document.activeElement?.matches(
+      '[data-step="timer"],[data-step="early"]',
+    );
     session.querySelector('[data-step="timer"]').hidden = true;
     const early = session.querySelector('[data-step="early"]');
     if (early) early.hidden = true;
-    session.querySelector('[data-step="done"]').disabled = false;
+    const next = session.querySelector('[data-step="done"]');
+    next.disabled = false;
+    if (transferFocus) next.focus();
   }
 }
 function showStage(next, auto = true) {
@@ -224,7 +230,7 @@ function showStage(next, auto = true) {
       `${completed(d)} / ${d.plan.length} done · <span id="totalElapsed"></span>`,
     ) +
     `
- <h2 id="moveName">${esc(title)}</h2><b class="set-label">${doseLabel}</b>
+ <h2 id="moveName" tabindex="-1">${esc(title)}</h2><b class="set-label">${doseLabel}</b>
  ${rest ? catArt(progressFor()) : demoGuide(active ? x.id : "marchup", active ? x.tempo : "normal")}
  <p>${esc(instruction)}</p>
  ${load ? `<small>Last time · ${load} kg per dumbbell</small>` : ""}
@@ -238,6 +244,7 @@ function showStage(next, auto = true) {
   ticker = setInterval(updateClock, 150);
   if (auto && (!limit || remaining > 0)) startClock();
   else updateClock();
+  el("moveName").focus({ preventScroll: true });
   session.scrollTop = 0;
 }
 function completeMove() {
@@ -281,7 +288,7 @@ function finishCheck() {
   const d = getDay(sessionDate);
   session.innerHTML =
     sessionHead("After your workout") +
-    `<h2>How did that feel?</h2>
+    `<h2 id="moveName" tabindex="-1">How did that feel?</h2>
  <p>${completed(d)} exercises · ${timeLabel(d)} tracked today</p>
  <div class="ratings">${efforts.map((v, i) => `<button class="secondary" data-rate="${v}" aria-pressed="${d.effort === v}">${["Too easy", "Just right", "Too hard"][i]}</button>`).join("")}</div>
  <p id="responseNote" role="status"></p>
@@ -303,6 +310,7 @@ function finishCheck() {
     persist();
   };
   updateFeedback();
+  el("moveName").focus({ preventScroll: true });
   session.scrollTop = 0;
 }
 function updateFeedback() {
@@ -345,7 +353,13 @@ session.oncancel = (e) => {
   endSession();
 };
 session.onclose = () => {
-  if (!session.open) finishRecord();
+  if (!session.open) {
+    finishRecord();
+    if (document.activeElement === document.body && view === "today")
+      document
+        .querySelector(".hero-actions button")
+        ?.focus({ preventScroll: true });
+  }
 };
 window.addEventListener("pagehide", endSession);
 document.addEventListener("visibilitychange", () => {
