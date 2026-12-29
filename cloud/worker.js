@@ -1,5 +1,5 @@
 export { GpuRelay } from "./relay.js";
-import { relay } from "./relay.js";
+import { relay, signedHost } from "./relay.js";
 import { store, nameHints } from "./storage.js";
 import { random, digest, loginUrl, exchange } from "./google.js";
 import { page, adminPage } from "./pages.js";
@@ -455,7 +455,8 @@ export function makeWorker(identify = exchange) {
         // data or provider binding is available to the diagnostic router.
         if (url.pathname === "/relay/check") {
           if (req.method !== "POST" || req.headers.has("Origin") || !env.GPU || !env.RELAY_TOKEN ||
-              await digest(req.headers.get("Authorization") || "") !== await digest("Bearer " + env.RELAY_TOKEN))
+              await digest(req.headers.get("Authorization") || "") !== await digest("Bearer " + env.RELAY_TOKEN) ||
+              !await signedHost(req,env))
             return reply(403);
           if (!(await env.ASK_LIMIT.limit({key:"relay-health"})).success) return limited();
           const only = url.searchParams.get("mode") === "only";
@@ -473,7 +474,8 @@ export function makeWorker(identify = exchange) {
           if (!env.GPU || !env.RELAY_TOKEN || req.method !== "GET" ||
               req.headers.get("Upgrade")?.toLowerCase() !== "websocket" ||
               req.headers.has("Origin") ||
-              await digest(req.headers.get("Authorization") || "") !== await digest("Bearer " + env.RELAY_TOKEN))
+              await digest(req.headers.get("Authorization") || "") !== await digest("Bearer " + env.RELAY_TOKEN) ||
+              !await signedHost(req,env))
             return reply(403);
           return env.GPU.get(env.GPU.idFromName("momentum")).fetch("https://internal/connect", {
             headers:{Upgrade:"websocket"}

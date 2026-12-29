@@ -425,3 +425,28 @@ test("admin GPU-only requests never use Workers AI, even on failure",async()=>{
   assert.equal((await (await ask()).json()).reply,"local reply");
   assert.equal(paid,0);
 });
+
+test("relay requires pinned host proof, fresh time and one-time use", async () => {
+  const {GpuRelay,signedHost}=await import("./relay.js");
+  const make=()=>crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},true,["sign","verify"]);
+  const keys=await make(), other=await make();
+  const memory=new Map();
+  const storage={get:k=>memory.get(k),put:(k,v)=>memory.set(k,v),transaction:f=>f(storage)};
+  const env={RELAY_PUBLIC_KEY:Buffer.from(await crypto.subtle.exportKey("raw",keys.publicKey)).toString("base64")};
+  const instance=new GpuRelay({storage,blockConcurrencyWhile:f=>f()},env);
+  env.GPU={idFromName:()=>0,get:()=>({fetch:(url,opts)=>instance.fetch(new Request(url,opts))})};
+  const url=origin+"/relay";
+  const stamp=Date.now();
+  async function proof(host,time=stamp){
+    const body=["Momentum-v2","GET",url,time].join("\n");
+    const sig=await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},host.privateKey,new TextEncoder().encode(body));
+    return new Request(url,{headers:{"X-Host-Time":String(time),"X-Host-Signature":Buffer.from(sig).toString("base64")}});
+  }
+  assert.equal(await signedHost(new Request(url),env),false);
+  assert.equal(await signedHost(await proof(other),env),false);
+  assert.equal(await signedHost(await proof(keys,stamp-60000),env),false);
+  const good=await proof(keys);
+  assert.equal(await signedHost(new Request(url+"/check",good),env),false);
+  assert.equal(await signedHost(good,env),true);
+  assert.equal(await signedHost(good,env),false);
+});

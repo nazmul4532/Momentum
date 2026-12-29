@@ -1,6 +1,7 @@
 // Only the Worker can address this object. Requests and results stay in memory.
 export class GpuRelay {
-  constructor(ctx) {
+  constructor(ctx, env) {
+    this.hostTag = "host:" + env.RELAY_PUBLIC_KEY;
     this.ctx = ctx;
     this.pending = null;
     ctx.blockConcurrencyWhile(async () => {
@@ -24,11 +25,21 @@ export class GpuRelay {
   }
   async fetch(req) {
     const path = new URL(req.url).pathname;
-    const ws = this.ctx.getWebSockets().find(s => s.readyState === 1);
+    if (path === "/admit") {
+      const stamp = Number(await req.text());
+      const accepted = await this.ctx.storage.transaction(async tx => {
+        if (!Number.isSafeInteger(stamp) || Math.abs(Date.now()-stamp)>30000 ||
+            stamp <= (await tx.get("lastProof") || 0)) return false;
+        await tx.put("lastProof", stamp);
+        return true;
+      });
+      return new Response(null, {status:accepted ? 204 : 403});
+    }
+    const ws = this.ctx.getWebSockets(this.hostTag).find(s => s.readyState === 1);
     if (path === "/connect") {
       if (ws) return new Response(null, {status:409});
       const pair = new WebSocketPair();
-      this.ctx.acceptWebSocket(pair[1]);
+      this.ctx.acceptWebSocket(pair[1], [this.hostTag]);
       pair[1].send(JSON.stringify({enabled:this.enabled}));
       return new Response(null, {status:101,webSocket:pair[0]});
     }
@@ -38,7 +49,7 @@ export class GpuRelay {
         await this.ctx.storage.put("enabled",on);
         this.enabled = on;
         if (!on) this.finish();
-        for (const socket of this.ctx.getWebSockets()) {
+        for (const socket of this.ctx.getWebSockets(this.hostTag)) {
           try { socket.send(JSON.stringify({enabled:on})); } catch {}
         }
       });
@@ -82,4 +93,21 @@ export function relay(env, path, messages) {
   const stub = env.GPU.get(env.GPU.idFromName("momentum"));
   return stub.fetch("https://internal/" + path, messages ?
     {method:"POST", body:JSON.stringify(messages)} : {});
+}
+
+// Verify the operator-pinned public key before reserving this proof once.
+export async function signedHost(req, env) {
+  const time = req.headers.get("X-Host-Time");
+  const signature = req.headers.get("X-Host-Signature");
+  if (!env.RELAY_PUBLIC_KEY || !/^[0-9]{13}$/.test(time) ||
+      Math.abs(Date.now()-Number(time))>30000 || signature?.length!==88) return false;
+  try {
+    const decode = value => Uint8Array.from(atob(value), c=>c.charCodeAt(0));
+    const key = await crypto.subtle.importKey("raw",decode(env.RELAY_PUBLIC_KEY),
+      {name:"ECDSA",namedCurve:"P-256"},false,["verify"]);
+    const message = new TextEncoder().encode(["Momentum-v2", req.method, req.url, time].join("\n"));
+    if (!await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,decode(signature),message))
+      return false;
+    return (await relay(env,"admit",Number(time))).status === 204;
+  } catch { return false; }
 }
