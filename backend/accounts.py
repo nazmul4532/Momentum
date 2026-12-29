@@ -45,6 +45,11 @@ def minimal_journal(state):
         days={},
     )
 
+    sizes = state["profile"].get("dumbbellKg")
+    if isinstance(sizes, list) and len(sizes) <= 32 and all(
+        type(n) in (int, float) and 0 < n <= 200 and round(n, 1) == n for n in sizes
+    ):
+        result["profile"]["dumbbellKg"] = sorted(set(sizes))
     cats = state["profile"].get("myCats")
     if isinstance(cats, list):
         result["profile"]["myCats"] = [
