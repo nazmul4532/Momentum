@@ -58,7 +58,7 @@ The credentials share one Windows trust boundary. Software running as the same W
 
 ### Admin and privacy controls
 
-**Admin → GPU fallback** controls the connection's ability to run jobs. Members must allow fallback in **Cloud account**. A provider failure can then send the request and its approved context to the PC. App quotas still apply. The host operator can read this text. Admin can test a fixed prompt with **Test local GPU only** or select **Test with GPU only** in Cloud account for this tab. Both skip Workers AI. Monitor job counts, latency and whole-device GPU readings in Admin.
+**Admin → GPU fallback** controls the host. Only the Cloud admin can route requests to the PC. Regular accounts use Cloud AI, even if an older client sends a saved fallback preference. If Cloud AI is unavailable they can use the built-in planner. In admin chat, open **AI privacy, limits & routing** to choose Cloud only, fallback to the PC, or a PC-only test for this tab. The test skips Workers AI but still sends requests through Cloudflare. App quotas apply. Use **Test local GPU only** in Admin for a fixed prompt. Monitor job counts, latency and whole-device GPU readings there.
 
 The signed-in helper starts a dedicated low-integrity Ollama process on loopback for each job. It accepts bounded text, fixes the model to Qwen3 4B Instruct and offers no file, shell or browsing tools. The model job closes on completion, disconnect, pause or timeout. The local deadline is 55 seconds. After three failures the relay can cool down for five minutes. A busy or unavailable host can leave AI temporarily unavailable.
 

@@ -1053,10 +1053,6 @@ dialog .close:hover {background:var(--pale);color:var(--ink)}
 #diary,#guide {scroll-padding-top:120px}
 #library {scroll-padding-top:140px}
 #habitBoard {scroll-padding-top:175px}
-@media(min-height:560px) {
-  #personalPanel .personalLinks {position:sticky;top:64px;z-index:3;background:var(--panel);padding-block:6px}
-  #personalPanel {scroll-padding-top:156px}
-}
 #session .modal-head small {text-align:left;flex:1}
 #session .step-actions, #editor .modal-actions, #catStudio .catActions,
 #weekResult .step-actions, #ripple footer {

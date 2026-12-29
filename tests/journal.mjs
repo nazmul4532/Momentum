@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 
 export async function checkJournal(page) {
+  await page.click("#userButton");
+  await page.click("#buddyPreferences");
+  const settings=page.locator("#personalPanel");
+  assert(await settings.locator("#companionTone").isVisible());
+  assert(await settings.locator("#useNotes").isVisible());
+  assert.equal(await settings.locator("[data-personal],[data-energy],#newTrack,#stopReminder").count(),0);
+  assert.match(await settings.locator("h2").textContent(),/Settings/);
+  await settings.locator(".close").click();
   const text="Today I wrote <a note>. ".repeat(150);
   await page.click("#openDiary:visible, .dailyShortcuts [data-write-today]:visible");
   await page.fill("#pageText",text);
