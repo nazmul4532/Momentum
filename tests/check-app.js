@@ -48,6 +48,7 @@ for (const name of [
   "motion",
   "library",
   "checkins",
+  "cats",
   "companion",
   "profile",
   "personal",
@@ -62,6 +63,13 @@ for (const name of [
 ])
   run(fs.readFileSync(path.join(__dirname, "../web/" + name + ".js"), "utf8"));
 assert.match(document.querySelector("#content").innerHTML, /Workout routine/);
+assert.equal(run('catSVG()'),fs.readFileSync(path.join(__dirname,"../web/buddy.svg"),"utf8").replaceAll("\r\n","\n").trim());
+assert.equal(run('new Set(catPresets.map(c=>catSVG(c))).size'),4);
+assert.equal(run('catLook().cat'),"Neko");
+assert.equal(run('catLook({coat:"invalid"}).coat'),"Midnight");
+assert.equal(run('savedCats(Array(20).fill(catPresets[0])).length'),8);
+assert.doesNotMatch(run('catSVG({cat:"<script>",eyes:"<script>",fur:"<script>"})'),/<script>/);
+assert.equal(run('normalizeState({version:1,days:{},profile:{cat:"Kiki",myCats:[catPresets[1]]}}).profile.myCats[0].cat'),"Leo");
 const row = run("exerciseRow(item('floor'), 2)");
 assert.match(row, /data-guide="floor"/);
 assert.match(row, /data-kg="2"/);

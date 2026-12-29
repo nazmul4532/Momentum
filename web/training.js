@@ -116,6 +116,8 @@ const KEY = "momentum-fitness-v1",
     version: 1,
     profile: {
       ...profileOptions(),
+      ...catPresets[0],
+      myCats: [],
       name: typeof identity === "undefined" ? "" : identity.name,
       goal: 20,
       weekly: 3,
@@ -278,10 +280,8 @@ function normalizeState(s) {
     out = {
       version: 1,
       profile: {
-        cat:
-          String(p.cat || "Miso")
-            .trim()
-            .slice(0, 18) || "Miso",
+        ...catLook(p),
+        myCats: savedCats(p.myCats),
         name: String(p.name || "").slice(0, 50),
         ...profileOptions(p),
         goal: clamp(p.goal || 20, 5, 120),
@@ -291,7 +291,7 @@ function normalizeState(s) {
       },
       days: {},
     };
-  out.personal=normalizePersonal(s.personal);
+  out.personal = normalizePersonal(s.personal);
   out.weights = normalizeWeights(s.weights);
   for (let [k, d] of Object.entries(s.days)) {
     if (!validDate(k) || !d || typeof d !== "object")

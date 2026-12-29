@@ -1,0 +1,249 @@
+"use strict";
+// Only palette entries go into SVG. Names stay in escaped text labels.
+const catPresets = [
+  {
+    cat: "Neko",
+    coat: "Midnight",
+    markings: "Solid",
+    fur: "Fluffy",
+    eyes: "Amber",
+    scarf: "Mint",
+  },
+  {
+    cat: "Leo",
+    coat: "Snow",
+    markings: "Solid",
+    fur: "Fluffy",
+    eyes: "Sky",
+    scarf: "Violet",
+  },
+  {
+    cat: "Mikus",
+    coat: "Silver",
+    markings: "Tabby",
+    fur: "Sleek",
+    eyes: "Green",
+    scarf: "Coral",
+  },
+  {
+    cat: "Lasagna",
+    coat: "Ginger",
+    markings: "Tabby",
+    fur: "Fluffy",
+    eyes: "Green",
+    scarf: "Teal",
+  },
+];
+const catCoats = {
+  Midnight: ["#202032", "#10111f", "#45465e", "#696b8b"],
+  Snow: ["#fffdf7", "#c6c7e2", "#ebe6fa", "#fff"],
+  Silver: ["#9da7c3", "#495373", "#e0e4f1", "#c7d0e3"],
+  Ginger: ["#ffab47", "#b54b21", "#ffdfaa", "#ffda76"],
+  Cocoa: ["#855244", "#452539", "#efb58e", "#b57a65"],
+  Cream: ["#f6d6a2", "#c4865d", "#fff5e1", "#ffebbc"],
+};
+const catEyes = {
+  Amber: "#ffcc54",
+  Sky: "#74dcff",
+  Green: "#a7ec7d",
+  Lilac: "#d4afff",
+};
+const scarves = {
+  Mint: "#48e1bf",
+  Violet: "#ab91ff",
+  Coral: "#ff776e",
+  Teal: "#2ec6d4",
+  Lemon: "#f7dc57",
+  Pink: "#ff96d5",
+};
+const catOptions = {
+  coat: Object.keys(catCoats),
+  markings: ["Solid", "Tabby", "Tuxedo"],
+  fur: ["Fluffy", "Sleek"],
+  eyes: Object.keys(catEyes),
+  scarf: Object.keys(scarves),
+};
+function catLook(input = {}) {
+  const look = {
+    cat:
+      String(input?.cat || "")
+        .trim()
+        .slice(0, 18) || "Neko",
+  };
+  for (const [key, choices] of Object.entries(catOptions))
+    look[key] = choices.includes(input?.[key])
+      ? input[key]
+      : catPresets[0][key];
+  return look;
+}
+function catSVG(input, happy = false) {
+  const { coat, eyes, markings, scarf, fur } = catLook(input);
+  const [base, stripe, light, highlight] = catCoats[coat],
+    fluff = fur === "Fluffy",
+    tabby = markings === "Tabby",
+    tux = markings === "Tuxedo",
+    dark = coat === "Midnight" || coat === "Cocoa";
+  const ink = "#15142a",
+    bib = tux ? "#fff8ed" : light;
+  const eye = (x) =>
+    happy
+      ? `<path d="M${x - 8} 55q8-11 16 0" fill="none" stroke="${dark ? "#fff4ce" : ink}" stroke-width="4"/>`
+      : `<g transform="translate(${x} 52)"><ellipse rx="10" ry="11" fill="${catEyes[eyes]}" stroke-width="2.7"/><ellipse rx="5.7" ry="9" fill="#161326" stroke="none"/><circle cx="-3" cy="-4" r="3" fill="white" stroke="none"/><circle cx="3" cy="3" r="1.3" fill="white" stroke="none"/></g>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<ellipse cx="65" cy="119" rx="47" ry="5" fill="#16102c" opacity=".18"/>
+<g stroke="${ink}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" fill="${base}">
+<path d="M67 105 Q106 111 102 86 Q94 66 113 61 Q124 59 124 76 ${fluff ? "l-5-2q11 12 3 27l-2-5Q115 123 70 117" : "Q131 120 70 117"}Z"/>
+<path fill="${highlight}" opacity=".68" stroke="none" d="M107 85Q102 64 116 66Q110 70 115 87L111 83L110 94Z"/>
+${tabby ? `<path stroke="${stripe}" stroke-width="5" d="M106 84l13-3M106 94l12 2M101 103l9 6"/>` : ""}
+<path d="M32 70Q15 94 19 109Q16 119 28 119H84Q96 118 92 108Q97 94 79 69Z"/>
+<path fill="${bib}" stroke="none" d="M32 78L33 95L40 92L43 104L48 100L56 110L65 100L70 104L73 93L80 96L80 78Z"/>
+<path d="M39 99L37 108C29 111 31 120 41 120H48Q56 120 55 109M73 99L75 108C83 111 81 120 71 120H64Q56 120 57 109" />
+<path d="M31 73L54 97Q58 100 84 74Z" fill="${scarves[scarf]}"/>
+<path d="M57 83L59 87L64 88L60 91L61 96L57 94L53 96L54 91L50 88L55 87Z" fill="#ffdc57" stroke-width="1.6"/>
+<path d="M13 39Q11 20 17 5Q24 4 40 22Q47 19 54 20${fluff ? "L50 14Q59 15 63 21L65 16L70 22" : "Q64 19 72 22"}Q88 4 96 5Q102 19 100 40${fluff ? "Q108 48 109 56L103 54L110 65L101 65L103 72Q88 82 56 82Q23 82 10 72L12 65L3 65L10 54L4 56Q6 46 13 39" : "C121 93 -7 93 13 39"}Z"/>
+<g stroke="none"><path fill="#eb8f9e" d="M18 32L20 13L33 25ZM80 25L93 13L95 32Z"/>
+<path fill="${highlight}" d="M20 36Q37 22 54 26L49 29Q68 23 91 36Q71 30 53 35L57 31Q38 30 20 36" opacity=".7"/>
+${tabby ? `<path fill="${stripe}" d="M38 25Q42 21 47 23L47 36ZM51 23H62L56 39ZM66 23L75 25L65 36ZM12 46L23 52L11 51ZM10 55L22 59L11 62ZM102 46L90 52L102 51ZM103 55L90 59L102 62Z"/>` : ""}
+${tux ? `<path fill="${bib}" d="M56 38Q50 59 39 63L75 64Q61 55 56 38Z"/>` : ""}
+<path d="M25 68Q43 65 48 59Q56 56 65 60Q73 66 88 68Q78 79 56 79Q34 79 25 68Z" fill="${bib}"/>
+<path fill="#ff929b" opacity=".7" d="M21 62q5-3 10 0q-5 5-10 0M82 62q5-3 10 0q-5 5-10 0"/>
+</g>
+${eye(35)}${eye(78)}
+<path d="M52 60Q56 58 61 60L56.5 64Z" fill="#ff9b9f" stroke-width="1.4"/>
+<path d="M47 65Q51 72 56.5 64Q62 72 66 65" stroke="${coat === "Midnight" && !tux ? "#fff1da" : ink}" stroke-width="2.6" fill="none"/>
+<path d="M23 65L8 62M24 69L11 72M90 65L105 62M89 69L102 72" stroke="${dark ? "#a6a4c2" : stripe}" stroke-width="1.6"/>
+</g></svg>`;
+}
+const catImage = (look, happy = false) =>
+  "data:image/svg+xml," + encodeURIComponent(catSVG(look, happy));
+
+// Keep a small wardrobe per member. Only the active look is used in workouts.
+function savedCats(input) {
+  return Array.isArray(input)
+    ? input
+        .filter((c) => typeof c?.cat === "string" && c.cat.trim())
+        .slice(0, 8)
+        .map(catLook)
+    : [];
+}
+function sameCat(a, b) {
+  return a.cat === b.cat && Object.keys(catOptions).every((k) => a[k] === b[k]);
+}
+function openCatEditor() {
+  const box = el("catStudio"),
+    active = catLook(state.profile);
+  const saved = savedCats(state.profile.myCats);
+  if (
+    ![...catPresets, ...saved].some((c) => sameCat(c, active)) &&
+    saved.length < 8
+  )
+    saved.push(active);
+  const labels = {
+    coat: "Coat",
+    markings: "Pattern",
+    fur: "Fur",
+    eyes: "Eyes",
+    scarf: "Scarf",
+  };
+  box.innerHTML = `<div class="modal-head"><h2 id="catTitle">Choose your buddy</h2><button class="close" data-close aria-label="Close">×</button></div>
+ <form id="nameCat">
+ <div class="catPreview"><img alt="" id="catPortrait"><label>Buddy name<input name="cat" maxlength="18" required autocomplete="off"></label></div>
+ <div class="catChoices">${catPresets.map((c, i) => `<button type="button" class="secondary" data-look="${i}" aria-label="${c.cat}, ${c.coat} ${c.markings}"><img alt="" src="${catImage(c)}">${c.cat}</button>`).join("")}</div>
+ <div id="savedBuddies"></div>
+ <fieldset><legend>Make your own</legend>${Object.entries(catOptions)
+   .map(
+     ([k, values]) =>
+       `<label>${labels[k]}<select name="${k}">${values.map((v) => `<option>${v}</option>`).join("")}</select></label>`,
+   )
+   .join("")}</fieldset>
+ <small role="status" id="catStatus"></small>
+ <div class="catActions"><button type="button" class="secondary" data-close>Cancel</button><button class="primary" type="submit">Save buddy</button></div></form>`;
+  const form = el("nameCat"),
+    field = (k) => form.elements.namedItem(k);
+  const draft = () => catLook(Object.fromEntries(new FormData(form)));
+  function preview() {
+    const look = draft();
+    el("catPortrait").src = catImage(look);
+    form
+      .querySelectorAll("[data-look]")
+      .forEach((btn) =>
+        btn.setAttribute(
+          "aria-pressed",
+          sameCat(look, catPresets[+btn.dataset.look]),
+        ),
+      );
+    const idx = saved.findIndex((c) => sameCat(c, look));
+    if (el("catList")) {
+      el("catList").value = String(idx);
+      el("forgetCat").disabled = idx < 0;
+    }
+    el("catStatus").textContent =
+      catPresets.some((c) => sameCat(c, look)) || idx >= 0
+        ? "Your XP and badges stay with you."
+        : "Custom cats are saved to your account · " + saved.length + "/8";
+  }
+  function loadCat(c) {
+    for (const [k, v] of Object.entries(c)) field(k).value = v;
+    preview();
+  }
+  function list() {
+    el("savedBuddies").innerHTML = saved.length
+      ? `<label>My cats<select id="catList"><option value="-1" disabled>Choose a saved cat</option>${saved.map((c, i) => `<option value="${i}">${esc(c.cat)} · ${c.coat}</option>`).join("")}</select></label><button type="button" class="link" id="forgetCat">Remove</button>`
+      : "";
+    if (!saved.length) return;
+    el("catList").onchange = (e) => loadCat(saved[+e.target.value]);
+    el("forgetCat").onclick = () => {
+      const idx = +el("catList").value;
+      if (
+        idx < 0 ||
+        !confirm("Remove " + saved[idx].cat + " from My cats when you save?")
+      )
+        return;
+      saved.splice(idx, 1);
+      list();
+      loadCat(catPresets[0]);
+    };
+  }
+  form.oninput = (e) => {
+    if (e.target !== el("catList")) preview();
+  };
+  form.onclick = (e) => {
+    const b = e.target.closest("[data-look]");
+    if (b) loadCat(catPresets[+b.dataset.look]);
+  };
+  list();
+  loadCat(active);
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    if (!field("cat").value.trim()) return field("cat").focus();
+    const c = draft();
+    if (
+      !catPresets.some((p) => sameCat(p, c)) &&
+      !saved.some((p) => sameCat(p, c))
+    ) {
+      const idx = saved.findIndex(
+        (p) => p.cat.toLowerCase() === c.cat.toLowerCase(),
+      );
+      if (idx >= 0) {
+        if (!confirm("Update the saved design for " + saved[idx].cat + "?"))
+          return;
+        saved[idx] = c;
+      } else if (saved.length < 8) saved.push(c);
+      else {
+        el("catStatus").textContent =
+          "Remove a saved cat first or update one by name.";
+        return;
+      }
+    }
+    Object.assign(state.profile, c, { myCats: saved });
+    persist();
+    render();
+    box.close();
+    openBuddy();
+    el("mew").textContent = (await flush())
+      ? c.cat + " is ready to train with you!"
+      : "Unsaved. Check your connection.";
+  };
+  box.showModal();
+  box.scrollTop = 0;
+}

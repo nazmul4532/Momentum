@@ -30,6 +30,7 @@ const assets = [
   "motion",
   "library",
   "checkins",
+  "cats",
   "companion",
   "sound",
   "music",

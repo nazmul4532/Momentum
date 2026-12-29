@@ -32,7 +32,7 @@ The version numbers below are proposed milestones. The first two sections are th
 - [ ] Test home-screen installation over private HTTPS on Android, then iOS.
 - [ ] Add accent colors, an OLED theme and configurable dashboard cards. Check contrast and reduced motion.
 
-## v1.4 · Grow with Miso
+## v1.4 · Grow with your cat
 
 - [ ] Add appearance choices, personality options, growth stages and new animations.
 - [ ] Add weekly challenges and milestone celebrations that respect planned recovery days.

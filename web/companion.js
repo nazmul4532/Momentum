@@ -85,10 +85,10 @@ function progressFor(data = state, through = today()) {
   };
 }
 function buddyName() {
-  return esc(state.profile.cat || "Miso");
+  return esc(state.profile.cat || catPresets[0].cat);
 }
 function catArt(p, pet = false) {
-  return `<span class="cat-art cat-${p.stage} ${pet ? "purring" : ""}" aria-hidden="true"><span class="aura"></span><img alt="" src="buddy.svg"><span class="spark">✦</span><span class="heart">♥</span></span>`;
+  return `<span class="cat-art cat-${p.stage} ${pet ? "purring" : ""}" aria-hidden="true"><span class="aura"></span><img alt="" src="${catImage(state.profile, pet)}"><span class="spark">✦</span><span class="heart">♥</span></span>`;
 }
 function heroBuddy() {
   const p = progressFor();
@@ -177,7 +177,7 @@ function openBuddy() {
   dialog.innerHTML = `<div class="modal-head"><h2>Your training buddy</h2><button class="close" data-close aria-label="Close">×</button></div>
  <div class="den"><button aria-label="Pet ${buddyName()}" id="pet">${catArt(p)}</button><div><small>LEVEL ${p.level} · ${p.xp} XP</small><h2>${buddyName()}</h2><b>${stages[p.stage][1]}</b><p id="mew" role="status">${buddyMessage()}</p></div></div>
  <p>${p.workouts} workouts together · ${p.recovery} recovery check-ins. ${stages[p.stage + 1] ? "Next evolution at level " + stages[p.stage + 1][0] + "." : "Final evolution reached!"}</p>
- <form id="nameCat" class="field"><label>Buddy name<input maxlength="18" required value="${buddyName()}"></label><button class="secondary">Rename</button></form>
+ <button class="secondary" id="chooseCat">Customize buddy</button>
  <h3>Achievements · ${p.earned}/${p.awards.length}</h3>${badgeShelf(p)}
  <p>Each completed workout day earns 25 XP. Each recovery check-in earns 10 XP. Future days count when they arrive. There’s no penalty for breaks.</p>`;
   if (!dialog.open) {
@@ -194,15 +194,7 @@ function openBuddy() {
       "I give that head pat 10 out of 10.",
     ][taps++ % 4];
   };
-  el("nameCat").onsubmit = (e) => {
-    e.preventDefault();
-    const input = e.target.querySelector("input");
-    if (!input.value.trim()) return input.focus();
-    state.profile.cat = input.value.trim();
-    persist();
-    render();
-    openBuddy();
-  };
+  el("chooseCat").onclick = openCatEditor;
 }
 function workoutReward() {
   if (selected > today())

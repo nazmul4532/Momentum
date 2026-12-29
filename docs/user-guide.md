@@ -8,7 +8,7 @@ Use **Today**, **Exercises**, **Progress** and **Journal** in the desktop sideba
 
 Music and the AI switch are in the desktop sidebar and the top bar on phones. Open your initial at the top right for **Profile & settings**, **Account & security** or **Sign out**. On compact screens this menu also contains the theme switch and any available host controls. Phone access is managed on the owner’s PC.
 
-Miso appears during startup. The progress bar tracks the app files once your account has loaded. In **Profile → Customize**, turn on **Reduce motion** for a quieter interface. Your device’s reduced-motion setting also applies.
+Neko, the fluffy black cat, appears during startup and sign-in. The progress bar tracks the app files once your account has loaded. In **Profile → Customize**, turn on **Reduce motion** for a quieter interface. Your device’s reduced-motion setting also applies.
 
 Open **Coach** at the bottom right, above the phone navigation bar. While Coach is working you can minimize it. A spinning ring indicates a pending response and a mint dot marks a new reply. Reopen Coach on the same date to read it. Close it with × or Escape and reopen it on the same date to continue. Changing dates clears the conversation. Expand the equipment summary to see your current routine and coaching memory.
 
@@ -80,7 +80,8 @@ Choose **Profile → Workout companion → Refresh models** and select the downl
 
 - **Profile → Customize** stores equipment, favorite focus, jumping preference, System/Light/Dark appearance, music and chime volumes, rest duration, reduced motion and screen wake preference with your account. On first sign-in you can set training preferences or skip. Existing accounts see this once after upgrading. Cancel discards previews. Set either volume to zero to silence it.
 
-- **Tap the cat** or the XP bar to visit Miso. Tap again in the buddy panel to pet the cat, or enter a new name. One finished workout day earns 25 XP and a recovery check-in earns 10 XP. A level takes 100 XP. Evolutions appear at levels 2, 4 and 7. The 24 badges and XP follow your records, including existing days. Future entries only count on their date. Changing a record can change the awards.
+- **Tap the cat** or the XP bar to visit your buddy. Tap the portrait to pet them. Select **Customize buddy** to preview Neko (black), Leo (white), Mikus (grey tabby) or Lasagna (orange tabby). Change the name, coat, pattern, fur, eyes and scarf, then choose **Save buddy**. Your account can keep eight custom designs under **My cats**. Use the same name to update a design. To remove one, select it, tap **Remove**, choose your next buddy and save. Your active cat appears on Today and during workout rests. The shared launcher and sign-in screen always show Neko. Existing buddy names are preserved.
+- **Progress stays with your account.** One finished workout day earns 25 XP and a recovery check-in earns 10 XP. A level takes 100 XP. Evolutions appear at levels 2, 4 and 7. The 24 badges and XP follow your records, including existing days. Future entries only count on their date. Changing a record can change the awards.
 
 - **Progress → Weight log** saves one optional body weight per day in kg. Choose a date to correct an entry, or open the entry list to remove one. The trend shows up to 14 measurements. Body weight earns no XP. It is included in workout backups and paired phone sync.
 

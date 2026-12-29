@@ -108,20 +108,18 @@
   margin: auto;
   padding-top: 11%;
 }
-.cat-1 img {
-  filter: hue-rotate(112deg);
-}
-.cat-2 img {
-  filter: hue-rotate(225deg);
-}
-.cat-3 img {
-  filter: hue-rotate(283deg) saturate(1.3);
+.cat-art img,
+.catChoices img {
+  filter: drop-shadow(0 0 2px #dbdaff88);
 }
 .cat-art:not(.cat-0) .aura {
   position: absolute;
   inset: 5%;
   border-radius: 50%;
   background: radial-gradient(#fcf7acdd, #ffefc300 70%);
+}
+.cat-art.cat-2 .aura {
+  background: radial-gradient(#d9beff, #bcb3ff00 70%);
 }
 .cat-art.cat-3 .aura {
   inset: -12%;
@@ -204,9 +202,6 @@
   border: 0;
   background: none;
   padding: 0;
-}
-#nameCat {
-  margin: 16px 0 24px;
 }
 .awards,
 .move-grid {
@@ -478,9 +473,6 @@
   .tool {
     font-size: 11px;
   }
-  #nameCat {
-    flex-wrap: nowrap;
-  }
   .mini-player button {
     font-size: 12px;
     padding: 9px;
@@ -524,5 +516,155 @@
 @media (max-width: 400px) {
   .sequence div {
     font-size: 10px;
+  }
+}
+
+#catStudio {
+  width: min(94vw, 520px);
+  max-height: 94dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 20px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+}
+#catStudio .modal-head {
+  margin-bottom: 12px;
+}
+#catStudio h2 {
+  font-size: 1.2rem;
+}
+#nameCat {
+  display: grid;
+  gap: 14px;
+}
+#nameCat label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+  font-weight: 600;
+  font-size: 13px;
+  margin: 0;
+}
+#nameCat :is(select, input) {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 8px;
+  min-height: 44px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+  background: var(--panel);
+  color: var(--ink);
+}
+.catPreview {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 16px;
+  background: radial-gradient(circle at 19% 55%, #8976d8, #403574 40%, #252149);
+  color: white;
+  border-radius: 16px;
+}
+.catPreview img {
+  width: 30%;
+  max-width: 118px;
+}
+.catChoices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+#nameCat .catChoices button {
+  font-size: 13px;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  padding: 7px 0;
+  gap: 4px;
+  border: 2px solid transparent;
+  border-radius: 13px;
+}
+#nameCat .catChoices button[aria-pressed="true"] {
+  border-color: var(--green);
+  box-shadow: inset 0 0 0 1px var(--green);
+}
+.catChoices img {
+  display: block;
+  width: 80%;
+  max-width: 62px;
+}
+#savedBuddies,
+.catActions {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+}
+#savedBuddies:empty {
+  display: none;
+}
+#nameCat fieldset {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  padding: 0;
+  border: none;
+  min-width: 0;
+  margin: 0;
+}
+#nameCat legend {
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+#nameCat fieldset label {
+  grid-column: span 2;
+}
+#nameCat fieldset label:nth-of-type(-n + 2) {
+  grid-column: span 3;
+}
+#nameCat button {
+  min-height: 44px;
+}
+#catStatus {
+  color: var(--muted);
+}
+.catActions button {
+  flex: 1;
+}
+#chooseCat {
+  min-height: 44px;
+  width: 100%;
+}
+@media (max-width: 480px) {
+  #catStudio {
+    padding: 14px;
+  }
+  #nameCat {
+    gap: 11px;
+  }
+  #nameCat fieldset {
+    gap: 8px;
+  }
+  #nameCat :is(select, input) {
+    font-size: 14px;
+    padding: 5px;
+  }
+  #nameCat .catChoices button {
+    font-size: 12px;
+  }
+  .catPreview {
+    padding: 8px 10px;
+  }
+}
+@media (max-width: 365px) {
+  #nameCat fieldset label {
+    grid-column: span 3;
+  }
+  #nameCat fieldset label:last-child {
+    grid-column: 1/-1;
   }
 }

@@ -12,7 +12,7 @@ A Windows fitness companion with guided workouts, habits, goals, a private journ
 | --- | --- |
 | Create the owner account and confirm my first backup | [Getting started](docs/getting-started.md) |
 | Sign in, invite family, link Google or connect a phone | [Accounts and phones](docs/accounts-and-phones.md) |
-| Plan a workout, use Gemma, customize Miso or write a journal | [Daily use](docs/user-guide.md) |
+| Plan a workout, use Gemma, customize your cat or write a journal | [Daily use](docs/user-guide.md) |
 | Find the database, understand the schedule or check a backup | [Backup policy and locations](docs/backups.md) |
 | Recover a lost PC or inspect an older snapshot | [Recovery procedure](docs/recovery.md) |
 | Build from source or run tests | [Development](docs/development.md) |
