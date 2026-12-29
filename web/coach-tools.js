@@ -16,7 +16,9 @@ function coachDestinations() {
     const label =
       button.dataset.coachLabel ||
       button.textContent.trim().replace(/\s+/g, " ");
-    const location = button.closest("#userMenu")
+    const trackingShortcut = ["openDiary", "openHabits"].includes(button.id) &&
+      typeof compactNav !== "undefined" && compactNav.matches;
+    const location = trackingShortcut ? "Today" : button.closest("#userMenu")
       ? "Top-right initial"
       : button.closest("nav")
         ? "Main navigation"

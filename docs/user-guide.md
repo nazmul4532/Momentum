@@ -14,7 +14,7 @@ Cloud uses Google authentication without another Momentum password. Consider ena
 
 ## Find your way around
 
-Use **Today**, **Exercises**, **Habits**, **Weight** (when enabled), **Progress** and **Journal** in the desktop sidebar or bottom navigation on your phone. Tap **Today** again to return from a different date to today. **Calendar** sits beside the date. **Begin workout** and **Plan my week** stay on the training card.
+On phones, the bottom bar has **Today**, **Exercises**, **Weight** (when enabled) and **Progress**. Owners also see **Admin** when available. Open **Today** for **Journal** and **Habits**. On desktop both have their own sidebar tabs. Tap **Today** again to return from a different date to today. **Calendar** sits beside the date. **Begin workout** and **Plan my week** stay on the training card.
 
 Music and the AI switch are in the desktop sidebar and the top bar on phones. Open your initial at the top right for **Profile & settings**, **Account & security** or **Sign out**. On compact screens this menu also contains the theme switch and any available host controls. Phone access is managed on the owner’s PC.
 

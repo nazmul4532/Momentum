@@ -255,3 +255,14 @@
   .dailyShortcuts .checkLink b::after{display:none}
   .dailyShortcuts .checkLink span{font-size:11px}
 }
+
+/* Today owns the tracking shortcuts on compact screens. */
+.dailyShortcuts .mobileCheck {display:none}
+@media(max-width:900px) {
+  .sidebar nav :is(#openDiary,#openHabits),
+  .dailyShortcuts .desktopCheck,
+  .dailyShortcuts > [data-view="weight"] {display:none}
+  .dailyShortcuts .mobileCheck {display:grid}
+  .dailyShortcuts {grid-template-columns:1.25fr 1fr 1fr}
+  .dailyShortcuts .checkLink {min-width:0}
+}
