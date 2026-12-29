@@ -124,13 +124,11 @@ function renderCoach() {
                  "Feeling stuck",
                  "I'm struggling to stay consistent. Help me work out what's getting in the way.",
                ],
-               ["My progress", "Show my progress"],
              ]
            : [
-               ["My progress", "Show my progress"],
                ["Wall push-up guide", "Show wall push-ups"],
              ]),
-         ["Plan 5 days", "Plan the next 5 days", true],
+         ["Plan my week", "Plan my week", true],
          ["15-minute workout", "I only have 15 minutes", true],
        ]
          .map(

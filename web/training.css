@@ -226,10 +226,7 @@
   margin-top: 6px;
 }
 #session .modal-head {
-  margin-bottom: 4px;
-}
-#clock {
-  font-size: 44px;
+  margin-bottom: 12px;
 }
 #planner form[hidden] {
   display: none;
@@ -383,9 +380,6 @@ html[data-mobile] #quit {
   }
   #session .modal-head {
     margin: 0;
-  }
-  #session #clock {
-    font-size: 30px;
   }
   #session p {
     font-size: 12px;

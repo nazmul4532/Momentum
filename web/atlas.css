@@ -6,11 +6,12 @@
   position: sticky;
   top: 0;
   background: var(--panel);
-  padding: 18px 0 8px;
-  z-index: 1;
+  padding: 6px 0 10px;
+  border-bottom:1px solid var(--line);
+  z-index: 4;
 }
 #library .modal-head {
-  margin: 0 0 12px;
+  margin: 0 0 5px;
 }
 #library h2,
 #guide h2 {
@@ -197,9 +198,6 @@
   #library #findMove {
     font-size: 16px;
   }
-  #library .modal-head {
-    margin-bottom: 7px;
-  }
   #library h2,
   #guide h2 {
     font-size: 21px;
@@ -293,9 +291,6 @@
   .shelves {
     gap: 4px;
     margin: 7px 0;
-  }
-  #library header {
-    padding-top: 10px;
   }
   #library .tile {
     min-width: 0;

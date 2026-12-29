@@ -419,6 +419,9 @@ main {
   flex: none;
 }
 #session #clock {
+  font-size: clamp(20px, 6vw, 32px);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   display: block;
   line-height: 1.2;
 }

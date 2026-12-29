@@ -441,7 +441,7 @@ main {
     flex-shrink: 0;
   }
 }
-@media (max-width: 900px) and (min-height: 560px) {
+@media (max-width: 900px) {
   .sidebar {
     position: sticky;
     top: 0;
@@ -1023,7 +1023,7 @@ body .visuallyHidden {
 
 /* Keep the title and exit control above the scrolling content. The profile,
    privacy and chat dialogs already scroll their bodies independently. */
-dialog[id]:has(> .modal-head), #editor, #library {
+dialog:is(#catStudio,#diary,#personalPanel,#session,#styleScope,#habitEditor), dialog:has(> .modal-head), #editor, #library {
   padding-block-start: 0;
   scroll-padding-top: 86px;
   max-height: 94dvh;
@@ -1039,7 +1039,7 @@ dialog > .modal-head, #editorForm > .modal-head {
 dialog .modal-head > :first-child {min-width:0;overflow-wrap:anywhere}
 dialog .modal-head h2 {margin:0}
 dialog .modal-head p {margin:3px 0 0}
-dialog[open] .modal-head .close, #session .modal-head .close, #styleScope .modal-head .close {
+dialog[open] .modal-head .close {
   flex:0 0 44px;
   width:44px;
   height:44px;
@@ -1052,12 +1052,12 @@ dialog[open] .modal-head .close, #session .modal-head .close, #styleScope .modal
 dialog .close:hover {background:var(--pale);color:var(--ink)}
 #diary,#guide {scroll-padding-top:120px}
 #library {scroll-padding-top:140px}
-#library header {padding:6px 0 10px;z-index:4;border-bottom:1px solid var(--line)}
-#library header .modal-head {margin:0 0 5px}
 #habitBoard {scroll-padding-top:175px}
+@media(min-height:560px) {
+  #personalPanel .personalLinks {position:sticky;top:64px;z-index:3;background:var(--panel);padding-block:6px}
+  #personalPanel {scroll-padding-top:156px}
+}
 #session .modal-head small {text-align:left;flex:1}
-#session .modal-head #clock {font-size:clamp(20px,6vw,32px);font-variant-numeric:tabular-nums;white-space:nowrap}
-#session .modal-head {margin-bottom:12px}
 #session .step-actions, #editor .modal-actions, #catStudio .catActions,
 #weekResult .step-actions, #ripple footer {
   position:sticky;
@@ -1090,6 +1090,7 @@ dialog .close:hover {background:var(--pale);color:var(--ink)}
   #library header .close {order:2}
   #library header #findMove {flex:1;min-width:0;margin:0}
   #library header h2, #diary .eyebrow, #coachDate {display:none}
+  #library {scroll-padding-top:68px}
   #habitBoard header {padding:6px 12px}
   #habitBoard header .habitLine:last-child {display:none}
   #coachPanel header,#chatForm {padding:4px 10px}
