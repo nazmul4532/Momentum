@@ -2,7 +2,7 @@
 
 [Personal edition](../README.md) · [Development](development.md) · [Security](../SECURITY.md)
 
-Status — local design and staging only. The family service is private. The owner chose the NazLab Workers subdomain. No Momentum Worker has been deployed.
+Status — closed Cloudflare staging. The family service is private. The owner chose the NazLab Workers subdomain. The Worker, isolated D1 schema and Google client secrets are staged. Public and preview URLs, scheduled jobs and AI are disabled.
 
 ## Two release tracks
 
@@ -18,6 +18,12 @@ Build public releases from an explicit asset manifest in a clean directory. Neve
 4. Separate public authentication from Windows owner setup. Replace local pairing, the private hostname whitelist, Tailscale controls, PC shutdown and drive management with a dedicated public API. No first-visitor owner. Use separate production OAuth credentials and exact HTTPS redirects. Review [Google production requirements](https://developers.google.com/identity/protocols/oauth2/production-readiness/policy-compliance) including branding and privacy disclosures. Preserve independent password login on Personal. Only add password accounts on public infrastructure with a suitable authentication service and a tested recovery flow within budget.
 5. For synced accounts, evaluate [D1 Free](https://developers.cloudflare.com/d1/platform/pricing/) and available backup/export capacity first. Use per-account records with ownership derived from the verified session. Separate authentication, preferences, exercise logs, measurements and journals. Use server-side key management independent of Windows. Require explicit consent, defined retention, export/deletion, encrypted backups, tested restores, rate limits, session revocation and a privacy notice before collecting real personal data. Stop at guest mode if these cannot be delivered at zero cost.
 6. Keep public AI optional. Evaluate a capped [Workers AI free allocation](https://developers.cloudflare.com/workers-ai/platform/pricing/) only if signup requires no card and users explicitly agree to external processing. Default to offline planning. Set account and global quotas, limit concurrent work, bound input/output sizes and reject overage. Do not send private reports, weight history or journals. Provider limits can change.
+
+## Free usage and availability
+
+Track three separate account allowances. [Workers](https://developers.cloudflare.com/workers/platform/limits/) counts requests. [D1](https://developers.cloudflare.com/d1/platform/pricing/) counts rows and stored bytes. [Workers AI](https://developers.cloudflare.com/workers-ai/platform/pricing/) meters inference in Neurons. A single Coach request can use all three. The Free AI allowance is 10,000 Neurons per UTC day. The five-per-user and 50-total daily limits are additional application controls. Keep the account on Free.
+
+When only inference fails, show a temporary Coach outage and keep workouts available. Never bypass per-user limits. A future separately approved fallback could route eligible questions to an isolated, owner-enabled GPU worker only with visitor consent. An exhausted request or database limit can prevent the website itself from working. GPU failover cannot address that.
 
 ## Optional GPU experiment for trusted testers
 
@@ -35,14 +41,14 @@ Require explicit owner approval before deployment. Verify that a browser cannot 
 
 ## Milestones tracked separately from the general roadmap
 
-Ten of eleven milestones have local implementations. The [beta Worker and setup guide](https://github.com/nazmul4532/Momentum/tree/public-staging/cloud) live on public-staging. Google and AI tests used simulated providers. Hosted verification and launch are pending.
+Ten of eleven milestones have local implementations. The [beta Worker and setup guide](https://github.com/nazmul4532/Momentum/tree/public-staging/cloud) live on public-staging. Google and AI tests used simulated providers. Live sign-in, inference and launch are pending.
 
 | Priority | Completed | Remaining |
 | --- | --- | --- |
 | P0 | Read-only analytics, lifetime workout and exercise history, weight and habit trends, report permissions | None |
 | P1 | On-demand evidence-based insights, dynamic report selection, in-chat charts | None |
 | P2 | Separate builds, isolated Google sign-in and rate limits, optional cloud AI with daily quotas | Verify with live providers before inviting testers |
-| P3 | Local guest prototype tested | Limited public beta after approval |
+| P3 | Local guest prototype tested and closed Worker staged | Limited public beta after approval |
 
 The P1 observations are recalculated for each report. No inferred personality dossier is stored. Guest staging commit eebc7cb reuses the 120 movement definitions, poses and cat artwork. It adds a separate memory-only trainer and three quick sessions. The five-file static bundle has no account APIs or AI connections. Verify the inventory and browser behavior after changes. The local static configuration disables provider preview and public routes. It has not been tested on a hosted platform.
 
