@@ -1,0 +1,409 @@
+﻿"use strict";
+const session = el("session");
+let stepTime = 0,
+  ticker,
+  index,
+  setNo,
+  intervalStart = 0,
+  remaining,
+  record,
+  limit;
+let stage = "",
+  soundOn = true,
+  wakeLock = null,
+  sessionDate,
+  clockEnded = false;
+function duration(ms) {
+  const seconds = Math.floor(ms / 1000);
+  return [Math.floor(seconds / 60), seconds % 60]
+    .map((v) => String(v).padStart(2, "0"))
+    .join(":");
+}
+async function keepAwake() {
+  if (!state.profile.awake) return;
+  if (!navigator.wakeLock || wakeLock || !record || document.hidden) return;
+  try {
+    const lock = await navigator.wakeLock.request("screen");
+    if (!record || wakeLock) {
+      lock.release();
+      return;
+    }
+    wakeLock = lock;
+    lock.onrelease = () => {
+      if (wakeLock === lock) wakeLock = null;
+    };
+  } catch {}
+}
+function sessionHead(label) {
+  return `<div class="modal-head"><small>${label}</small><button class="close" data-step="exit" aria-label="Close and save">×</button></div>`;
+}
+function soundToggle() {
+  if (!state.profile.cueLevel) return "<small>Timer muted in Profile</small>";
+  return `<button class="link" data-step="bell" aria-pressed="${soundOn}">Timer sound ${soundOn ? "on" : "off"}</button>`;
+}
+function startSession() {
+  const d = getDay();
+  index = d.plan.findIndex((x) => !x.done);
+  if (index < 0) return;
+  sessionDate = selected;
+  stage = "preview";
+  const first = d.plan[index];
+  const plannedWarm =
+    index === 0 &&
+    ["walk", "marchup", "march", "cycle"].includes(first.id) &&
+    first.minutes >= 5;
+  const resume = completed(d) || timedLog(d);
+  session.innerHTML =
+    sessionHead("Before you begin") +
+    `<h2>${planName(d)}</h2>
+ <p>${formatted(selected)} · ${d.plan.length - completed(d)} left</p>
+ <ol class="lineup">${d.plan.map((x) => `<li><button class="link" data-guide="${x.id}">${esc(catalog[x.id].name)}</button><b>${x.done ? "✓ Done" : dose(x)}</b></li>`).join("")}</ol>
+ <div class="tip">${resume ? "Resume where you left off. Warm up again if you’ve had a long break." : plannedWarm ? "Start at an easy pace. The first five minutes are your warm-up." : "Ease in with five minutes of gentle movement before your first set."}</div>
+ <div class="step-actions">${plannedWarm && !resume ? "" : '<button data-step="warm" class="secondary">Warm up · 5 min</button>'}<button class="primary" data-step="go">${resume ? "Resume session" : plannedWarm ? "Start warm-up" : "Already warm · Start"}</button></div>
+ ${!resume ? '<button class="link" data-step="change">Want something different today?</button>' : ""}
+ <div>${soundToggle()}</div>${musicBar()}`;
+  session.showModal();
+  session.scrollTop = 0;
+}
+function beginRecord() {
+  if (record) return;
+  if (soundOn && state.profile.cueLevel) workoutAudio.unlock();
+  const d = writeDay(sessionDate);
+  d.sessions ??= [];
+  record = { start: Date.now(), work: 0, rest: 0 };
+  d.sessions.push(record);
+  keepAwake();
+}
+function stopClock() {
+  clearInterval(ticker);
+  ticker = null;
+  if (intervalStart) commitTime();
+  workoutAudio.cancel();
+}
+function commitTime() {
+  if (!intervalStart || !record) return;
+  const elapsed = Math.max(0, Date.now() - intervalStart);
+  const used = limit ? Math.min(remaining, elapsed) : elapsed;
+  stepTime += used;
+  record[stage === "rest" ? "rest" : "work"] += used;
+  if (stage === "move") {
+    const x = getDay(sessionDate).plan[index];
+    x.logged = (x.logged || 0) + used;
+    if (limit) x.part = (x.part || 0) + used;
+  }
+  remaining = Math.max(0, remaining - used);
+  intervalStart = 0;
+  if (!limit || remaining > 0) workoutAudio.cancel();
+  persist();
+}
+function finishRecord() {
+  if (!record) return;
+  stopClock();
+  record.end = Date.now();
+  if (!record.work && !record.rest) getDay(sessionDate).sessions.pop();
+  record = null;
+  wakeLock?.release().catch(() => {});
+  wakeLock = null;
+  persist();
+  render();
+}
+function endSession() {
+  finishRecord();
+  stage = "";
+  if (session.open) session.close();
+}
+function startClock() {
+  if (intervalStart || clockEnded) return;
+  if (soundOn && state.profile.cueLevel) workoutAudio.unlock();
+  intervalStart = Date.now();
+  if (soundOn && limit) workoutAudio.cue(remaining);
+  session.querySelector('[data-step="timer"]').textContent = "Pause";
+  updateClock();
+}
+function updateClock() {
+  if (!record || clockEnded || !el("clock")) return;
+  const elapsed = intervalStart ? Math.max(0, Date.now() - intervalStart) : 0;
+  const live = limit ? Math.min(remaining, elapsed) : elapsed;
+  el("totalElapsed").textContent = duration(record.work + record.rest + live);
+  el("clock").textContent = limit
+    ? duration(Math.max(0, remaining - live + 999))
+    : duration(stepTime + live);
+  if (limit) el("timeBar").value = limit - remaining + live;
+  if (limit && live >= remaining && !clockEnded) {
+    commitTime();
+    clockEnded = true;
+    clearInterval(ticker);
+    el("clock").textContent = stage === "rest" ? "Ready?" : "Time’s up";
+    el("clockStatus").textContent =
+      stage === "rest"
+        ? "Start when you’re ready."
+        : "Timer finished. Confirm to continue.";
+    session.querySelector('[data-step="timer"]').hidden = true;
+    const early = session.querySelector('[data-step="early"]');
+    if (early) early.hidden = true;
+    session.querySelector('[data-step="done"]').disabled = false;
+  }
+}
+function showStage(next, auto = true) {
+  stopClock();
+  stage = next;
+  clockEnded = false;
+  stepTime = 0;
+  const d = getDay(sessionDate),
+    x = d.plan[index],
+    active = stage === "move",
+    rest = stage === "rest",
+    warm = stage === "warm",
+    bonus = stage === "bonus";
+  const c = active ? catalog[x.id] : null;
+  const bilateral = c?.type === "hold" && c.side;
+  setNo = active ? (x.completedSets || 0) + 1 : 1;
+  limit = active
+    ? exerciseSeconds(x) * 1000
+    : rest
+      ? state.profile.restSeconds * 1000
+      : bonus
+        ? 120000
+        : 300000;
+  remaining = active && limit ? Math.max(0, limit - (x.part || 0)) : limit;
+  const title = active
+    ? c.name
+    : rest
+      ? "Rest break"
+      : warm
+        ? "Warm up"
+        : bonus
+          ? "Easy movement"
+          : "Cool down";
+  const instruction = active
+    ? cues[x.id][1] + " " + cues[x.id][2]
+    : rest
+      ? "Up next · " + catalog[x.id].name + " · " + dose(x)
+      : warm
+        ? "March gently, then add easy side steps. Gradually build your pace."
+        : bonus
+          ? "Take an easy walk or march if you feel comfortable."
+          : "Walk or march gently. Slow down gradually and let your breathing settle.";
+  const done = active
+    ? bilateral && !x.sideTwo
+      ? "Switch sides"
+      : setNo < x.sets
+        ? "Finish set"
+        : "Complete exercise"
+    : rest
+      ? "Start next set"
+      : warm
+        ? "Begin exercises"
+        : bonus
+          ? "Finish"
+          : "Check in";
+  const load = active ? coachingMemory().kgPerDumbbell[x.id] : 0;
+  const doseLabel = !active
+    ? duration(limit)
+    : x.minutes
+      ? dose(x)
+      : "Set " +
+        setNo +
+        " of " +
+        x.sets +
+        " · " +
+        x.reps +
+        (usesSeconds(x)
+          ? bilateral
+            ? x.sideTwo
+              ? " sec · Other side"
+              : " sec · First side"
+            : " seconds"
+          : c.side
+            ? " reps per side"
+            : " reps");
+  session.innerHTML =
+    sessionHead(
+      `${completed(d)} / ${d.plan.length} done · <span id="totalElapsed"></span>`,
+    ) +
+    `
+ <h2 id="moveName">${esc(title)}</h2><b class="set-label">${doseLabel}</b>
+ ${rest ? catArt(progressFor()) : demoGuide(active ? x.id : "marchup", active ? x.tempo : "normal")}
+ <p>${esc(instruction)}</p>
+ ${load ? `<small>Last time · ${load} kg per dumbbell</small>` : ""}
+ <strong id="clock"></strong>
+ ${limit ? `<progress aria-label="Elapsed time" id="timeBar" max="${limit}" value="0"></progress>` : ""}
+ <small id="clockStatus" role="status">${limit ? (rest ? "Rest longer if needed." : "Countdown · Keep this page open.") : "Count your reps. Confirm when you finish."}</small>
+ <div class="step-actions"><button class="secondary" data-step="timer">${auto ? "Pause" : "Start other side"}</button>
+ <button class="primary" data-step="done" ${active && limit ? "disabled" : ""}>${rest && setNo === 1 ? "Start next exercise" : done}</button></div>
+ ${active && limit ? '<button class="link" data-step="early">Finish early</button>' : ""}
+ ${soundToggle()} <button class="link" data-step="exit">Save & end</button>${musicBar()}`;
+  ticker = setInterval(updateClock, 150);
+  if (auto && (!limit || remaining > 0)) startClock();
+  else updateClock();
+  session.scrollTop = 0;
+}
+function completeMove() {
+  const d = writeDay(sessionDate),
+    x = d.plan[index],
+    c = catalog[x.id];
+  x.part = 0;
+  if (c.type === "hold" && c.side && !x.sideTwo) {
+    x.sideTwo = true;
+    persist();
+    return showStage("move", false);
+  }
+  x.sideTwo = false;
+  if (setNo < x.sets) {
+    x.completedSets = setNo;
+    persist();
+    return showStage("rest");
+  }
+  x.done = true;
+  x.completedSets = 0;
+  persist();
+  index = d.plan.findIndex((m) => !m.done);
+  if (index < 0) {
+    render();
+    celebrate();
+    return showStage("cool");
+  }
+  showStage("rest");
+}
+
+function nextOpenDay() {
+  const from = sessionDate < today() ? today() : sessionDate;
+  for (let i = 1; i <= 28; i++) {
+    const k = shift(from, i);
+    if (!protectPlan(state.days[k]) && getDay(k).plan.length) return k;
+  }
+}
+function finishCheck() {
+  finishRecord();
+  stage = "check";
+  const d = getDay(sessionDate);
+  session.innerHTML =
+    sessionHead("After your workout") +
+    `<h2>How did that feel?</h2>
+ <p>${completed(d)} exercises · ${timeLabel(d)} tracked today</p>
+ <div class="ratings">${efforts.map((v, i) => `<button class="secondary" data-rate="${v}" aria-pressed="${d.effort === v}">${["Too easy", "Just right", "Too hard"][i]}</button>`).join("")}</div>
+ <p id="responseNote" role="status"></p>
+ <label class="feedbackField">Training preference<select id="trainingPreference"><option value="">No preference</option>${trainingPreferences.map((v) => `<option>${v}</option>`).join("")}</select></label>
+ <label class="feedbackField">Anything else you want the coach to change?<textarea id="trainingRequest" rows="2" maxlength="360" placeholder="Optional · More leg work, shorter sets…"></textarea></label>
+ <small>Freehand only and No jumping also update Profile. Your message goes to Coach when you request a plan.</small>
+ <div class="step-actions"><button class="primary" data-step="suggest">Preview next workout</button><button class="secondary" data-step="exit">Done</button></div>
+ <button class="link" data-step="bonus">Something else today? · 2 min easy walk</button>`;
+  el("trainingPreference").value = d.preference ?? coachingMemory().preference;
+  el("trainingPreference").onchange = (e) => {
+    d.preference = e.target.value;
+    if (d.preference === "Freehand only") {
+      state.profile.gear = d.preference;
+      if (["More cycling", "More walking"].includes(state.profile.focus))
+        state.profile.focus = "Balanced variety";
+    }
+    if (d.preference === "No jumping") state.profile.quiet = true;
+    persist();
+  };
+  updateFeedback();
+  session.scrollTop = 0;
+}
+function updateFeedback() {
+  const d = getDay(sessionDate);
+  el("responseNote").textContent =
+    {
+      easy: "Try a little more next time, keeping the same weights.",
+      steady: "Keep the same level of effort and vary the movements.",
+      hard: "Let’s ease back and leave time for recovery.",
+    }[d.effort] || "Rate this workout to help your coach plan the next one.";
+  for (const b of session.querySelectorAll("[data-rate]"))
+    b.setAttribute("aria-pressed", b.dataset.rate === d.effort);
+  session.querySelector('[data-step="bonus"]').hidden = d.effort === "hard";
+}
+function requestNext() {
+  const day = nextOpenDay(),
+    d = getDay(sessionDate);
+  if (!day) {
+    el("responseNote").textContent =
+      "The next four weeks are already reserved. Your feedback is saved.";
+    return;
+  }
+  const note = el("trainingRequest").value.trim();
+  const preference = d.preference ?? coachingMemory().preference;
+  const request =
+    "Please adjust this next scheduled workout. My last workout felt " +
+    ({ easy: "too easy", hard: "too hard", steady: "just right" }[d.effort] ||
+      "unrated") +
+    ". " +
+    preference +
+    " " +
+    note;
+  endSession();
+  setDate(day);
+  navigate("coach");
+  sendCoach(request, { d, note });
+}
+session.oncancel = (e) => {
+  e.preventDefault();
+  endSession();
+};
+session.onclose = () => {
+  if (!session.open) finishRecord();
+};
+window.addEventListener("pagehide", endSession);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && record) {
+    keepAwake();
+    updateClock();
+  }
+});
+session.onclick = (e) => {
+  const { step, rate } = e.target.dataset;
+  if (rate && stage === "check" && efforts.includes(rate)) {
+    writeDay(sessionDate).effort = rate;
+    persist();
+    render();
+    updateFeedback();
+    return;
+  }
+  if (!step) return;
+  if (step === "exit") return endSession();
+  if (step === "change") {
+    endSession();
+    navigate("coach");
+    el("prompt").focus();
+    return;
+  }
+  if (step === "suggest") return requestNext();
+  if (step === "bell") {
+    soundOn = !soundOn;
+    e.target.textContent = "Timer sound " + (soundOn ? "on" : "off");
+    e.target.setAttribute("aria-pressed", soundOn);
+    workoutAudio.cancel();
+    if (soundOn) {
+      workoutAudio.unlock();
+      if (intervalStart && limit)
+        workoutAudio.cue(Math.max(0, remaining - (Date.now() - intervalStart)));
+      else workoutAudio.cue(0);
+    }
+    return;
+  }
+  if (["go", "warm", "bonus"].includes(step)) {
+    beginRecord();
+    return showStage(step === "go" ? "move" : step);
+  }
+  if (step === "timer") {
+    if (intervalStart) {
+      commitTime();
+      e.target.textContent = "Resume";
+      updateClock();
+    } else startClock();
+    return;
+  }
+  if (step === "early") {
+    if (
+      !confirm(
+        "Count this shortened set as finished? Only elapsed time will be logged.",
+      )
+    )
+      return;
+  } else if (step !== "done") return;
+  stopClock();
+  if (stage === "move") return completeMove();
+  if (stage === "warm" || stage === "rest") return showStage("move");
+  if (stage === "cool" || stage === "bonus") return finishCheck();
+};

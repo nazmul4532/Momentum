@@ -1,0 +1,107 @@
+﻿"""Google OIDC for the local PC. The only retained claim is a digest of sub."""
+
+import base64, hashlib, json, os, re, secrets, time
+from urllib.parse import urlencode
+
+REDIRECT = "http://127.0.0.1:8765/"
+
+
+def seal(value, purpose):
+    if os.name != "nt":
+        return value
+    import win32crypt
+
+    return win32crypt.CryptProtectData(
+        value.encode(), "Momentum", purpose, None, None, 1
+    )
+
+
+def unseal(value, purpose):
+    if isinstance(value, str):
+        return value
+    import win32crypt
+
+    return win32crypt.CryptUnprotectData(value, purpose, None, None, 1)[1].decode()
+
+
+def credentials(data):
+    client = data.get("client_id", "")
+    secret = data.get("client_secret", "")
+    if (
+        not re.fullmatch(r"[a-zA-Z0-9_-]{5,180}\.apps\.googleusercontent\.com", client)
+        or not re.fullmatch("[a-zA-Z0-9_-]{10,256}", secret)
+        or REDIRECT not in data.get("redirect_uris", [])
+    ):
+        raise ValueError("Invalid web application credentials")
+    return {"client_id": client, "client_secret": secret}
+
+
+def begin(client, token):
+    state = secrets.token_urlsafe(32)
+    verifier = secrets.token_urlsafe(64)
+    nonce = secrets.token_urlsafe(32)
+    challenge = (
+        base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest())
+        .decode()
+        .rstrip("=")
+    )
+    flow = dict(
+        verifier=verifier,
+        nonce=nonce,
+        expires=time.time() + 300,
+        token=token,
+        client=client,
+    )
+    url = "https://accounts.google.com/o/oauth2/v2/auth?" + urlencode(
+        dict(
+            client_id=client["client_id"],
+            redirect_uri=REDIRECT,
+            response_type="code",
+            scope="openid",
+            state=state,
+            nonce=nonce,
+            code_challenge=challenge,
+            code_challenge_method="S256",
+            prompt="select_account",
+        )
+    )
+    return flow, dict(state=state, url=url)
+
+
+def subject(flow, code):
+    import requests
+    from google.oauth2 import id_token
+    from google.auth.transport.requests import Request
+
+    client = flow["client"]
+    with requests.Session() as session:
+        session.trust_env = False
+        r = session.post(
+            "https://oauth2.googleapis.com/token",
+            data=dict(
+                **client,
+                code=code,
+                code_verifier=flow["verifier"],
+                redirect_uri=REDIRECT,
+                grant_type="authorization_code"
+            ),
+            timeout=10,
+            allow_redirects=False,
+        )
+        r.raise_for_status()
+        request = Request(session)
+
+        def fetch(*args, **kwargs):
+            kwargs["timeout"] = 10
+            return request(*args, **kwargs)
+
+        claims = id_token.verify_oauth2_token(
+            r.json()["id_token"], fetch, client["client_id"]
+        )
+        if (
+            not secrets.compare_digest(claims.get("nonce", ""), flow["nonce"])
+            or claims.get("azp", client["client_id"]) != client["client_id"]
+            or not claims.get("sub")
+        ):
+            raise ValueError("Invalid identity")
+        return hashlib.sha256(("google:" + claims["sub"]).encode()).digest()

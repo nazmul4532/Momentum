@@ -1,0 +1,368 @@
+﻿#library {
+  width: min(1130px, 96vw);
+  padding: 0 24px 22px;
+}
+#library header {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+  padding: 18px 0 8px;
+  z-index: 1;
+}
+#library .modal-head {
+  margin: 0 0 12px;
+}
+#library h2,
+#guide h2 {
+  font-size: 25px;
+  letter-spacing: -0.9px;
+}
+#library .facets {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 6px;
+}
+.facets select {
+  min-width: 0;
+  flex: 1;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 10px;
+  padding: 10px 6px;
+}
+.count,
+.facts,
+.related,
+#guide footer,
+.frames,
+.pair {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.count {
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 13px;
+}
+#library .move-grid {
+  margin: 4px 0;
+  gap: 15px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#library .tile {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  text-align: left;
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+}
+#library .tile:hover {
+  border-color: var(--green);
+  box-shadow: var(--shadow);
+}
+.tile .pair,
+.frames {
+  width: 100%;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f3f4ff, #e8e9ff);
+  gap: 0;
+  justify-content: center;
+  padding: 10px 3px;
+}
+#library .tile svg {
+  width: 49%;
+  background: transparent;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.tile span {
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 650;
+  margin: 10px 0 4px;
+}
+.tile b {
+  font-size: 16px;
+  line-height: 1.35;
+}
+.tile small {
+  font-weight: 400;
+}
+#guide {
+  width: min(690px, 96vw);
+}
+#guide .modal-head {
+  margin: 0;
+}
+#guide p {
+  font-size: 14px;
+}
+.frames {
+  margin: 15px 0;
+  color: #413c78;
+  gap: 6px;
+  text-align: center;
+}
+.frames figure {
+  margin: 0;
+  width: 46%;
+}
+.frames figcaption {
+  font-weight: 700;
+  font-size: 13px;
+  padding: 5px 0;
+}
+.frames .pose {
+  max-height: 196px;
+}
+.frames span {
+  font-size: 22px;
+}
+.facts,
+.related,
+#guide footer {
+  flex-wrap: wrap;
+}
+.facts span {
+  background: var(--pale);
+  color: var(--green);
+  font-size: 12px;
+  padding: 5px 9px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+.facts span::first-letter {
+  text-transform: uppercase;
+}
+.instructions {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  align-items: baseline;
+  gap: 6px 10px;
+}
+.instructions h3 {
+  font-size: 14px;
+}
+.instructions p {
+  margin: 0;
+}
+.related {
+  margin-top: 10px;
+}
+#guide footer {
+  padding-top: 10px;
+}
+#guide footer button {
+  margin: 0;
+  min-height: 42px;
+}
+#session .frames {
+  margin: 10px 0;
+}
+#session .frames .pose {
+  max-height: 156px;
+}
+#session .frames figcaption {
+  font-size: 11px;
+}
+@media (max-width: 920px) {
+  #library .move-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 580px) {
+  #library {
+    padding: 0 12px 16px;
+  }
+  #library .move-grid {
+    gap: 8px;
+  }
+  #library .tile {
+    padding: 6px;
+  }
+  .tile b {
+    font-size: 14px;
+  }
+  #library .facets {
+    gap: 4px;
+  }
+  .facets select {
+    font-size: 12px;
+    padding: 10px 2px;
+  }
+  #library #findMove {
+    font-size: 16px;
+  }
+  #library .modal-head {
+    margin-bottom: 7px;
+  }
+  #library h2,
+  #guide h2 {
+    font-size: 21px;
+  }
+  .instructions {
+    display: block;
+  }
+  .instructions h3 {
+    margin: 10px 0 2px !important;
+  }
+  #session .frames {
+    margin: 8px 0;
+  }
+}
+@media (max-height: 530px) {
+  #library header {
+    position: relative;
+  }
+  #session .frames .pose {
+    max-height: 90px;
+  }
+}
+
+.shelves {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.shelves button {
+  background: var(--track);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.shelves button[aria-pressed="true"] {
+  background: var(--action, #5648bd);
+  color: white;
+  border-color: transparent;
+}
+#library .filters summary {
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--muted);
+  padding: 4px 0;
+}
+#moreMoves {
+  display: block;
+  margin: 18px auto;
+}
+#library .count {
+  margin-top: 5px;
+}
+.motionStage {
+  background: #eeefff;
+  min-height: 112px;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.motionStage svg {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  max-height: 214px;
+}
+.demo .playMotion {
+  display: block;
+  margin: 0 auto 7px;
+  padding: 6px 12px;
+  min-height: 36px;
+}
+#session .motionStage svg {
+  max-height: 155px;
+}
+@media (max-width: 660px) {
+  .shelves button {
+    font-size: 12px;
+    padding: 7px 9px;
+  }
+  .shelves {
+    gap: 4px;
+    margin: 7px 0;
+  }
+  #library header {
+    position: relative;
+    padding-top: 10px;
+  }
+  #library .tile {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  #library .tile b,
+  #library .tile small {
+    max-width: 100%;
+  }
+  #library .filters summary {
+    font-size: 12px;
+  }
+}
+.variationPanel,
+#shelfNote {
+  border-radius: 14px;
+  background: var(--track);
+  margin: 10px 0;
+  padding: 12px;
+  font-size: 13px;
+}
+.variationPanel h3 {
+  font-size: 15px;
+  margin: 0 0 8px;
+}
+.variationPanel > div {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.variationPanel .variant {
+  flex: 1 1 128px;
+  min-width: 0;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  padding: 10px;
+  color: var(--green);
+  background: var(--panel);
+  text-align: left;
+}
+.variant small {
+  display: block;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.variationPanel p {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+.edit-item .swapRow {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  min-width: 0;
+}
+.edit-item .swapRow select {
+  min-width: 0;
+  flex: 1;
+  font-size: 13px;
+  margin: 0;
+  min-height: 40px;
+}
+
+@media (max-width: 520px) {
+  .edit-item .swapRow {
+    display: block;
+  }
+  .edit-item .swapRow select {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+  }
+}

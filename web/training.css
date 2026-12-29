@@ -1,0 +1,401 @@
+﻿:root {
+  --bg: #f5f6fc;
+  --ink: #1e2342;
+  --muted: #606685;
+  --line: #e1e4f1;
+  --green: #5144c4;
+  --track: #eff0fa;
+  --pale: #eeecff;
+  --lime: #c4f7ed;
+  --action: #5748d9;
+  --shadow: 0 5px 20px #27255106;
+}
+:root[data-theme="dark"] {
+  --bg: #101222;
+  --ink: #f2f3ff;
+  --muted: #b2b7d5;
+  --line: #353858;
+  --green: #c9bdff;
+  --track: #292d4a;
+  --pale: #34305b;
+  --panel: #1d2039;
+  --action: #6656e0;
+}
+.sidebar,
+.sidebar nav {
+  background: #191d39;
+}
+.nav.active,
+.logo {
+  background: #c4bbff;
+  color: #191d39;
+}
+.nav:hover:not(.active),
+.tool:hover {
+  background: #303453;
+}
+.day.selected,
+.primary,
+.exercise.done .check,
+.bubble.user {
+  background: var(--action);
+}
+.hero {
+  background-color: #242449;
+  background-image: url("trail.svg");
+}
+.hero:after {
+  background: linear-gradient(
+    90deg,
+    #242449 0%,
+    #242449ed 27%,
+    transparent 66%
+  );
+}
+.hero .primary {
+  background: #cecbff;
+  color: #201d4c;
+}
+.ghost {
+  background: #292948aa;
+}
+.ghost:hover {
+  background: #393867;
+}
+.bar i,
+.stat .label:before,
+.history-col .track i {
+  background: #7967ec;
+}
+.stat:nth-child(2) .bar i,
+.stat:nth-child(2) .label:before {
+  background: #23b79c;
+}
+.stat:nth-child(3) .bar i,
+.stat:nth-child(3) .label:before {
+  background: #fc896b;
+}
+:focus-visible {
+  outline-color: #a889ff !important;
+}
+.goals input {
+  accent-color: #6457d8;
+}
+.link {
+  color: var(--green);
+  background: none;
+  border: 0;
+  padding: 5px 0;
+  font-size: 13px;
+  font-weight: 650;
+}
+.link:hover {
+  text-decoration: underline;
+}
+.exercise {
+  grid-template-columns: auto minmax(76px, 20%) minmax(0, 1fr) auto;
+  gap: 12px;
+}
+.exercise .no-gap {
+  display: none;
+}
+.exercise label {
+  display: block;
+}
+.thumb,
+.poses {
+  color: #6255cb;
+  background: #eeefff;
+  border: 0;
+  border-radius: 14px;
+}
+.thumb {
+  padding: 4px;
+  min-height: 66px;
+}
+.thumb:hover {
+  box-shadow: 0 0 0 2px #9385fa;
+}
+.pose {
+  display: block;
+  width: 100%;
+  max-height: 175px;
+}
+.poses {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 15px 0;
+  padding: 8px;
+}
+.poses span {
+  font-size: 24px;
+  font-weight: 700;
+}
+.poses svg {
+  min-width: 0;
+  max-width: 47%;
+}
+.elapsed,
+.log {
+  color: var(--green);
+  display: block;
+  font-weight: 600;
+  margin: 6px 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#guide h3 {
+  margin-top: 18px;
+}
+#guide .primary,
+#pair button:not(.close),
+#planOptions .primary {
+  margin-top: 14px;
+}
+#pair {
+  width: min(460px, 95vw);
+}
+#pair img {
+  display: block;
+  margin: 15px auto;
+  width: 280px;
+  max-width: 100%;
+}
+#pair input,
+#pair select {
+  color: var(--ink);
+  background: var(--track);
+  border: none;
+  border-radius: 9px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 13px;
+}
+#planner .setting {
+  margin: 0;
+}
+.weekline {
+  display: grid;
+  grid-template-columns: 38px 1fr auto;
+  align-items: center;
+  width: 100%;
+  background: none;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 8px;
+  text-align: left;
+  color: var(--ink);
+  gap: 7px;
+}
+.weekline b,
+.weekline small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.weekline.picked,
+.weekline:hover {
+  background: var(--pale);
+  color: var(--green);
+}
+.review {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.review p {
+  font-size: 13px;
+  margin: 2px 0;
+}
+.planner .card-head {
+  flex-wrap: wrap;
+}
+#session .set-label {
+  margin-top: 12px;
+}
+#session .step-actions {
+  margin: 9px 0;
+}
+#session {
+  width: min(550px, 95vw);
+  padding: 20px;
+}
+#session .poses {
+  margin: 12px 0;
+}
+#session .link {
+  margin-top: 6px;
+}
+#session .modal-head {
+  margin-bottom: 4px;
+}
+#clock {
+  font-size: 44px;
+}
+#session .close,
+.modal-head .close {
+  width: 40px;
+  height: 40px;
+}
+#planner form[hidden] {
+  display: none;
+}
+html[data-mobile] #quit {
+  display: none;
+}
+@media (min-width: 1021px) and (max-width: 1200px) {
+  .exercise {
+    grid-template-columns: auto 85px 1fr;
+  }
+  .exercise-meta {
+    grid-column: 3;
+    text-align: left;
+  }
+  .exercise-meta small {
+    display: inline;
+    margin-left: 8px;
+  }
+}
+@media (max-width: 900px) {
+  .sidebar {
+    flex-wrap: wrap;
+  }
+  .sidebar nav {
+    background: #191d39;
+  }
+  .tools {
+    flex-wrap: wrap;
+    margin-left: auto;
+  }
+  .tool {
+    min-height: 40px;
+  }
+  .hero:after {
+    background: linear-gradient(
+      90deg,
+      #242449 6%,
+      #242449e0 38%,
+      transparent 78%
+    );
+  }
+}
+@media (max-width: 600px) {
+  .tools {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .tool {
+    padding: 6px 9px;
+  }
+  .sidebar {
+    padding: 10px 12px 4px;
+    gap: 1px;
+  }
+  .hero:after {
+    background: linear-gradient(
+      90deg,
+      #242449 0%,
+      #242449eb 36%,
+      #24244933 80%
+    );
+  }
+  .hero-actions {
+    gap: 6px;
+  }
+  .hero-actions button {
+    font-size: 12px !important;
+    padding: 12px 9px !important;
+  }
+  .exercise {
+    grid-template-columns: 36px 74px minmax(0, 1fr);
+    gap: 6px 10px;
+    align-items: center;
+  }
+  .exercise .thumb {
+    min-height: 60px;
+  }
+  .exercise-meta {
+    grid-column: 3;
+    text-align: left;
+  }
+  .exercise-meta small {
+    display: inline;
+    margin-left: 7px;
+  }
+  .exercise h3 {
+    font-size: 14px;
+  }
+  .exercise p {
+    font-size: 12px;
+  }
+  .exercise .link {
+    min-height: 32px;
+  }
+  .card-head > div {
+    flex: 1 1 140px;
+  }
+  .card-head > button {
+    align-self: start;
+  }
+  #workout .card-head p {
+    display: none;
+  }
+  .weekline {
+    min-height: 48px;
+  }
+  .step-actions {
+    gap: 7px;
+  }
+  #session {
+    padding: 14px;
+  }
+  #session .step-actions button {
+    padding: 10px;
+  }
+  .poses {
+    padding: 5px;
+  }
+  .stat b span {
+    display: inline-block;
+  }
+  .check {
+    height: 38px;
+    width: 38px;
+  }
+  #session h2 {
+    font-size: 23px;
+  }
+}
+@media (max-width: 370px) {
+  .exercise {
+    grid-template-columns: 36px 57px minmax(0, 1fr);
+  }
+  .hero {
+    padding: 15px;
+  }
+  .hero-actions button {
+    font-size: 11px !important;
+  }
+  .hero h2 {
+    font-size: 24px;
+  }
+  .tool {
+    padding: 6px;
+  }
+}
+@media (max-height: 620px) {
+  #session .poses svg {
+    max-height: 108px;
+  }
+  #session .modal-head {
+    margin: 0;
+  }
+  #session #clock {
+    font-size: 30px;
+  }
+  #session p {
+    font-size: 12px;
+  }
+  .sidebar {
+    overflow-y: auto;
+  }
+}

@@ -1,0 +1,277 @@
+"use strict";
+let revision = identity.revision,
+  dirty = false,
+  syncing = null,
+  conflicted = false;
+const saveStatus = (text) => (el("saveStatus").textContent = text);
+function queueSync() {
+  dirty = true;
+  saveStatus("Saving…");
+  syncNow();
+}
+function syncNow() {
+  if (syncing || conflicted) return syncing;
+  syncing = syncJournal().finally(() => {
+    syncing = null;
+  });
+  return syncing;
+}
+async function syncJournal() {
+  try {
+    do {
+      const push = dirty;
+      dirty = false;
+      let result;
+      try {
+        result = await account(
+          "journal",
+          push ? { revision, state } : { revision },
+        );
+      } catch (err) {
+        dirty ||= push;
+        throw err;
+      }
+      if (!push && result.state) {
+        if (
+          dirty ||
+          document.querySelector("dialog[open]") ||
+          document.activeElement?.matches("input,select,textarea")
+        ) {
+          saveStatus("New changes on another device");
+          return;
+        }
+        state = normalizeState(result.state);
+        requestVersion++;
+        proposal = null;
+        busy = false;
+        messages = [];
+        render();
+      }
+      if (result.checkpoint) {
+        identity.checkpoint = result.checkpoint;
+        const line = el("backupHealth");
+        if (line) line.textContent = checkpointText();
+      }
+      revision = result.revision;
+      saveStatus("Saved on PC");
+    } while (dirty);
+  } catch (err) {
+    if (err.status === 409) {
+      conflicted = true;
+      const panel = el("syncAlert");
+      panel.hidden = false;
+      panel.querySelector("button").onclick = () => exportData();
+      panel.querySelector("button:last-child").onclick = () =>
+        location.reload();
+      saveStatus("Conflicting edits");
+    } else saveStatus(dirty ? "Unsaved · reconnect to PC" : "PC disconnected");
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) syncNow();
+});
+setInterval(() => {
+  if (dirty || !document.hidden) syncNow();
+}, 6000);
+window.addEventListener("beforeunload", (e) => {
+  if (dirty || conflicted) {
+    e.preventDefault();
+    e.returnValue = "";
+  }
+});
+async function flush() {
+  if (syncing) await syncing;
+  if (dirty) await syncNow();
+  if (dirty || conflicted) {
+    notify("Unsaved changes. Reconnect or export before leaving.");
+    return false;
+  }
+  return true;
+}
+function dialogHead(title) {
+  return `<div class="modal-head"><h2>${title}</h2><button class="close" data-close aria-label="Close">×</button></div>`;
+}
+async function phoneLink() {
+  const dialog = el("pair");
+  if (!dialog.open) dialog.showModal();
+  dialog.innerHTML = dialogHead("Phone access") + "<p>Checking the PC…</p>";
+  try {
+    const info = await postAccount("sharing");
+    dialog.innerHTML =
+      dialogHead("Phone access") +
+      `<p>Connect Android or iPhone to your personal Tailscale network. Open the address in Chrome or Safari. Sign in with your Momentum password or get a two-minute code under Account → Connect my phone.</p>
+  ${info.active ? `<img alt="Phone sign-in address" src="${esc(info.qr)}"><input readonly aria-label="Phone sign-in address" value="${esc(info.url)}">` : ""}
+  <p class="tip">Keep Momentum open or minimized on this PC. You can sign out here. Closing the window or stopping access disconnects phones. No AI runs until a coach request.</p>
+  <button id="shareAction" class="${info.active ? "danger" : "primary"}">${info.active ? "Stop phone access" : "Enable Tailscale access"}</button><p class="error" role="alert"></p>`;
+    el("shareAction").onclick = async (e) => {
+      e.target.disabled = true;
+      try {
+        await postAccount(info.active ? "stop-share" : "share");
+        await phoneLink();
+      } catch (err) {
+        dialog.querySelector(".error").textContent = err.message;
+        e.target.disabled = false;
+      }
+    };
+  } catch (err) {
+    dialog.innerHTML =
+      dialogHead("Phone access") + "<p>Unable to reach the PC.</p>";
+  }
+}
+async function profileDialog() {
+  const dialog = el("accountPanel");
+  if (!dialog.open) dialog.showModal();
+  dialog.innerHTML =
+    dialogHead("Your account") +
+    `<p>Signed in as <b>${esc(identity.name)}</b> · ${identity.owner ? "Owner · Family admin" : identity.googleOnly ? "Family member · Google sign-in" : "Family member"}</p>
+ <div class="familyButtons"><button class="primary" id="logout">Sign out</button>${ownerPC && location.search === "?studio" ? '<button class="secondary" id="lockHost">Sign out & minimize</button>' : ""}</div>
+ <div id="security"></div><details><summary>Change password</summary><form id="passwordForm" class="setting"><label>Current password<input type="password" name="old" required autocomplete="current-password"></label><label>New password · 15 or more characters<input name="password" type="password" required minlength="15" maxlength="256" autocomplete="new-password"></label><button class="secondary">Change and sign out everywhere</button></form></details>
+ <p class="error" role="alert"></p>
+ ${
+   ownerPC
+     ? `<h3>Family access</h3><p>Only you can approve members and manage phone access. Everyone’s workouts and journals stay private.</p><div id="joinRequests"></div><details><summary>Use an invitation code instead</summary><p>Share the single-use code privately. It expires in 24 hours.</p>
+ <div class="familyButtons"><button class="secondary" id="invite">Create invite</button><button class="link" id="cancelInvites">Cancel pending invites</button></div>
+ <output id="inviteCode"></output></details><div id="familyList"></div>`
+     : ""
+ }`;
+  const warn = (err) =>
+    (dialog.querySelector(":scope > .error").textContent = err.message);
+  if (el("lockHost"))
+    el("lockHost").onclick = async () => {
+      if (await flush()) {
+        try {
+          await postAccount("lock");
+          leave();
+        } catch (err) {
+          warn(err);
+        }
+      }
+    };
+  el("logout").onclick = async () => {
+    if (await flush()) {
+      try {
+        await account("logout");
+        leave();
+      } catch (err) {
+        warn(err);
+      }
+    }
+  };
+  if (identity.googleOnly) {
+    const form = el("passwordForm");
+    if (phone) form.closest("details").hidden = true;
+    else {
+      form.closest("details").querySelector("summary").textContent =
+        "Add a Momentum password";
+      form.querySelector("label").remove();
+      form.insertAdjacentHTML(
+        "afterbegin",
+        "<p>Within five minutes of signing in with Google, add a separate password for PC and phone. Both methods open this account. Never enter your Google password here.</p>",
+      );
+      form
+        .querySelector("button")
+        .insertAdjacentHTML(
+          "beforebegin",
+          '<label>Confirm new password<input name="again" type="password" required autocomplete="new-password"></label>',
+        );
+      form.querySelector("button").textContent =
+        "Add password and sign out everywhere";
+    }
+  }
+  el("passwordForm").onsubmit = async (e) => {
+    e.preventDefault();
+    if (!(await flush())) return;
+    try {
+      const data = Object.fromEntries(new FormData(e.target));
+      if (identity.googleOnly && data.password !== data.again)
+        throw Error("Passwords do not match.");
+      delete data.again;
+      e.target.reset();
+      await account("password", data);
+      leave();
+    } catch (err) {
+      warn(err);
+    }
+  };
+  securityOptions(dialog, warn);
+  if (!ownerPC) return;
+  el("invite").onclick = async () => {
+    try {
+      const info = await account("invite");
+      el("inviteCode").innerHTML =
+        `<input aria-label="One-time code" readonly value="${esc(info.code)}"><small>Share privately. This code won’t be shown again.</small>`;
+    } catch (err) {
+      warn(err);
+    }
+  };
+  el("cancelInvites").onclick = async () => {
+    try {
+      await account("cancel-invites");
+      el("inviteCode").textContent = "All unused codes cancelled.";
+    } catch (err) {
+      warn(err);
+    }
+  };
+  try {
+    const { members, pending } = await account("members");
+    el("joinRequests").innerHTML = identity.google
+      ? pending.length
+        ? "<p>Check the reference with your family member before approving.</p>" +
+          pending
+            .map(
+              (r) =>
+                `<div class="review"><b>${esc(r.name)} · ${esc(r.ref)}</b><button class="secondary" data-approve="yes" data-ref="${esc(r.ref)}">Approve</button><button class="link" data-approve="no" data-ref="${esc(r.ref)}">Decline</button></div>`,
+            )
+            .join("")
+        : "<p>New members can choose Join with Google from the PC sign-in screen. No pending requests.</p>"
+      : "<p>Set up Google sign-in above to accept requests without invitations.</p>";
+    el("joinRequests").onclick = async (e) => {
+      const { ref, approve } = e.target.dataset;
+      if (!ref) return;
+      try {
+        await account("review-google", { ref, approve: approve === "yes" });
+        profileDialog();
+      } catch (err) {
+        warn(err);
+      }
+    };
+    el("familyList").innerHTML =
+      members
+        .map(
+          (m) =>
+            `<div class="history-row"><b>${esc(m.name)}</b><button data-member="${esc(m.name)}">${m.disabled ? "Restore access" : "Disable access"}</button></div>`,
+        )
+        .join("") || "<p>No family members yet.</p>";
+    el("familyList").onclick = async (e) => {
+      const member = members.find((m) => m.name === e.target.dataset.member);
+      if (!member) return;
+      try {
+        await account("access", {
+          name: member.name,
+          disabled: !member.disabled,
+        });
+        profileDialog();
+      } catch (err) {
+        warn(err);
+      }
+    };
+  } catch (err) {
+    warn(err);
+  }
+}
+el("syncLabel").hidden = !ownerPC;
+el("syncLabel").onclick = phoneLink;
+el("profileButton").textContent = "Account · " + identity.name;
+el("profileButton").onclick = profileDialog;
+
+el("toggleTools").onclick = () => {
+  const expanded = el("tools").classList.toggle("expanded");
+  el("toggleTools").setAttribute("aria-expanded", expanded);
+};
+document.addEventListener("click", (e) => {
+  if (
+    !e.target.closest("#toggleTools") &&
+    el("tools").classList.contains("expanded")
+  )
+    el("toggleTools").click();
+});

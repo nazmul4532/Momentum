@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 280">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#9893fe"/><stop offset=".68" stop-color="#ffbea1"/></linearGradient>
+ <linearGradient id="shade"><stop stop-color="#242449"/><stop offset=".55" stop-color="#242449" stop-opacity="0"/></linearGradient>
+ <path id="pine" d="M0 0l-6 22h3l-7 18h4l-9 23h12v12h6V63h12L6 40h4L3 22h3Z"/>
+ <g id="woods"><use href="#pine"/><use href="#pine" transform="translate(15 19) scale(.7)"/><use href="#pine" transform="translate(35 -8) scale(1.2)"/><use href="#pine" transform="translate(52 10) scale(.8)"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h740v280H0z"/>
+<circle cx="503" cy="101" r="86" fill="#ffd5ab" opacity=".2"/><circle cx="503" cy="101" r="62" fill="#fff0c5"/>
+<path d="M305 66h151q-8-9-34-9-27-35-58-6-17-5-30 9zm241 20h170q-12-6-50-7-21-24-56-4-28-5-35 6z" fill="#fffce0" opacity=".7"/>
+<path fill="#9d91cd" d="M0 170 280 110 340 128 418 76 466 119 480 112 548 154 641 63 740 114V280H0"/>
+<path fill="#e6dafa" d="M378 103l40-27 27 24-23-10-6 8-5-7zm234-12 29-28 43 22-40-9-7 10-5-6z"/>
+<path fill="#7565bd" d="M0 123 317 69 425 143 460 138 518 171 574 149 610 111 629 117 740 43V280H0"/>
+<path fill="#585599" d="M0 93Q271 70 457 169T740 80V280H0"/>
+<path fill="#7ed7c5" d="M0 155Q353 219 530 177Q630 146 740 175V280H0"/>
+<path fill="#479baf" d="M0 141Q205 133 501 208T740 153V280H0"/>
+<path fill="#ffc494" d="M501 280Q627 240 536 222T482 189Q495 182 555 180Q458 190 570 212T660 280"/>
+<g fill="#405987"><use href="#woods" transform="translate(610 125) scale(.7)"/><use href="#woods" x="672" y="106"/><use href="#woods" transform="translate(381 153) scale(.6)"/></g>
+<path fill="#363d79" d="M0 114Q195 124 365 196L552 280H0M740 168Q667 194 630 280H740"/>
+<g fill="#2e3364"><use href="#woods" transform="translate(678 83) scale(1.65)"/><use href="#woods" transform="translate(256 72) scale(1.9)"/><use href="#woods" x="354" y="167"/></g>
+<path fill="#242449" d="M0 202Q260 162 514 280H0M740 203 617 280H740"/>
+<path fill="url(#shade)" d="M0 0h740v280H0z"/>
+<g stroke="#163d40" stroke-width="2.6" fill="none" stroke-linecap="round"><path d="M528 51q6-4 12 1 3-8 9-8m-80 36q5-2 10 2 2-6 8-6m68-47q4-2 8 1 1-5 6-5"/></g>
+</svg>

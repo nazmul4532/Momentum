@@ -1,0 +1,148 @@
+"use strict";
+const gate = document.getElementById("gate");
+const sessionKey = "momentum-session";
+const legacyKey = "momentum-fitness-v1";
+let loginToken = sessionStorage.getItem(sessionKey) || "",
+  identity = null,
+  ownerPC = false,
+  phone = false;
+const assets = [
+  "studio",
+  "phone",
+  "guides",
+  "planner",
+  "session",
+  "movements",
+  "atlas",
+  "home",
+  "figure",
+  "motion",
+  "library",
+  "checkins",
+  "companion",
+  "sound",
+  "music",
+  "profile",
+  "training",
+  "views",
+  "editor",
+  "coach",
+  "replan",
+  "diary",
+  "app",
+];
+if (location.search === "?studio")
+  document.title = "Momentum · Training studio";
+function leave() {
+  sessionStorage.removeItem(sessionKey);
+  loginToken = "";
+  location.replace(location.pathname + location.search);
+}
+async function api(path, options = {}) {
+  const headers = { ...options.headers };
+  if (loginToken) headers.Authorization = "Bearer " + loginToken;
+  const response = await fetch(path, {
+    ...options,
+    headers,
+    cache: "no-store",
+  });
+  if (response.status === 401 && loginToken) leave();
+  return response;
+}
+async function postAccount(action, data = {}) {
+  const r = await api("/api/" + action, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  const result = await r.json();
+  if (!r.ok)
+    throw Object.assign(new Error(result.error || "Could not save changes."), {
+      status: r.status,
+    });
+  return result;
+}
+const account = (action, data) => postAccount("account/" + action, data);
+function authScreen(action) {
+  const first = action === "setup",
+    login = action === "login";
+  gate.innerHTML = `<section class="login"><img src="buddy.svg" alt=""><div class="eyebrow">Momentum · Home fitness</div>
+ <h1>${first ? "Set up your account" : login ? "Welcome back" : "Join your family"}</h1>
+ <p>${first ? "Use this account for your own workouts. As owner, you also approve family members and control phone access." : login ? "Sign in to your private training journal." : "Use the one-time invitation from your Momentum owner."}</p>
+ <form id="enter"><label>Username<input required name="name" autocomplete="username" pattern="[A-Za-z0-9][A-Za-z0-9._\\-]{2,31}" title="3–32 letters, digits, dots, underscores or hyphens. Begin with a letter or number." autocapitalize="none" spellcheck="false" maxlength="32"></label>
+ ${action === "join" ? '<label>Invitation code<input required name="code" autocomplete="off" autocapitalize="none" spellcheck="false"></label>' : ""}
+ <label>Password<input required type="password" name="password" autocomplete="${login ? "current" : "new"}-password" minlength="15" maxlength="256"></label>
+ ${login ? "" : '<small>Use at least 15 characters. Save it in your password manager.</small><label>Confirm password<input name="again" type="password" autocomplete="new-password" required></label>'}
+ <p role="alert" class="error"></p>
+ <button class="primary">${first ? "Create owner account" : login ? "Sign in" : "Create my account"}</button></form>
+ ${first ? "" : '<button class="link" id="other">' + (login ? "Have an invitation? Join here" : "Already a member? Sign in") + "</button>"}</section>`;
+  const form = document.getElementById("enter");
+  if (login) signInOptions(form);
+  if (!first)
+    document.getElementById("other").onclick = () =>
+      authScreen(login ? "join" : "login");
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(form));
+    const error = form.querySelector(".error");
+    if (!login && data.password !== data.again) {
+      error.textContent = "Passwords don’t match.";
+      return;
+    }
+    delete data.again;
+    form.querySelector("button").disabled = true;
+    try {
+      const response = await account(action, data);
+      sessionStorage.setItem(sessionKey, response.token);
+      location.reload();
+    } catch (err) {
+      error.textContent = err.message;
+      form.querySelector("button").disabled = false;
+    }
+  };
+}
+async function boot() {
+  if (await googleReturn()) return;
+  if (!loginToken) {
+    const status = (deviceStatus = await account("status"));
+    return authScreen(status.configured || status.remote ? "login" : "setup");
+  }
+  identity = await account("journal");
+  phone = identity.remote;
+  ownerPC = identity.owner && !phone;
+  if (ownerPC && identity.revision === 0 && localStorage.getItem(legacyKey)) {
+    if (
+      confirm(
+        "Import the existing workouts, settings and weight log from this browser into your owner account? The old browser record will be removed after the PC saves it.",
+      )
+    ) {
+      const old = JSON.parse(localStorage.getItem(legacyKey));
+      await account("journal", { revision: 0, state: old });
+      identity = await account("journal");
+      localStorage.removeItem(legacyKey);
+    }
+  }
+  setTimeout(leave, Math.max(0, identity.expires * 1000 - Date.now()));
+  for (const name of assets)
+    await new Promise((ok, fail) => {
+      const script = document.createElement("script");
+      script.src = name + ".js";
+      script.onload = ok;
+      script.onerror = fail;
+      document.head.append(script);
+    });
+  gate.remove();
+  document.body.classList.remove("locked");
+  if (!storageError && !state.profile.setup) openProfile(true);
+}
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) location.reload();
+});
+boot().catch((err) => {
+  gate.textContent = "Could not open Momentum. " + err.message + " ";
+  const retry = document.createElement("button");
+  retry.className = "secondary";
+  retry.textContent = "Return to sign-in";
+  retry.onclick = () => location.reload();
+  gate.append(retry);
+});

@@ -1,0 +1,110 @@
+"use strict";
+let desktop = false;
+const root = document.documentElement;
+const el = (id) => document.getElementById(id);
+if (location.search === "?studio")
+  document.title = "Momentum · Training studio";
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+  if (typeof applyProfile === "function" && state.profile.theme === "System") {
+    applyProfile();
+    syncTools();
+  }
+});
+function detectDesktop(info) {
+  desktop = !!info.desktop;
+  el("quit").hidden = !desktop || !ownerPC || location.search !== "?studio";
+}
+function syncTools() {
+  const on = state.profile.mode === "ai";
+  el("power").textContent = on
+    ? busy
+      ? "AI working · turn off"
+      : state.profile.model
+        ? "AI on"
+        : "AI setup"
+    : "AI off";
+  el("power").setAttribute("aria-pressed", on);
+  el("power").title = on
+    ? "Switch to the offline coach"
+    : "Use the local AI coach";
+  el("theme").textContent =
+    root.dataset.theme === "dark" ? "Light mode" : "Dark mode";
+}
+function switchAI(mode) {
+  state.profile.mode = mode;
+  proposal = null;
+  messages = [];
+  requestVersion++;
+  busy = false;
+  persist();
+  render();
+  if (mode === "ai") refreshModels();
+  else if (desktop && ownerPC)
+    api("/api/sleep", { method: "POST" }).catch(() =>
+      notify("Close the app to stop local AI."),
+    );
+}
+el("power").onclick = () => {
+  if (state.profile.mode === "ai" && !state.profile.model)
+    return navigate("settings");
+  const enable = state.profile.mode !== "ai";
+  switchAI(enable ? "ai" : "offline");
+  if (enable && !state.profile.model) navigate("settings");
+  notify(enable ? "Local AI selected" : "Offline coach selected");
+};
+el("theme").onclick = () => {
+  root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+  state.profile.theme = root.dataset.theme === "dark" ? "Dark" : "Light";
+  persist();
+  if (view === "settings") render();
+  syncTools();
+};
+el("quit").onclick = async () => {
+  if (await flush()) await api("/api/quit", { method: "POST" });
+};
+document.addEventListener("keydown", (e) => {
+  if (
+    e.target.id === "prompt" &&
+    e.key === "Enter" &&
+    !e.shiftKey &&
+    !e.isComposing
+  ) {
+    e.preventDefault();
+    sendCoach(e.target.value);
+  }
+});
+function celebrate() {
+  notify(workoutReward());
+  if (state.profile.still) return;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (let i = 0; i < 32; i++) {
+    const piece = document.createElement("i");
+    piece.className = "confetti";
+    piece.style.left = 20 + Math.random() * 60 + "vw";
+    piece.style.background = ["#ff915f", "#a6dc48", "#40ba9f", "#ffc448"][
+      i % 4
+    ];
+    document.body.append(piece);
+    piece.animate(
+      [
+        { transform: "translateY(0) rotate(0)" },
+        { transform: "translateY(80vh) rotate(500deg)", opacity: 0 },
+      ],
+      {
+        duration: 1100 + Math.random() * 800,
+        delay: Math.random() * 200,
+        fill: "both",
+      },
+    ).onfinish = () => piece.remove();
+  }
+}
+document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-close]")) e.target.closest("dialog").close();
+  if (e.target.closest("[data-guide]"))
+    openGuide(
+      e.target.closest("[data-guide]").dataset.guide,
+      e.target.closest("[data-guide]").dataset.tempo,
+    );
+  if (e.target.closest("[data-library]")) openLibrary();
+  if (e.target.closest('[data-act="plan-week"]')) openPlanner();
+});

@@ -1,0 +1,300 @@
+/* Pure logic and wiring smoke test; run with node tests/check-app.js. */
+const vm = require("node:vm"),
+  fs = require("node:fs"),
+  assert = require("node:assert/strict"),
+  path = require("node:path");
+const elements = new Map(),
+  storage = new Map();
+const node = () => ({
+  textContent: "",
+  innerHTML: "",
+  value: "",
+  classList: { toggle() {}, add() {}, remove() {} },
+  showModal() {},
+  close() {},
+});
+const document = {
+  querySelector(s) {
+    if (!elements.has(s)) elements.set(s, node());
+    return elements.get(s);
+  },
+  querySelectorAll() {
+    return [];
+  },
+  addEventListener() {},
+};
+const context = vm.createContext({
+  document,
+  localStorage: {
+    getItem: (k) => storage.get(k),
+    setItem: (k, v) => storage.set(k, v),
+  },
+  console,
+  setTimeout() {},
+  clearTimeout() {},
+  confirm: () => true,
+});
+const run = (s) => vm.runInContext(s, context);
+for (const name of [
+  "guides",
+  "planner",
+  "movements",
+  "atlas",
+  "home",
+  "figure",
+  "motion",
+  "library",
+  "checkins",
+  "companion",
+  "profile",
+  "training",
+  "views",
+  "editor",
+  "coach",
+  "app",
+])
+  run(fs.readFileSync(path.join(__dirname, "../web/" + name + ".js"), "utf8"));
+assert.match(document.querySelector("#content").innerHTML, /Workout routine/);
+assert.equal(run("defaultPlan('2026-12-28').length"), 7);
+assert.equal(run("defaultPlan('2027-01-03').length"), 0);
+assert.equal(run("defaultPlan('2026-12-31')[0].id"), "cycle");
+assert.equal(
+  run(
+    "selected='2026-12-28';writeDay().plan[0].done=true;writeDay().extra=12;activeMinutes(getDay())",
+  ),
+  17,
+);
+assert.equal(run("completed(getDay())"), 1);
+assert.equal(
+  run("persist();JSON.parse(localStorage.getItem(KEY)).days[selected].extra"),
+  12,
+);
+assert.equal(run("offlineAnswer('Switch to cycling').plan[0].id"), "cycle");
+assert.equal(run("offlineAnswer('I feel dizzy').plan.length"), 0);
+assert.equal(run("offlineAnswer('Use bodyweight only').plan.length"), 5);
+assert.throws(() =>
+  run("normalizePlan([{id:'unknown',sets:1,reps:10,minutes:0}],true)"),
+);
+assert.throws(() =>
+  run("normalizePlan([{id:'squat',sets:99,reps:10,minutes:0}],true)"),
+);
+assert.throws(() =>
+  run("normalizePlan([item('walk',1,0,25),item('cycle',1,0,15)],true)"),
+);
+assert.equal(
+  run(
+    "normalizeState(JSON.parse(localStorage.getItem(KEY))).days[selected].extra",
+  ),
+  12,
+);
+run("navigate('history')");
+assert.match(document.querySelector("#content").innerHTML, /17 min/);
+run("navigate('settings')");
+assert.match(
+  document.querySelector("#content").innerHTML,
+  /Export JSON backup/,
+);
+run("navigate('coach')");
+assert.match(
+  document.querySelector("#content").innerHTML,
+  /Offline workout coach/,
+);
+run("proposal=[item('walk',1,0,10)];setDate('2026-12-29')");
+assert.equal(run("proposal"), null);
+console.log(
+  "PASS: render smoke, dates, plan generation, logging, persistence, offline coach, guardrails, history, settings, date-scoped suggestions.",
+);
+async function checkSetup() {
+  context.api = async () => ({
+    json: async () => ({ connected: true, models: ["other", "gemma3:4b"] }),
+  });
+  await run("refreshModels(true)");
+  assert.equal(run("state.profile.mode"), "ai");
+  assert.equal(run("state.profile.model"), "gemma3:4b");
+  assert.equal(run("state.days['2026-12-28'].extra"), 12);
+  run("state.profile.mode='offline';persist()");
+  await run("refreshModels()");
+  assert.equal(run("state.profile.mode"), "offline");
+  console.log(
+    "PASS: local coach setup preserves logs and respects offline mode on refresh.",
+  );
+}
+checkSetup().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
+
+assert.equal(
+  run(
+    "Object.keys(catalog).every(id=>poses[id].length===2&&cues[id].length===3)",
+  ),
+  true,
+);
+assert.equal(
+  run(
+    "activeMinutes({extra:2,sessions:[{work:125000,rest:60000}],plan:[{minutes:15,done:true,logged:125000}]})",
+  ),
+  4,
+);
+assert.equal(run("Object.keys(catalog).length"), 120);
+assert.equal(run("pushupFamily.length"), 12);
+assert.equal(
+  run("pushupFamily.filter(id=>catalog[id].level==='Beginner').length"),
+  6,
+);
+assert.equal(
+  run(
+    "offlineAnswer('make my push-ups easier').plan.some(x=>x.id==='shortwall')",
+  ),
+  true,
+);
+assert.equal(
+  run(
+    "Object.values(catalog).filter(c=>c.family&&c.family!==pushupFamily&&c.equipment==='Bodyweight').length",
+  ),
+  12,
+);
+assert.ok(
+  run(
+    "Object.values(catalog).every(c=>!c.family||c.family.every(id=>catalog[id].family===c.family&&catalog[id].side===c.side&&catalog[id].type===c.type))",
+  ),
+);
+assert.ok(
+  run(
+    "Object.keys(catalog).filter(canPlay).every(id=>[0,.25,.5,.75,1].every(t=>sampleMotion(id,t).every(Number.isFinite)))",
+  ),
+);
+assert.ok(
+  run(
+    "Object.keys(catalog).every(id=>poses[id].every(p=>[14,18,22].includes(p.length)))",
+  ),
+);
+assert.ok(
+  run(
+    "offlineAnswer('arm workout no equipment').plan.every(x=>catalog[x.id].equipment==='Bodyweight')",
+  ),
+);
+assert.ok(run("['jumpjack','climber','vraise','vup'].every(canPlay)"));
+console.log(
+  "Motion previews",
+  run("Object.keys(catalog).filter(canPlay).length"),
+);
+assert.equal(run("new Set(Object.values(catalog).map(c=>c.pattern)).size"), 8);
+assert.ok(
+  run(
+    "Object.entries(catalog).every(([id,c])=>c.level&&c.equipment&&c.view&&c.cue&&(!c.alt||catalog[c.alt])&&[0,1].every(i=>!(/NaN|undefined|Infinity/.test(pose(id,i)))&&pose(id,i).includes('<svg')))",
+  ),
+);
+assert.equal(run("timeLabel({sessions:[{work:125000,rest:60000}]})"), "3:05");
+for (const block of [
+  "gentle",
+  "foundation",
+  "supported",
+  "bodyweight",
+  "mix",
+  "bike",
+  "walk",
+  "stroll",
+  "stability",
+  "legday",
+  "coreday",
+  "armday",
+  "freehand",
+  "lightweights",
+  "dumbbells",
+  "standing",
+  "mat",
+  "lowimpact",
+  "mobility",
+  "rest",
+]) {
+  for (const n of [10, 15, 20, 25, 30])
+    run(`normalizePlan(buildRoutine('${block}',${n}),true)`);
+}
+console.log("PASS: guide coverage, elapsed time and all planning blocks.");
+
+run(`(()=>{
+ const original = state;
+ state=copy(defaults);
+ for(let i=0;i<4;i++){
+   const d=writeDay(shift(today(),-i));
+   d.plan=[{...item('air'),done:true}];
+ }
+ state.weights={[today()]:72.3};state.profile.cat='Miso';
+ state.days[today()].effort='hard';
+ state.days[today()].note="private text";
+ state=normalizeState(JSON.parse(JSON.stringify(state)));
+ const check=(ok)=>{if(!ok)throw Error('Journal regression')};
+ check(state.weights[today()]===72.3);
+ check(state.profile.cat==='Miso');
+ check(progressFor().awards.length===24);
+ check(progressFor().awards[8][3]===4);
+ check(progressFor().awards[9][3]===4);
+ check(progressFor(state,shift(today(),40)).awards[8][3]===4);
+ check(progressFor().level===2&&progressFor().stage===1&&progressFor().xp===100);
+ state.days[today()].plan[0].done=false;
+ check(progressFor().xp===75);
+ state.days[today()].plan[0].done=true;
+ check(progressFor().xp===100);
+ const future=writeDay(shift(today(),1));
+ future.plan=[{...item('air'),done:true}];
+ check(progressFor().xp===100);
+ const memory=coachingMemory(today());
+ check(memory.scaleBack&&memory.completedDays===4);
+ check(!JSON.stringify(memory).includes('private text')&&!JSON.stringify(memory).includes('72.3'));
+ check(movementGuide('air','slow').includes('Return slowly'));
+ state=original;
+})()`);
+console.log(
+  "PASS: level progression, no XP duplication, profile restore, private feedback, illustrated variations.",
+);
+
+assert.ok(
+  run(
+    "Object.keys(catalog).every(id=>!illustrations(id).includes('undefined'))",
+  ),
+);
+run(`(()=>{
+ const check=v=>{if(!v)throw Error("Guided session assertion failed")};
+ const list=offlineAnswer("Give me a workout with only 50 seconds of jumping jacks and 15 push-ups.").plan;
+ check(list.length===2&&exerciseSeconds(list[0])===50&&exerciseSeconds(list[1])===0&&list[1].reps===15);
+ check(!exactRoutine("no jumping jacks and 15 push-ups"));
+ check(exactRoutine("90 seconds of jumping jacks").plan===null);
+ const saved=normalizeState({version:1,days:{[today()]:{plan:[{...list[0],part:12200},{id:"jumpjack",reps:10,sets:1}]}}}).days[today()];
+ check(saved.plan[0].part===12200&&exerciseSeconds(saved.plan[1])===0);
+ check(adjustRoutine([item('push',1,8)],{readyForMore:true})[0].reps===9);
+ check(adjustRoutine([item('jumpjack')],{scaleBack:true})[0].reps<50);
+ check(feedbackPlan([item('squat')],{effort:"hard",preference:"Freehand only"},"").plan.every(x=>catalog[x.id].equipment==="Bodyweight"));
+})()`);
+console.log(
+  "PASS: explicit lists, timed intervals, saved progress, prior rep logs and feedback.",
+);
+run(`(()=>{
+ const check=(v,label)=>{if(!v)throw Error(label)};
+ const p=profileOptions({quiet:true,gear:"Freehand only",cueLevel:0,musicLevel:140,restSeconds:35,theme:"unknown"});
+ check(p.cueLevel===0&&p.musicLevel===100&&p.restSeconds===60&&p.theme==="System","profile normalization");
+ const request=t=>requestedStyle(t,trainingStyle(p),exactRoutine(t));
+ check(request("avoid dumbbells and jumping jacks").quiet&&request("avoid dumbbells").gear===p.gear,"negative request");
+ check(request("12 dumbbell curls").gear==="Dumbbells"&&p.gear==="Freehand only","temporary exception");
+ check(!request("Jumping jacks for 50 seconds").quiet&&p.quiet,"jump exception");
+ check(exactRoutine("I only want jumping jacks for 50 seconds and 15 push-ups").plan.map(x=>x.reps).join()==="50,15","amounts after movement name");
+ check(!permittedMove("jumpjack",p)&&!permittedMove("squat",p),"profile exclusion");
+ for(const gear of gearOptions)for(const focus of focusOptions)for(const plan of [buildRoutine("dumbbells",15),buildRoutine("bike",25),buildRoutine("mat",10),[]]){
+   const style={gear,focus,quiet:true};
+   const result=normalizePlan(styleRoutine(plan,style,20),true);
+   check(result.every(x=>permittedMove(x.id,style)),"style restrictions");
+   check(!!result.length===!!plan.length,"rest day");
+ }
+ const saved=normalizeState({version:1,profile:{...p,setup:true},days:{}});
+ check(saved.profile.setup&&saved.profile.gear===p.gear&&saved.profile.cueLevel===0,"profile restore");
+})()`);
+console.log(
+  "PASS: account preferences, exception detection, explicit amounts, weekly plans and rest days.",
+);
+run(`(()=>{
+ const old=state.profile.name;
+ state.profile.name="O'Neil & <family>";
+ const html=renderSettings();
+ if(html.includes("<family>")||!html.includes("&lt;family&gt;"))throw Error("Profile encoding");
+ state.profile.name=old;
+})()`);

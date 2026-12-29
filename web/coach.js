@@ -1,0 +1,522 @@
+"use strict";
+function offlineAnswer(t) {
+  let q = t.toLowerCase(),
+    plan = copy(getDay().plan).map((x) => ({
+      ...x,
+      part: 0,
+      sideTwo: false,
+      logged: 0,
+      completedSets: 0,
+      done: false,
+      kg: "",
+    }));
+  if (
+    /pain|injur|dizz|chest (?:pressure|tight|hurt|ache|discomfort)|faint|breathless|sick/.test(
+      q,
+    )
+  )
+    return {
+      reply:
+        "If you feel pain, dizziness or illness, stop the workout and rest. Seek urgent care for severe symptoms such as chest pain or fainting; get professional advice before resuming if symptoms persist.",
+      plan: [],
+    };
+  const exact = exactRoutine(t);
+  if (exact) return exact;
+  if (/rest|exhaust/.test(q))
+    return {
+      reply:
+        "Rest is productive. There is no need to make up missed exercise. Here is a rest day instead.",
+      plan: [],
+    };
+  if (
+    /push[ -]?ups?/.test(q) &&
+    /beginner|eas(y|ier)|too hard|modified|can.t do/.test(q) &&
+    !/(remove|skip|avoid|without|no) (the )?push/.test(q)
+  ) {
+    const id = /no wall|on the floor|on a mat|tabletop/.test(q)
+      ? "tablepush"
+      : "shortwall";
+    const index = plan.findIndex((x) => pushupFamily.includes(x.id));
+    const first = item(id, 1, 5);
+    if (index < 0)
+      return {
+        reply:
+          "Here’s a short push-up practice. Try a small range and stop if uncomfortable.",
+        plan: [item("marchup", 1, 0, 5), first],
+      };
+    plan[index] = first;
+    return {
+      reply:
+        "Try the " +
+        catalog[id].name.toLowerCase() +
+        " with a small, controlled bend.",
+      plan,
+    };
+  }
+  if (
+    /arm (workout|day)/.test(q) &&
+    /bodyweight|free[ -]?hand|no (equipment|weight)|without weight/.test(q)
+  )
+    return {
+      reply:
+        "Here’s an equipment-free upper-body session. Keep the movements comfortable.",
+      plan: [
+        item("marchup", 1, 0, 5),
+        item("punches", 1, 20),
+        item("narrowknee", 1, 5),
+        item("proney", 1, 6),
+      ],
+    };
+  const focus = /leg day|leg workout/.test(q)
+    ? "legday"
+    : /arm workout|arm day/.test(q)
+      ? "armday"
+      : /core workout|core day/.test(q)
+        ? "coreday"
+        : /free[ -]?hand/.test(q)
+          ? "freehand"
+          : /dumbbell workout/.test(q)
+            ? "lightweights"
+            : "";
+  if (focus && !/easy|easier|tired|low energy|light/.test(q))
+    return {
+      reply:
+        "Try this short session with a marching warm-up. Rest between exercises.",
+      plan: buildRoutine(focus, 15),
+    };
+  if (/bodyweight|no equipment|no weight|without weight/.test(q))
+    return {
+      reply:
+        "Let’s keep it simple with bodyweight movements. Take breaks as needed.",
+      plan: [
+        item("chair"),
+        item("wall"),
+        item("bridge"),
+        item("bird"),
+        item("plank", 1, 15),
+      ],
+    };
+  if (/cycl|bike/.test(q))
+    return {
+      reply:
+        "Swap today’s routine for a gentle bike ride. Keep resistance low and a comfortable pace.",
+      plan: [item("cycle", 1, 0, 15)],
+    };
+  if (/walk|treadmill/.test(q))
+    return {
+      reply:
+        "A comfortable treadmill walk is a good option. Start and finish slowly.",
+      plan: [item("walk", 1, 0, 15)],
+    };
+  if (/easy|easier|tired|low energy|light/.test(q)) {
+    if (!plan.length)
+      return {
+        reply:
+          "It is already a rest day. If you want to move, try a little gentle mobility.",
+        plan: [item("mobility", 1, 0, 5)],
+      };
+    return {
+      reply:
+        "I’ve reduced the workload. Use lighter weights, take breaks and keep the effort comfortable.",
+      plan: plan.slice(0, 5).map((x) => ({
+        ...x,
+        sets: 1,
+        reps: x.reps
+          ? Math.max(usesSeconds(x) ? 10 : 5, Math.round(x.reps * 0.7))
+          : 0,
+        minutes: x.minutes ? Math.min(x.minutes, 8) : 0,
+      })),
+    };
+  }
+  if (/minute|min\b|short|time|quick/.test(q)) {
+    let n = clamp((q.match(/(\d+)\s*min/) || [])[1] || 15, 5, 30);
+    if (n <= 10)
+      return {
+        reply:
+          "For a short session, choose easy movement instead of rushing through strength exercises.",
+        plan: [item("walk", 1, 0, n)],
+      };
+    return {
+      reply:
+        "Here is a compact routine of about " +
+        n +
+        " minutes depending on rests. Prioritize quality, not speed, and stop when your time is up.",
+      plan: [item("walk", 1, 0, 5), item("chair"), item("floor"), item("row")],
+    };
+  }
+  if (/harder|increase|progress/.test(q))
+    return {
+      reply:
+        "Only increase when you have recovered well and can finish with good technique. Try a small increase in weight or one extra set on just one exercise, using Edit routine. The offline coach won’t increase intensity automatically.",
+      plan: null,
+    };
+  return {
+    reply:
+      "Offline mode understands a few common adjustments: a shorter session, easier workout, walking, cycling, bodyweight only or a rest day. Enable local AI in Profile for more flexible conversation.",
+    plan: null,
+  };
+}
+async function refreshModels(setup = false) {
+  const version = requestVersion;
+  try {
+    const r = await api("/api/models");
+    const d = await r.json();
+    connected = !!d.connected;
+    if (typeof detectDesktop === "function") detectDesktop(d);
+    models = d.models || [];
+    if (
+      setup &&
+      version === requestVersion &&
+      models.includes("gemma3:4b") &&
+      !storageError
+    ) {
+      state.profile.mode = "ai";
+      state.profile.model = "gemma3:4b";
+      persist();
+    } else if (
+      state.profile.mode === "ai" &&
+      !state.profile.model &&
+      models.length
+    ) {
+      state.profile.model = models[0];
+      persist();
+    }
+  } catch {
+    connected = false;
+    models = [];
+  }
+  if (view === "settings" || view === "coach") {
+    const focus = document.activeElement;
+    if (view === "settings" && focus?.closest?.("#settingsForm")) return;
+    const draft = $("#prompt")?.value;
+    render();
+    if (draft && $("#prompt")) $("#prompt").value = draft;
+  } else if (typeof syncTools === "function") syncTools();
+}
+async function sendCoach(t, feedback = null) {
+  t = t.trim();
+  if (!t || busy) return;
+  const base = trainingStyle(),
+    exact = exactRoutine(t);
+  const safe =
+    /pain|injur|dizz|chest (?:pressure|tight|hurt|ache|discomfort)|faint|breathless|sick/i.test(
+      t,
+    );
+  const style = safe
+    ? base
+    : requestedStyle(feedback ? feedback.note : t, base, exact);
+  let decision = null;
+  if (
+    exact?.plan !== null &&
+    styleText(style) !== styleText(base) &&
+    typeof window !== "undefined"
+  ) {
+    const scope = await preferencePrompt(style);
+    if (!scope) {
+      if (feedback) {
+        el("prompt").value = t;
+        el("prompt").focus();
+      }
+      return;
+    }
+    decision = { style, scope };
+  }
+  pendingStyle = decision;
+  proposal = null;
+  messages.push({ role: "user", text: t });
+  coachDay = selected;
+  let token = ++requestVersion;
+  if (
+    state.profile.mode === "offline" ||
+    exact ||
+    (feedback && !state.profile.model)
+  ) {
+    let a =
+      feedback && !safe
+        ? feedbackPlan(
+            getDay().plan,
+            { ...feedback.d, preference: "" },
+            feedback.note,
+          )
+        : offlineAnswer(t);
+    if (
+      !safe &&
+      !exact &&
+      !feedback &&
+      style.gear === "Dumbbells" &&
+      /dumb[ -]?bells?/i.test(t) &&
+      !/(without|avoid|no |skip|remove)/i.test(t) &&
+      !a.plan?.some((x) => catalog[x.id].equipment.startsWith("Dumbbell"))
+    )
+      a = {
+        reply: "Here’s a dumbbell session to review.",
+        plan: buildRoutine("lightweights", 15),
+      };
+    if (
+      !safe &&
+      !exact &&
+      !feedback &&
+      style.gear === "Freehand only" &&
+      /dumb[ -]?bells?|equipment|weight/i.test(t) &&
+      !a.plan
+    )
+      a = {
+        reply: "Try this freehand session.",
+        plan: buildRoutine("freehand", 15),
+      };
+    if (
+      !safe &&
+      !exact &&
+      !feedback &&
+      /no jumping|low impact|avoid jumping/i.test(t) &&
+      !a.plan
+    )
+      a = {
+        reply: "Try this low-impact session.",
+        plan: buildRoutine("lowimpact", 15),
+      };
+    if (a.plan?.length) {
+      if (!exact && a.plan.some((x) => !permittedMove(x.id, style)))
+        a.reply = "Here’s an alternative that fits your training preferences.";
+      if (
+        !exact &&
+        !feedback &&
+        /arm (day|workout)|leg (day|workout)|core (day|workout)/i.test(t)
+      )
+        a.plan = styleRoutine(a.plan, style, 15);
+      if (feedback && decision) a.plan = styleRoutine(a.plan, style, 15);
+      a.plan = fitStyle(a.plan, style);
+    }
+    messages.push({ role: "assistant", text: a.reply });
+    proposal = a.plan;
+    render();
+    return;
+  }
+  if (
+    /pain|injur|dizz|chest (?:pressure|tight|hurt|ache|discomfort)|faint|breathless|sick/.test(
+      t.toLowerCase(),
+    )
+  ) {
+    let a = offlineAnswer(t);
+    messages.push({ role: "assistant", text: a.reply });
+    proposal = a.plan;
+    render();
+    return;
+  }
+  if (!state.profile.model) {
+    messages.push({
+      role: "assistant",
+      text: "Choose a downloaded Ollama model in Profile first, or switch to offline mode.",
+    });
+    render();
+    return;
+  }
+  busy = true;
+  render();
+  try {
+    const memory = coachingMemory();
+    memory.trainingStyle = style;
+    if (["Freehand only", "No jumping"].includes(memory.preference))
+      memory.preference = "";
+    const allowed = Object.entries(catalog).filter(
+      ([id, c]) =>
+        permittedMove(id, style) &&
+        (!feedback || !memory.scaleBack || c.level === "Beginner"),
+    );
+    const permitted = new Set(allowed.map(([id]) => id));
+    let context = {
+      date: selected,
+      goals: "Improve activity and strength, support healthy body composition",
+      dailyMinutes: state.profile.goal,
+      workoutMemory: memory,
+      loadVariants: Object.keys(catalog)
+        .filter(
+          (id) =>
+            catalog[id].family?.[0] === id &&
+            catalog[id].family !== pushupFamily,
+        )
+        .map((id) => catalog[id].family.filter((k) => permitted.has(k)))
+        .filter((ids) => ids.length > 1),
+      catalogFields:
+        "id, exercise, type, muscles, equipment, level, pattern, optional side rule. Interval and hold use seconds in reps. Strength uses actual repetitions.",
+      pushupProgressions: {
+        supported: [
+          "shortwall",
+          "wall",
+          "incline",
+          "lowincline",
+          "push",
+        ].filter((id) => permitted.has(id)),
+        mat: ["tablepush", "shortknee", "kneepush", "push"].filter((id) =>
+          permitted.has(id),
+        ),
+      },
+      easierOptions: Object.entries(catalog)
+        .filter(([id, c]) => permitted.has(id) && permitted.has(c.alt))
+        .map(([id, c]) => [id, c.alt]),
+      catalog: allowed.map(([id, c]) => [
+        id,
+        c.name,
+        c.interval ? "interval" : c.type,
+        c.group,
+        c.equipment,
+        c.level,
+        c.pattern,
+        ...(c.side ? [c.interval ? "alternate" : "per side"] : []),
+      ]),
+      currentPlan: getDay().plan.map((x) => ({
+        id: x.id,
+        dose: dose(x),
+        done: x.done,
+      })),
+      restOfWeek: weekKeys(selected)
+        .filter((k) => k > selected)
+        .map((k) => ({ date: k, plan: summarizePlan(getDay(k).plan) })),
+      recentConversation: (decision ? [] : messages)
+        .slice(-7, -1)
+        .map((m) => ({ ...m, text: m.text.slice(0, 420) })),
+      request: t,
+    };
+    let r = await api("/api/coach", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: state.profile.model,
+        prompt: JSON.stringify(context),
+      }),
+    });
+    let a = await r.json();
+    if (token !== requestVersion) return;
+    if (!r.ok) throw Error(a.error || "AI request failed");
+    if (Array.isArray(a.plan) && a.plan.some((x) => !permitted.has(x?.id))) {
+      a = feedback
+        ? feedbackPlan(getDay().plan, feedback.d, feedback.note)
+        : {
+            plan: null,
+            reply:
+              "That proposal conflicts with your training preferences. Try an alternative or adjust your preferences.",
+          };
+    }
+    if (
+      feedback &&
+      memory.scaleBack &&
+      Array.isArray(a.plan) &&
+      a.plan.length
+    ) {
+      a.plan = adjustRoutine(a.plan.slice(0, 4), memory);
+      a.reply =
+        "I’ve kept the session shorter with simpler movements. Review the amounts below before applying.";
+    }
+    if (a.plan !== null && a.plan !== undefined) {
+      try {
+        if (
+          a.plan.length === 1 &&
+          /\bonly (one|two|three|[123]) sets? of \d+ /i.test(t) &&
+          catalog[a.plan[0].id]?.type === "strength"
+        ) {
+          a.reply = "Here’s the single exercise for your review.";
+        }
+        proposal = normalizePlan(fitStyle(a.plan, style), true).map((x) => ({
+          ...x,
+          part: 0,
+          sideTwo: false,
+          logged: 0,
+          completedSets: 0,
+          done: false,
+          kg: "",
+        }));
+      } catch (e) {
+        proposal = null;
+        a.reply +=
+          "\n\nThe generated routine was rejected because it did not meet the app’s exercise limits. Ask for a simpler routine or edit manually.";
+      }
+    }
+    messages.push({ role: "assistant", text: a.reply });
+  } catch (e) {
+    if (token === requestVersion && feedback) {
+      const fallback = feedbackPlan(getDay().plan, feedback.d, feedback.note);
+      proposal = fitStyle(fallback.plan, style);
+      messages.push({
+        role: "assistant",
+        text: "Local AI unavailable. " + fallback.reply,
+      });
+    } else if (token === requestVersion)
+      messages.push({
+        role: "assistant",
+        text: e.message + " You can switch to offline mode in Profile.",
+      });
+  } finally {
+    if (token === requestVersion) {
+      busy = false;
+      render();
+      let l = $("#chatLog");
+      if (l) l.scrollTop = l.scrollHeight;
+    }
+  }
+}
+
+// Recognize complete, explicit lists only. Leave substitutions and general requests to Coach.
+function exactRoutine(text) {
+  const input = text
+    .toLowerCase()
+    .trim()
+    .replace(/[.!?]$/, "")
+    .replace(/\s+/g, " ")
+    .replace(/(?:,? please| only| today| for today)$/, "")
+    .replace(
+      /^(?:please )?(?:give me |i (?:only |just )?want |plan |can (?:i have|you give me) )?(?:a workout (?:with |of )?)?(?:only |just )?/,
+      "",
+    );
+  const names = (s) => s.toLowerCase().replace(/[-\s]/g, "").replace(/s$/, "");
+  const plan = [];
+  for (const phrase of input.split(/\s*(?:,\s*(?:and )?|\+| and )\s*/)) {
+    const ordered = phrase.replace(
+      /^([a-z -]+?) (?:for |x )?(\d{1,3})\s*(seconds?|secs?|s|minutes?|mins?|reps?)?$/,
+      (_, name, n, unit) => n + " " + (unit ? unit + " " : "") + name,
+    );
+    const m = ordered.match(
+      /^(\d{1,3})\s*(seconds?|secs?|s|minutes?|mins?|reps?)?\s+(?:of )?([a-z -]+)$/,
+    );
+    if (!m) return;
+    const id =
+      {
+        dumbbellcurl: "curl",
+        bicepcurl: "curl",
+        squat: "air",
+        pushup: "push",
+        plank: "plank",
+      }[names(m[3])] ||
+      Object.keys(catalog).find((k) => names(catalog[k].name) === names(m[3]));
+    if (!Object.hasOwn(catalog, id)) return;
+    const unit = m[2]?.startsWith("s")
+      ? "seconds"
+      : m[2]?.startsWith("m")
+        ? "minutes"
+        : "reps";
+    const x = item(
+      id,
+      1,
+      unit === "minutes" ? 0 : Number(m[1]),
+      unit === "minutes" ? Number(m[1]) : 0,
+    );
+    if (
+      (catalog[id].type === "cardio") !== (unit === "minutes") ||
+      doseUnit(x) !== unit
+    )
+      return;
+    plan.push(x);
+  }
+  try {
+    return {
+      plan: normalizePlan(plan, true),
+      reply:
+        "Here’s your list in order, one set each. You can warm up separately when you begin.",
+    };
+  } catch {
+    return {
+      plan: null,
+      reply:
+        "That list exceeds session limits. Try 5–15 reps, 10–60 seconds per interval, or up to 30 minutes of cardio.",
+    };
+  }
+}

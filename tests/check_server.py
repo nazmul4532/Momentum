@@ -1,0 +1,134 @@
+"""Isolated HTTP, identity, journal and phone access tests."""
+
+import ipaddress, json, sys, tempfile, secrets, threading
+from pathlib import Path
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from backend import server
+
+with tempfile.TemporaryDirectory() as temp:
+    store = server.Handler.accounts = server.Accounts(Path(temp) / "test.db")
+    http = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+    threading.Thread(target=http.serve_forever, daemon=True).start()
+    base = "http://127.0.0.1:" + str(http.server_port)
+
+    def send(action, body=None, token="", url=base, expected=200, origin=None):
+        req = Request(
+            url + "/api/" + action,
+            data=json.dumps(body or {}).encode(),
+            headers={"Origin": origin or url, "Authorization": "Bearer " + token},
+        )
+        try:
+            with urlopen(req) as response:
+                assert expected == response.status, (action, response.status)
+                return json.load(response)
+        except HTTPError as e:
+            assert expected == e.code, (action, e.code, expected)
+
+    def auth(action, *args, **kwargs):
+        return send("account/" + action, *args, **kwargs)
+
+    try:
+        for route in ("/", "/app.js", "/auth.js", "/style.css"):
+            with urlopen(base + route) as r:
+                assert len(r.read()) > 100
+                assert r.headers["X-Content-Type-Options"] == "nosniff"
+                assert "script-src 'self'" in r.headers["Content-Security-Policy"]
+                assert r.headers["Cache-Control"] == "no-store"
+        assert server.ASSETS == {
+            p.name
+            for p in server.ROOT.iterdir()
+            if p.suffix in {".html", ".css", ".js", ".mp3", ".wav", ".svg"}
+        }
+        assert all("/" not in name and name[0] != "." for name in server.ASSETS)
+        send("coach", expected=401)
+        send("coach", origin="https://example.org", expected=403)
+        auth("journal", expected=401)
+        owner_details = dict(name="owner", password=secrets.token_urlsafe(24))
+        token = auth("setup", owner_details)["token"]
+        auth("setup", owner_details, expected=403)
+        send("coach", dict(model="test:cloud", prompt="hi"), token, expected=400)
+        owner_data = dict(
+            version=1,
+            profile={"name": "O'Neil & <family>"},
+            days={},
+            weights={"2026-01-01": 71},
+        )
+        auth("journal", dict(revision=0, state=owner_data), token)
+        auth("journal", dict(revision=0, state=owner_data), token, expected=409)
+        code = auth("invite", {}, token)["code"]
+        details = dict(name="member", password=secrets.token_urlsafe(24), code=code)
+        with patch(
+            "backend.sharing.addresses", return_value=["127.0.0.1"]
+        ), patch.object(server, "TAIL_RANGE", ipaddress.ip_network("127.0.0.0/8")):
+            info = send("share", {}, token)
+            phone = info["url"].rstrip("/")
+            assert "#" not in phone
+            auth("journal", {}, token, phone, 401)
+            pair = auth("phone-code", {}, token)
+            first = auth("redeem", pair, url=phone)["token"]
+            assert auth("journal", {}, first, phone)["state"] == owner_data
+            auth("redeem", pair, url=phone, expected=403)
+            auth("phone-code", {}, first, phone, 403)
+            send("account/google-config", {}, first, phone, 403)
+            mobile = auth("join", details, url=phone)["token"]
+            day = "2026-12-29"
+            entry = dict(
+                day=day, op="write", version="", body="private reflection 🌙" * 400
+            )
+            v = auth("diary", entry, token)["version"]
+            assert auth("diary", dict(day=day), first, phone)["body"] == entry["body"]
+            assert auth("diary", dict(day=day, uid=1), mobile, phone)["days"] == []
+            auth("diary", dict(day=day, op="delete", version=v), mobile, phone, 409)
+            auth("diary", dict(entry, body="family words"), mobile, phone)
+            auth("diary", entry, first, phone, 409)
+            assert auth("diary", dict(day=day), token)["body"] == entry["body"]
+            auth("diary", dict(day=day, op="delete", version=v), first, phone)
+            assert auth("diary", dict(day=day), token)["days"] == []
+            assert auth("diary", dict(day=day), mobile, phone)["body"] == "family words"
+            auth("diary", dict(day="invalid"), token, expected=400)
+            auth("join", dict(details, name="different"), url=phone, expected=403)
+            assert auth("journal", {"id": 1}, mobile, phone)["state"] is None
+            auth(
+                "journal",
+                dict(state=dict(version=1, profile={}, days={}), revision=0, id=1),
+                mobile,
+                phone,
+            )
+            for action in (
+                "share",
+                "sharing",
+                "stop-share",
+                "sleep",
+                "quit",
+                "lock",
+                "account/invite",
+                "account/members",
+            ):
+                send(action, {}, mobile, phone, 403)
+            assert auth("journal", {}, token)["state"] == owner_data
+            auth("access", {"name": "member", "disabled": True}, token)
+            auth("journal", {}, mobile, phone, 401)
+            auth("login", details, url=phone, expected=401)
+            auth("access", {"name": "member", "disabled": False}, token)
+            mobile = auth("login", details, url=phone)["token"]
+            send("stop-share", {}, token)
+            assert mobile not in store.sessions
+        auth("logout", {}, token)
+        auth("journal", {}, token, expected=401)
+        again = server.Accounts(store.path)
+        token = again.enter("login", owner_details, "127.0.0.1", False)["token"]
+        assert (
+            again.handle("journal", {}, token, False, "127.0.0.1")["state"]
+            == owner_data
+        )
+        print(
+            "PASS: sign-in, isolation, ownership, invitations, revision checks, revocation and restart"
+        )
+    finally:
+        server.Handler.share.stop()
+        http.shutdown()
+        http.server_close()

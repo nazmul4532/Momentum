@@ -1,0 +1,137 @@
+.locked .shell,
+[hidden] {
+  display: none !important;
+}
+#gate {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: linear-gradient(150deg, #191c3a 10%, #544fa4 68%, #8fbcd5);
+  color: white;
+}
+.login {
+  color: var(--ink);
+  border-radius: 24px;
+  background: var(--panel);
+  padding: clamp(22px, 5vw, 38px);
+  width: min(440px, 95vw);
+  position: relative;
+  box-shadow: 0 10px 45px #16164045;
+}
+.login img {
+  width: 68px;
+  position: absolute;
+  right: 20px;
+  top: -32px;
+}
+.login h1 {
+  font-size: 30px;
+  margin: 14px 0;
+}
+.login label,
+.login small {
+  display: block;
+  margin-top: 12px;
+}
+.login input,
+#inviteCode input {
+  border-radius: 10px;
+  padding: 12px;
+  color: var(--ink);
+  background: var(--track);
+  border: 1px solid var(--line);
+  width: 100%;
+  font-size: 16px;
+}
+.login button {
+  min-height: 44px;
+  width: 100%;
+  margin-top: 8px;
+}
+.login .error,
+#accountPanel .error,
+#pair .error {
+  color: #c44244;
+}
+#profileButton {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 165px;
+}
+#accountPanel h3,
+#accountPanel details,
+.familyButtons {
+  margin-top: 18px;
+}
+#accountPanel summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.familyButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+#inviteCode {
+  display: block;
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+#syncAlert {
+  padding: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 9;
+  background: #ffeaab;
+  color: #422711;
+}
+#syncAlert button {
+  border: 0;
+  padding: 6px;
+  margin: 3px;
+  border-radius: 6px;
+}
+.ripple-day {
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+}
+.ripple-day summary {
+  cursor: pointer;
+}
+.ripple-day small {
+  color: var(--muted);
+}
+#ripple footer {
+  position: sticky;
+  bottom: 0;
+  background: var(--panel);
+  padding: 10px 0;
+}
+@media (max-width: 900px) {
+  #profileButton {
+    max-width: 124px;
+  }
+  .tools {
+    row-gap: 0;
+  }
+  .tool {
+    min-height: 36px;
+  }
+}
+@media (max-width: 520px) {
+  .tools {
+    justify-content: start;
+    gap: 2px;
+  }
+  .tools .tool {
+    flex: 1 1 auto;
+  }
+  .login {
+    width: 100%;
+  }
+  #gate {
+    padding: 36px 12px;
+  }
+}
