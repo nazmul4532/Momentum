@@ -50,3 +50,7 @@ tailnet-id
 *credential*
 Backups/
 MomentumRecovery/
+# Do not stage removable recovery kit material
+Keys/
+/Recovery/
+/RESTORE.txt

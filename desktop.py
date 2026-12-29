@@ -197,7 +197,7 @@ def main():
             server.Handler.share.stop()
             runtime.stop()
             http.shutdown()
-            # Ask the registered task for a final checkpoint, independent of the periodic trigger.
+            # Desktop exit is the only automatic backup trigger.
             if (LOCAL / "MomentumRecovery" / "drive.json").is_file():
                 try:
                     subprocess.run(

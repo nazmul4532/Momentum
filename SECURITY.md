@@ -10,7 +10,7 @@ Report security issues privately to the repository owner. Include the affected r
 - Bind SQL values using parameters. Derive record ownership from the authenticated session. Keep schema changes compatible with ops/backup.py and test recovery before deployment.
 - Treat AI output, imports, user names, filenames and diary entries as untrusted text. Use textContent, form values or escaping appropriate to the output context. The CSP permits local scripts and inline styles. Keep the asset list explicit and free of secrets.
 - Passwords use salted PBKDF2 verifiers. Windows DPAPI protects workout records, diaries and Google configuration locally. Account names and metadata remain visible in SQLite. Non-Windows source mode lacks Windows data protection. Use it for development with synthetic data or provide equivalent host protection.
-- Review [recovery procedures](docs/recovery.md) before changes that affect data. The raw key is sensitive even with Windows access restrictions. Keep a separate secure copy.
+- Review [recovery procedures](docs/recovery.md) before changes that affect data. The raw key is sensitive even with Windows access restrictions. Keep a separate secure copy. With the key and backups on one removable disk, treat the entire disk as confidential. The [backup file map](docs/backups.md) explains the recovery materials. Never commit a key or include it in the source archive.
 
 ## Release checklist
 

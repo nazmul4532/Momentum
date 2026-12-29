@@ -1,0 +1,82 @@
+# Backup policy and locations
+
+[Home](../README.md) · [Restore a backup](recovery.md) · [Security](../SECURITY.md)
+
+## When a backup runs
+
+**Normal desktop exit is the only automatic trigger.** Closing the Windows app window or selecting **Exit app** requests one check from the Windows task `Momentum - Encrypted backups`. Only committed data is included. Wait for saves to finish, then leave the PC on and G: attached until the task completes.
+
+Opening Momentum, signing in to Windows, minimizing the desktop app and closing a phone tab do not run a backup. There is no recurring timer. A crash or forced shutdown may skip the check. A failed task can retry twice at five-minute intervals.
+
+If G: is absent, Momentum keeps the latest changed state in one encrypted pending file on the PC. A later check can replace that file with newer data. Reconnect the registered disk as G: and close Momentum normally again, or run a manual check. Plugging in the disk alone does not trigger a backup.
+
+## File map
+
+Paste paths starting with `%LOCALAPPDATA%` into File Explorer on the host PC.
+
+| Location | Purpose |
+| --- | --- |
+| `%LOCALAPPDATA%\Momentum\family.sqlite3` | Live family database under the Windows user running Momentum |
+| `%LOCALAPPDATA%\MomentumRecovery\MomentumBackup.exe` | Locally installed utility used by the task |
+| `%LOCALAPPDATA%\MomentumRecovery\Recovery-Key.txt` | Active decryption key. Do not edit or replace it |
+| `%LOCALAPPDATA%\MomentumRecovery\pending.mmb` | Temporary encrypted state waiting to be published |
+| `%LOCALAPPDATA%\MomentumRecovery\status.json` | Result of the last check, with UTC time |
+| `G:\Momentum\Backups\*.mmb` | Up to three verified, changed snapshots |
+| `G:\Momentum\RESTORE.txt` | Offline recovery instructions and key location for the configured drive |
+| `G:\Momentum\Recovery` | Offline app, utility, source archive, documentation and checksums |
+| `G:\Momentum\drive-id` and local `MomentumRecovery\drive.json` | Drive registration. Preserve both |
+
+**Key custody matters.** Anyone with the recovery key and an archive can recover the entire family’s data. A key stored on the backup disk makes physical possession of that disk sufficient. Keep the disk secure. The key is never retrieved from GitHub. A new key cannot open an old archive.
+
+## What gets saved
+
+The utility uses SQLite’s online backup API to take a consistent snapshot. It checks database integrity, packages protected records under AES-256-GCM and tests a temporary restore before publishing a new archive. It verifies the written data and authenticates rotation candidates before retiring older copies.
+
+| Included | Excluded |
+| --- | --- |
+| Accounts, password verifiers, Google links and configured Google client | Active sessions, temporary phone codes, invitations and pending approvals |
+| Profile settings, workouts, progress, weight records and private journal entries | Unsaved drafts, selected local playlists, AI model files and Tailscale configuration |
+
+An unchanged database does not consume another slot. Three separate changes can occupy all three slots in one day. A damaged file or interrupted write may leave extra files. Preserve them until you have verified a usable copy.
+
+**Profile → Export JSON backup** creates a separate unencrypted fitness export for the signed-in person. It excludes private diary entries and login credentials. Import replaces that person's fitness data. Use an encrypted family archive for full recovery.
+
+## Check a backup
+
+The owner can open **Profile → Your data** on the PC. For more detail, run these read-only commands in PowerShell.
+
+~~~powershell
+$tool = "$env:LOCALAPPDATA\MomentumRecovery\MomentumBackup.exe"
+& $tool status
+Get-ScheduledTaskInfo -TaskName 'Momentum - Encrypted backups'
+Get-ChildItem -LiteralPath 'G:\Momentum\Backups' -Filter '*.mmb' |
+    Sort-Object Name -Descending | Select-Object Name,Length,LastWriteTime
+~~~
+
+| Result | What to do |
+| --- | --- |
+| Waiting for the first configured account | [Create the owner](getting-started.md), save and close the app |
+| Drive unavailable | Reconnect the registered volume as G: and run the check again |
+| Verified backup / Verified unchanged | Confirm the named archive exists. Use the [verification steps](recovery.md) for a restore drill |
+| Error or no recent result | Check the task, free space, registered drive, Windows account, clock and key. Preserve previous archives |
+
+A successful task return code can also mean it is waiting. Look for a verified result and the corresponding file. To **request a manual backup**, run the following separately. This can rotate older snapshots.
+
+~~~powershell
+& "$env:LOCALAPPDATA\MomentumRecovery\MomentumBackup.exe" run
+~~~
+
+## Install on a new Windows host
+
+Skip installation if the task is already present. For an existing backup disk, follow [recovery](recovery.md) first so you retain the matching key and drive registration.
+
+1. [Build both programs](development.md). For a new registration, use a fresh G: destination. Verify its name and serial number.
+2. From the project root, run the installer as the Windows user who hosts Momentum. Substitute the verified serial.
+
+~~~powershell
+Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='G:'" |
+    Select-Object VolumeName,VolumeSerialNumber
+.\ops\install-backup.ps1 -ExpectedVolumeSerial 'REPLACE_WITH_VERIFIED_SERIAL'
+~~~
+
+The installer registers an on-demand task and puts the key and utility in a restricted local directory. It does not create a family account, export a key to G: or populate a recovery kit. Save a secure copy of the key and the matching drive configuration separately. Confirm the first backup after closing Momentum.

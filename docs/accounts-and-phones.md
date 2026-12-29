@@ -1,0 +1,65 @@
+# Sign-in, family and phones
+
+[Home](../README.md) · [Owner setup](getting-started.md) · [Daily use](user-guide.md)
+
+## Sign back in
+
+Open Momentum on the host PC. Enter your Momentum username and password, then choose **Sign in**. A linked Google account also works on the PC. Sessions expire after 12 hours or a server restart. If you see **Create owner account** unexpectedly, stop and check the Windows login and [database location](backups.md) before registering again.
+
+**Account** manages sign-in, sessions and family access. **Profile** manages training, volume, appearance and workout data. Choose **Account → Sign out** before another person uses the same browser. Changing your password ends all your sessions. **Sign out on all devices** is also available under Account.
+
+## Invite someone with a password
+
+1. As the owner on the PC, choose **Account → Family access → Use an invitation code instead → Create invite**.
+2. Share the code privately. It works once for 24 hours. Use **Cancel pending invites** to invalidate unused codes.
+3. The member selects **Have an invitation? Join here**, enters the code and creates their own credentials.
+4. Each person has separate workouts, progress, coaching context, preferences and journal entries. **Disable access** signs a member out and preserves their records.
+
+## Optional Google sign-in
+
+1. Create your local owner account. Members can request approval through Google or choose a local account with an invitation and password. A Google account alone cannot create an account or access a journal.
+
+2. In [Google Auth Platform](https://console.cloud.google.com/auth/clients), set up your app's branding and audience. If using External in testing, add family accounts as test users. Create a **Web application** OAuth client. Add the exact authorized redirect URI `http://127.0.0.1:8765/` with the trailing slash. Download the client JSON and protect it like a password. Never paste it in chat.
+
+3. In the desktop app choose **Account → Set up Google sign-in**. Select the JSON file and confirm your Momentum password. Keep the downloaded file in secure storage. Only the owner can initialize the client. Existing password users sign in locally to their own Momentum account and choose **Account → Link Google** once. Confirm your password and select your own Google account. On shared PCs use separate browser profiles and sign out of Google as well as Momentum.
+
+4. Next time use **Continue with Google** on the PC. Keep your local password for recovery if you have one. To enable both methods after joining through Google, sign in with Google on the PC and open **Account → Add a Momentum password** within five minutes. Pick a unique password, separate from Google. Saving it signs you out on all devices. Sign back in with either method on the PC, or use your Momentum password on the phone. Unlinking under Account signs you out everywhere. Google sign-in needs internet access. It uses [OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect), authorization code with PKCE, state and nonce. Only the openid scope is requested. Momentum retains a digest of Google's subject ID and discards provider tokens. No workout information is sent to Google.
+
+A new member can choose **Join with Google** on the PC. Verify their displayed reference under **Account → Family access** before approving. Requests expire after 48 hours. After approval, the member uses **Continue with Google**. Someone who already has a local profile should link it instead of requesting another account.
+
+## Android and iPhone
+
+1. Keep the desktop app open on an awake PC connected to the pinned personal tailnet. Connect your Android phone using [Tailscale for Android](https://tailscale.com/docs/install/android). On iPhone use the Tailscale app and Safari.
+
+2. In the desktop owner account, select **Phone access → Enable Tailscale access**. Scan the QR with the phone camera or enter the displayed address in Chrome. The QR opens the sign-in page and has no credentials. Sign into your own Momentum account. Bookmark the address for future use.
+
+3. Use your Momentum username and password. Alternatively, while signed in on the PC, choose **Account → Connect my phone → Create phone code**. On the phone, choose **Use a phone code from your PC**. The code works once within two minutes. Redeem it before signing out of the issuing PC session.
+4. Wait for saves before switching devices. Live workout timers stay on the device that started them.
+
+5. To keep the PC serving phones without leaving your data visible, choose **Account → Sign out & minimize**. This works until the PC sleeps, the network disconnects, or the app closes. AI starts on demand and unloads after 90 idle seconds. Enabling phone access alone does not start the model.
+
+6. Use **Stop phone access** or close the desktop app to revoke remote sessions. Phone access starts off on every launch. The listener is bound only to the verified Tailscale IPv4 address on TCP 8766. Desktop access is on loopback TCP 8765. The app closes phone access if it detects the pinned tailnet has changed. The pin is stored at `%LOCALAPPDATA%\Momentum\tailnet-id`.
+
+5. A Momentum invite grants no network permissions. Family members should use their own Tailscale identities. Only grant intended devices access to the PC on TCP 8766. Check [Tailscale sharing and network policy](https://tailscale.com/docs/features/sharing) before granting access. Do not forward ports, enable public tunnels or share the PC's Windows password. The local web address uses HTTP over the Tailscale tunnel. If it times out, check the active tailnet and firewall rules for that interface.
+
+## After moving to a different PC
+
+Phone access requires the intended Tailscale network identifier in `%LOCALAPPDATA%\Momentum\tailnet-id`. On the PC, inspect the current network before pinning it.
+
+~~~powershell
+$network = (tailscale status --json | ConvertFrom-Json).CurrentTailnet
+$network | Select-Object Name,StableID
+~~~
+
+Only after confirming the intended personal network, save its ID. Keep this file out of Git.
+
+~~~powershell
+if (!$network.StableID) { throw 'No active tailnet ID' }
+$network.StableID | Set-Content -Encoding ASCII "$env:LOCALAPPDATA\Momentum\tailnet-id"
+~~~
+
+## Privacy and recovery
+
+The server stores account records in `%LOCALAPPDATA%\Momentum\family.sqlite3` on the host PC. Passwords are salted and hashed with PBKDF2-HMAC-SHA256. On Windows new journal writes and the Google client credentials use [Windows DPAPI](https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata) tied to the host Windows login. Usernames, salted verifiers, revisions, invitation hashes and account mappings remain in SQLite. Anyone controlling your Windows session can access protected records. Old database copies, legacy records before their next save, non-Windows journals and JSON exports are unencrypted. Use a protected Windows account and disk encryption. Older phone or browser copies from the previous version are not remotely erased. Clear site data on devices you no longer use after backing up anything needed. AI runs locally and receives a fresh prompt with the signed-in member’s workout context. The model process is shared. It is not retrained on family journals.
+
+There is no email password reset. Use another linked sign-in method if available. A recovery key decrypts an archive and cannot sign you in or change the account password. See [recovery](recovery.md) before restoring an older database.

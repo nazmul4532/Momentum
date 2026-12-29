@@ -25,17 +25,10 @@ if (!(Test-Path -LiteralPath "$private\drive.json")) {
     & $program init
     if ($LASTEXITCODE) { throw 'Drive registration failed' }
 }
-& $program run
-if ($LASTEXITCODE) {throw 'Initial backup check failed'}
 $taskName='Momentum - Encrypted backups'
 $powerShellExe=Join-Path $PSHOME 'powershell.exe'
 $arguments='-NoProfile -NonInteractive -WindowStyle Hidden -Command "& (Join-Path $env:LOCALAPPDATA ''MomentumRecovery\MomentumBackup.exe'') run; exit $LASTEXITCODE"'
 $action=New-ScheduledTaskAction -Execute $powerShellExe -Argument $arguments -WorkingDirectory $private
-$triggers=@(
-    New-ScheduledTaskTrigger -AtLogOn -User $identity.Name
-    New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 30)
-)
-$options=New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 15) -RestartCount 2 -RestartInterval (New-TimeSpan -Minutes 5)
+$options=New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 15) -RestartCount 2 -RestartInterval (New-TimeSpan -Minutes 5)
 $principal=New-ScheduledTaskPrincipal -UserId $identity.Name -LogonType Interactive -RunLevel Limited
-Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $triggers -Principal $principal -Settings $options -Description 'Momentum: verified encrypted snapshots to registered G: drive. Retain three changed copies.' -Force |Select-Object TaskName,State
-Start-ScheduledTask -TaskName $taskName
+Register-ScheduledTask -TaskName $taskName -Action $action -Principal $principal -Settings $options -Description 'Momentum backup on desktop exit or manual request only. Retain three verified snapshots.' -Force |Select-Object TaskName,State

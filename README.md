@@ -1,38 +1,26 @@
 # Momentum
 
-Private family fitness companion for Windows, with a browser interface, optional phone access over Tailscale, and local coaching via Ollama.
+A Windows fitness companion with guided workouts, a private journal, family accounts and optional local AI. The PC hosts the app. Family members can also use their own phones over Tailscale.
 
-**Open Momentum.exe** for the desktop app. On a fresh checkout, build it first. The executable, local account data and backups stay outside Git.
+**New owner?** Open `Momentum.exe` on the PC and select **Create owner account**. Your first account is also your personal workout profile. [Follow the first-run guide](docs/getting-started.md).
 
-- [User guide](docs/user-guide.md) covers accounts, training, coaching and phone access.
-- [Backup and recovery](docs/recovery.md) covers the Windows task, recovery key and restore procedure.
-- [Security](SECURITY.md) describes trust boundaries and maintenance checks.
+**Replacing a PC?** [Restore the family database first](docs/recovery.md). Creating an empty account can complicate recovery.
 
-## Repository
+## Find a guide
 
-| Path | Purpose |
+| I want to… | Start here |
 | --- | --- |
-| backend/ | Python HTTP server, account storage, Google sign-in, planning and Tailscale access |
-| desktop.py | Windows launcher and local AI process management |
-| web/ | Client modules, styles, exercise diagrams and playback assets |
-| ops/ | Recovery utility, task installation and test runner |
-| tests/ | Isolated database, application and HTTP tests and the atlas exporter |
-| docs/ | User and operator instructions |
-| requirements.in, requirements.lock | Direct dependencies and hashed Windows build lock |
+| Create the owner account and confirm my first backup | [Getting started](docs/getting-started.md) |
+| Sign in, invite family, link Google or connect a phone | [Accounts and phones](docs/accounts-and-phones.md) |
+| Plan a workout, use Gemma, customize Miso or write a journal | [Daily use](docs/user-guide.md) |
+| Find the database, understand the schedule or check a backup | [Backup policy and locations](docs/backups.md) |
+| Recover a lost PC or inspect an older snapshot | [Recovery procedure](docs/recovery.md) |
+| Build from source or run tests | [Development](docs/development.md) |
+| Understand privacy and security limitations | [Security](SECURITY.md) |
 
-## Build and check
+## Where everything lives
 
-Use a current patched Windows x64 Python 3.14 release (at least 3.14.11), PowerShell and Node.js for tests. Run in the repository root.
-
-~~~powershell
-.\build.ps1
-.\ops\check.ps1
-~~~
-
-The build creates an isolated environment in %LOCALAPPDATA%\MomentumBuild, Momentum.exe in the root and MomentumBackup.exe in dist. Use the environment's python.exe with -m backend.server --no-browser to develop locally. Use test accounts in an isolated Windows profile for manual tests. Automated tests create temporary stores.
-
-For release builds start with a clean environment, review changes to requirements.in and regenerate requirements.lock with uv pip compile --generate-hashes --only-binary :all: --no-header requirements.in -o requirements.lock on the supported interpreter. Run the tests and dependency audit. Rebuild and reinstall the backup task after changing the recovery utility. New client assets must be listed in backend/server.py before packaging.
-
-## Before committing
-
-Review git status --short and git diff --cached. Keep exports, recovery keys, client credentials, browser records, audio masters, local executable builds and private network configuration out of version control. Only publish assets you have permission to distribute. The recovery kit on the removable disk is separate from the source tree.
+- **Source** — [github.com/nazmul4532/Momentum](https://github.com/nazmul4532/Momentum). A fresh clone requires a Windows build. Git excludes the executable, family data, keys and backups.
+- **Live database** — `%LOCALAPPDATA%\Momentum\family.sqlite3` under the host Windows account.
+- **Backups** — with the Windows task installed, normal desktop exit checks for changes and keeps up to **three** encrypted snapshots in `G:\Momentum\Backups`. The app does not run a periodic backup timer.
+- **Recovery** — use the matching `Recovery-Key.txt` with the backup utility. Keep key contents out of Git, screenshots and support messages. The offline kit's `RESTORE.txt` explains where to look.
