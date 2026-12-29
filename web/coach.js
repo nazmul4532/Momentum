@@ -156,6 +156,12 @@ function offlineAnswer(t) {
     plan: null,
   };
 }
+// Prefer a measured local option only when a model needs to be chosen.
+function preferredModel(available, saved) {
+  return [saved, "qwen3.5:4b", "gemma3:4b"].find(
+    (name) => name && available.includes(name),
+  ) || available[0] || "";
+}
 async function refreshModels(setup = false) {
   const version = requestVersion;
   try {
@@ -167,18 +173,18 @@ async function refreshModels(setup = false) {
     if (
       setup &&
       version === requestVersion &&
-      models.includes("gemma3:4b") &&
+      (models.includes("qwen3.5:4b") || models.includes("gemma3:4b")) &&
       !storageError
     ) {
       state.profile.mode = "ai";
-      state.profile.model = "gemma3:4b";
+      state.profile.model = preferredModel(models, state.profile.model);
       persist();
     } else if (
       state.profile.mode === "ai" &&
       !state.profile.model &&
       models.length
     ) {
-      state.profile.model = models[0];
+      state.profile.model = preferredModel(models);
       persist();
     }
   } catch {

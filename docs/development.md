@@ -113,3 +113,23 @@ Run `python tests/conversation_drills.py qwen3.5:4b` or `python tests/conversati
 The first message of a chat can include an unresolved English reference such as “can we change that?” For short candidates (up to ten words), the local model extracts a topic from only the current message. A missing or unsupported topic prompts a single question before any workout or screen is offered. A clear follow-up uses the conversation history. Longer or less obvious ambiguities depend on normal conversational judgment. No extra service is started.
 
 The drill marks cases for review when the wrong kind of workout action is offered, a member receives a restricted shortcut, or the narrow clarification checks fail. Read the text even when nothing is flagged. Check facts, tone, screen relevance, and the difference between scheduled and logged sets. Rotate previously unseen messages into future tests to avoid fitting the examples.
+
+### Browser comparison on December 30, 2026
+
+On the same PC, Chrome at 360 × 780 used a temporary owner session and the restricted local worker. Two paired runs tested Gemma 3 4B then Qwen3.5 4B, reversing the order in the second run. The first used the default day and 19 messages, the second a synthetic logged day and 20 messages. The second run used finer browser polling for both models. Small timing differences are within polling noise.
+
+| Across 39 messages per model | Gemma 3 4B | Qwen3.5 4B |
+| --- | --- | --- |
+| Workout previews produced | 10/15 | 13/15 |
+| Auto previews meeting checked requirements | 3/11 | 6/11 |
+| Workout mode previews meeting checked requirements | 4/4 | 4/4 |
+| Warm median browser chat | 1.89 s | 1.93 s |
+| Median workout request, including misses | 2.97 s | 2.99 s |
+| Peak change in device VRAM | 4179 MiB | 4189 MiB |
+| Peak worker working set | 2307 MiB | 2111 MiB |
+| Mean worker CPU | 13.2% | 13.4% |
+| Estimated whole GPU energy | 2.33 Wh | 2.39 Wh |
+
+A match required a nonempty preview, allowed equipment, no jumping, requested movements where specified, and three days when requested. Neither model correctly handled “Put together my next three training days please” in these tests. Both left the saved day unchanged. Qwen correctly counted two sets of eight remaining chair squats. Gemma reported two squats. Neither provided a useful cactus name on request.
+
+GPU energy integrates sampled board power during the two runs and includes other desktop activity. It excludes the rest of the PC and the idle timeout. Worker working sets can include shared memory. These are small, repeated samples of the app on one device. They support a default preference for Qwen3.5 4B with Gemma 3 4B as fallback. Keep each user's installed selection when refreshing.

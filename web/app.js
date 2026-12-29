@@ -310,9 +310,7 @@ document.addEventListener("click", async (e) => {
       if (!models.length) await refreshModels();
       if (!models.length) return navigate("settings");
       if (!models.includes(state.profile.model))
-        state.profile.model = models.includes("gemma3:4b")
-          ? "gemma3:4b"
-          : models[0];
+        state.profile.model = preferredModel(models);
       switchAI("ai", true);
       $("#prompt").focus();
     }

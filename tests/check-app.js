@@ -189,6 +189,16 @@ async function checkSetup() {
   assert.equal(run("state.profile.mode"), "ai");
   assert.equal(run("state.profile.model"), "gemma3:4b");
   assert.equal(run("state.days['2026-12-28'].extra"), 12);
+  context.api = async () => ({
+    json: async () => ({ connected: true, models: ["gemma3:4b", "qwen3.5:4b"] }),
+  });
+  await run("refreshModels(true)");
+  assert.equal(run("state.profile.model"), "gemma3:4b", "keep a selected model");
+  run("state.profile.model=''");
+  await run("refreshModels()");
+  assert.equal(run("state.profile.model"), "qwen3.5:4b");
+  assert.equal(run("preferredModel(['other'],'missing')"),"other");
+  assert.equal(run("preferredModel([])"),"");
   run("state.profile.mode='offline';persist()");
   await run("refreshModels()");
   assert.equal(run("state.profile.mode"), "offline");
