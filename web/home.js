@@ -564,8 +564,8 @@ function homeAtlas(catalog) {
     "front",
     face,
     both(face, 105, 38, 120, 38),
-    "Use light dumbbells beside your thighs. Turn palms slightly upward.",
-    "Lift your arms forward and outward at about 45° to make a V. Stop at shoulder height, then lower slowly.",
+    "Use light dumbbells beside your thighs. Keep your thumbs pointing up as you lift.",
+    "Raise your arms diagonally, halfway between forward and sideways. From above, they form a V. Stop at shoulder height, then lower slowly.",
     "Keep elbows soft, shoulders low and trunk still.",
   );
   add(

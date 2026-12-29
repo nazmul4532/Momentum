@@ -301,11 +301,37 @@ assert.ok(
     "offlineAnswer('arm workout no equipment').plan.every(x=>catalog[x.id].equipment==='Bodyweight')",
   ),
 );
-assert.ok(run("['jumpjack','climber','vraise','vup'].every(canPlay)"));
-console.log(
-  "Motion previews",
-  run("Object.keys(catalog).filter(canPlay).length"),
-);
+run(`(()=>{
+  for (const id of Object.keys(catalog)) {
+    const period = demoPeriod(id);
+    if (!canPlay(id) || !(period > 0)) throw Error("Missing demo: " + id);
+    const frames = new Set();
+    for (let i = 0; i < 40; i++) {
+      const frame = demoFrame(id, period*i/20, "normal");
+      if (!frame.startsWith("<svg") || /NaN|undefined|Infinity/.test(frame))
+        throw Error("Invalid animation: " + id);
+      frames.add(frame);
+    }
+    if (frames.size < 6) throw Error("Static animation: " + id);
+    if (catalog[id].type === "hold" && sampleMotion(id,0).join() !== sampleMotion(id,1).join())
+      throw Error("Hold shifted: " + id);
+  }
+  for (const u of [0,0.25,0.5,0.75,1]) {
+    const cycle=sampleMotion("cycle",u);
+    if (Math.abs(Math.hypot(cycle[8]-82,cycle[9]-90)-16.5)>1e-5 ||
+        Math.abs(cycle[16]+cycle[8]-164)>1e-5 || Math.abs(cycle[17]+cycle[9]-180)>1e-5)
+      throw Error("Misaligned pedals");
+    for (const id of ["push","wall","incline","pike","rock"]) {
+      const frame=sampleMotion(id,u);
+      if (frame[12]!==poses[id][0][12] || frame[13]!==poses[id][0][13])
+        throw Error("Hand drift: "+id);
+    }
+  }
+})()`);
+assert.match(run("demoFrame('lateralraise', 500)"), /Out to sides/);
+assert.match(run("demoFrame('vraise', 500)"), /Forward \+ out/);
+assert.ok(run("demoPeriod('jumpjack') < demoPeriod('squat') && demoPeriod('squat') < demoPeriod('squat','slow')"));
+console.log("PASS: full motion catalogue, fixed holds, pedal paths, hand placement and raise directions.");
 assert.equal(run("new Set(Object.values(catalog).map(c=>c.pattern)).size"), 8);
 assert.ok(
   run(

@@ -303,7 +303,7 @@ function buildAtlas(catalog) {
     "Dumbbell lateral raise",
     "Side deltoids",
     "Start tall with light weights by your sides and elbows softly bent.",
-    "Lift both arms slightly forward of your sides to shoulder level or below. Lower slowly.",
+    "Raise your arms mostly out to the sides, just slightly forward. Stop at shoulder height or lower, then lower slowly.",
     "Keep the shoulders away from the ears. Use no momentum.",
     both,
     [
