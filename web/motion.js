@@ -1,5 +1,5 @@
 ﻿"use strict";
-// Manual playback only. Keep the original stills available on either side of playback.
+// Only the focused exercise animates. Lists always use static poses.
 function canPlay(id) {
   const [a, b] = poses[id];
   return (
@@ -104,22 +104,26 @@ function sampleMotion(id, u) {
 function demoGuide(id, tempo) {
   const still = movementGuide(id, tempo);
   if (!canPlay(id)) return still;
-  return `<div class="demo"><div class="still">${still}</div><div hidden class="motionStage"></div><button type="button" class="link playMotion" data-demo="${id}" aria-pressed="false">▶ Play movement</button></div>`;
+  return `<div class="demo"><div class="still">${still}</div><div hidden class="motionStage"></div><button type="button" class="link playMotion" data-demo="${id}" data-tempo="${tempo === "slow" || tempo === "pause" ? tempo : "normal"}" aria-pressed="false">▶ Play movement</button></div>`;
+}
+function autoDemo(dialog) {
+  const button = dialog.querySelector("[data-demo]");
+  if (!button || state.profile.still || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  playDemo(button);
 }
 document.addEventListener("click", (event) => {
-  const btn = event.target.closest("[data-demo]");
-  if (!btn) return;
-  if (btn.stopMotion) {
-    btn.stopMotion();
-    return;
-  }
+  const button = event.target.closest("[data-demo]");
+  if (!button) return;
+  if (button.stopMotion) button.stopMotion();
+  else playDemo(button);
+});
+function playDemo(btn) {
   const id = btn.dataset.demo,
     box = btn.closest(".demo"),
     field = box.querySelector(".motionStage"),
     still = box.querySelector(".still"),
     dialog = box.closest("dialog");
-  const height = still.getBoundingClientRect().height;
-  field.style.height = height + "px";
+  const tempo = btn.dataset.tempo;
   field.hidden = false;
   still.hidden = true;
   btn.textContent = "■ Show steps";
@@ -136,16 +140,19 @@ document.addEventListener("click", (event) => {
     btn.setAttribute("aria-pressed", "false");
     btn.stopMotion = null;
     dialog.removeEventListener("close", stop);
-    document.removeEventListener("visibilitychange", stop);
+    document.removeEventListener("visibilitychange", visibility);
   }
   function draw(t) {
     start ??= t;
-    if (!btn.isConnected || !dialog.open || t - start > 9600) {
+    if (!btn.isConnected || !dialog.open) {
       stop();
       return;
     }
-    if (t - last >= 40) {
-      const u = (1 - Math.cos(((t - start) * Math.PI) / 1600)) / 2;
+    if (t - last >= 50 && (dialog.id !== "session" || !document.querySelector("dialog[open]:not(#session)"))) {
+      const phase = (t - start) / (tempo === "slow" ? 2500 : 1600);
+      const cycle = phase % 2.6;
+      const progress = tempo === "pause" ? Math.min(cycle, 1, 2.6 - cycle) : phase;
+      const u = (1 - Math.cos(progress * Math.PI)) / 2;
       field.innerHTML = pose(id, +(u > 0.5), sampleMotion(id, u));
       last = t;
     }
@@ -153,6 +160,11 @@ document.addEventListener("click", (event) => {
   }
   btn.stopMotion = stop;
   dialog.addEventListener("close", stop);
-  document.addEventListener("visibilitychange", stop);
-  task = requestAnimationFrame(draw);
-});
+  function visibility() {
+    cancelAnimationFrame(task);
+    if (!btn.isConnected || !dialog.open) stop();
+    else if (!document.hidden) task = requestAnimationFrame(draw);
+  }
+  document.addEventListener("visibilitychange", visibility);
+  visibility();
+}

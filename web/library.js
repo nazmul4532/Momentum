@@ -46,6 +46,7 @@ function openGuide(id, tempo) {
  ${variationPanel(id)}${c.family ? (c.alt && !c.family.includes(c.alt) ? link(c.alt, "Alternative") : "") : `<div class="related">${c.alt ? link(c.alt, "Alternative") : ""}${related.map((k) => link(k, "Related")).join("")}</div>`}
  <footer>${el("library").open && state.profile.mode === "ai" ? '<button class="primary" id="useMove">Ask coach to include this</button>' : ""}<button class="secondary" data-close>Done</button></footer>`;
   if (!guide.open) guide.showModal();
+  autoDemo(guide);
   el("guideHeading").focus({ preventScroll: true });
   guide.scrollTop = 0;
   if (el("useMove"))
