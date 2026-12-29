@@ -121,6 +121,7 @@ function styleText(p) {
 }
 function applyProfile(p = state.profile) {
   if (typeof window === "undefined") return;
+  updateBuddyIcons(p);
   root.dataset.theme =
     p.theme === "System"
       ? matchMedia("(prefers-color-scheme: dark)").matches
@@ -170,22 +171,25 @@ function openProfile(first = false) {
  </div><footer><button type="button" data-cancel class="secondary">${first ? "Skip for now" : "Cancel"}</button><button class="primary">${first ? "Save & continue" : "Save preferences"}</button></footer></form>`;
   const form = box.querySelector("form"),
     fields = form.elements;
-  const draft = () => ({
-    ...p,
-    ...Object.fromEntries(new FormData(form)),
-    equipment: new FormData(form).getAll("equipment"),
-    focuses: new FormData(form).getAll("focuses"),
-    quiet: fields.quiet.checked,
-    ...(first
-      ? {}
-      : {
-          still: fields.still.checked,
-          awake: fields.awake.checked,
-          musicLevel: +fields.musicLevel.value,
-          cueLevel: +fields.cueLevel.value,
-          restSeconds: +fields.restSeconds.value,
-        }),
-  });
+  const draft = () => {
+    const data = new FormData(form);
+    return {
+      ...p,
+      ...Object.fromEntries(data),
+      equipment: data.getAll("equipment"),
+      focuses: data.getAll("focuses"),
+      quiet: fields.quiet.checked,
+      ...(first
+        ? {}
+        : {
+            still: fields.still.checked,
+            awake: fields.awake.checked,
+            musicLevel: +fields.musicLevel.value,
+            cueLevel: +fields.cueLevel.value,
+            restSeconds: +fields.restSeconds.value,
+          }),
+    };
+  };
   const inputs = (name) =>
     Array.from(form.querySelectorAll('input[name="' + name + '"]'));
   const option = (name, v) => inputs(name).find((el) => el.value === v);

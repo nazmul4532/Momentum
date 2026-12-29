@@ -152,10 +152,6 @@
 #checkNudge[hidden] {
   display: none !important;
 }
-#userMenu {
-  max-height: 78dvh;
-  overflow: auto;
-}
 #checkNudge {
   margin: 6px 0;
 }

@@ -326,7 +326,7 @@ function reminderTick() {
       return r.showNotification("Momentum", {
         body: "Your daily reminder is ready.",
         tag: "momentum-day",
-        icon: "/app192.png",
+        icon: buddyPNG || "/app192.png",
       });
     })
     .catch(() => {
