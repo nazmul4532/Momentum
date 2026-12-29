@@ -356,7 +356,7 @@ document.addEventListener("click", async (e) => {
     if (
       a === "erase" &&
       confirm(
-        "Delete all workout history, weight entries, achievements and settings? Your private Journal stays separate. Export a backup first if you want to keep them.",
+        "Delete all fitness data, goals, saved memories, reminders and settings? Your private Journal stays separate. Export a backup first if you want to keep them.",
       )
     ) {
       noteDrafts.clear();
@@ -459,7 +459,7 @@ document.addEventListener("change", async (e) => {
     try {
       if (t.files[0].size > 5000000) throw Error("Backup exceeds 5 MB.");
       let s = normalizeState(JSON.parse(await t.files[0].text()));
-      if (confirm("Replace all current records with this backup?")) {
+      if (confirm("Replace fitness data, trackers, memories and reminders with this backup?")) {
         noteDrafts.clear();
         state = s;
         proposal = null;

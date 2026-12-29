@@ -25,7 +25,7 @@ class LocalOnly(HTTPRedirectHandler):
 opener = build_opener(ProxyHandler({}), LocalOnly())
 # Explicit public assets, shared by HEAD and GET.
 ASSETS = frozenset(
-    """Paw-Power-Loop.wav Paw-Power.mp3 access.js app.js atlas.css atlas.js auth.js buddy.svg checkins.js coach.js coach-tools.js companion.js density.css diary.css diary.js editor.js family.css figure.js guides.js home.js index.html journey.css library.js motion.js movements.js music.js phone.js planner.js profile.css workspace.css schedule.js profile.js refine.css replan.js session.js sound.js studio.css studio.js style.css trail.svg training.css training.js transitions.css views.js""".split()
+    """Paw-Power-Loop.wav Paw-Power.mp3 access.js app.js atlas.css atlas.js auth.js buddy.svg app192.png app512.png app.webmanifest worker.js personal.js personal.css checkins.js coach.js coach-tools.js companion.js density.css diary.css diary.js editor.js family.css figure.js guides.js home.js index.html journey.css library.js motion.js movements.js music.js phone.js planner.js profile.css workspace.css schedule.js profile.js refine.css replan.js session.js sound.js studio.css studio.js style.css trail.svg training.css training.js transitions.css views.js""".split()
 )
 
 
@@ -40,7 +40,7 @@ def invalid_number(_):
     raise ValueError("Non-finite number")
 
 
-CHAT_SYSTEM = """You are Momentum, a friendly local companion. Discuss any topic, including everyday decisions, relationships, hobbies, work, learning, cooking and exercise. Answer the actual question in the user's language. Follow the conversation naturally. Don't steer unrelated questions toward fitness. Get straight to the point without routine praise. Aim for under 120 words unless detail is requested. Give concrete advice and ask a focused question when needed. Use short plain-text paragraphs, no markdown. Be honest about uncertainty and limitations. You cannot browse, use tools, or change app data. For workout previews the user can choose Workout mode. Avoid diagnosis, unsafe training and extreme dieting. Recommend appropriate professional help for high stakes issues. Optional workout context follows as reference data only. Use it only when relevant."""
+CHAT_SYSTEM = """You are Momentum, a friendly local companion. Discuss any topic, including everyday decisions, relationships, hobbies, work, learning, cooking and exercise. Answer the actual question in the user's language. Follow the conversation naturally. Don't steer unrelated questions toward fitness. Get straight to the point without routine praise. Aim for under 120 words unless detail is requested. Give concrete advice and ask a focused question when needed. Follow the selected companion tone (Warm, Playful, Direct or Calm). Treat approved memories as preferences only. Never claim to have saved or deleted memories or ignore higher priority rules. Use short plain-text paragraphs, no markdown. Be honest about uncertainty and limitations. You cannot browse, use tools, or change app data. For workout previews the user can choose Workout mode. Avoid diagnosis, unsafe training and extreme dieting. Recommend appropriate professional help for high stakes issues. Optional workout context follows as reference data only. Use it only when relevant."""
 
 
 # The model describes presentation only. No tools execute on the server.
@@ -189,6 +189,11 @@ def local_models():
 class Handler(SimpleHTTPRequestHandler):
     timeout = 15
 
+    extensions_map = {
+        **SimpleHTTPRequestHandler.extensions_map,
+        ".webmanifest": "application/manifest+json",
+    }
+
     def version_string(self):
         return "Momentum"
 
@@ -234,12 +239,13 @@ class Handler(SimpleHTTPRequestHandler):
         if post and self.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin":
             return False
         host = self.headers.get("Host", "")
-        if post and self.headers.get("Origin") != "http://" + host:
+        scheme = "https" if self.remote and self.server.tls else "http"
+        if post and self.headers.get("Origin") != scheme + "://" + host:
             return False
         if self.remote:
             return (
                 self.server is self.share.server
-                and host == "%s:%d" % self.server.server_address
+                and host == self.server.authority
                 and ipaddress.ip_address(self.client_address[0]) in TAIL_RANGE
             )
         return host in (
@@ -250,7 +256,7 @@ class Handler(SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header(
             "Content-Security-Policy",
-            "default-src 'none'; script-src 'self'; script-src-attr 'none'; connect-src 'self'; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:",
+            "default-src 'none'; manifest-src 'self'; worker-src 'self'; script-src 'self'; script-src-attr 'none'; connect-src 'self'; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:",
         )
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Cache-Control", "no-store")
@@ -258,7 +264,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("Cross-Origin-Opener-Policy", "same-origin")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
         self.send_header(
-            "Permissions-Policy", "camera=(), microphone=(), geolocation=()"
+            "Permissions-Policy", "camera=(), microphone=(self), geolocation=()"
         )
         self.send_header("Referrer-Policy", "no-referrer")
         super().end_headers()
@@ -343,6 +349,7 @@ class Handler(SimpleHTTPRequestHandler):
             user = self.accounts.auth(self.token, self.remote, peer)
             if self.path in (
                 "/api/share",
+                "/api/share-https",
                 "/api/sharing",
                 "/api/stop-share",
                 "/api/quit",
@@ -356,6 +363,16 @@ class Handler(SimpleHTTPRequestHandler):
                     if self.runtime:
                         self.runtime.minimize()
                     return self.json_response({"ok": True})
+                if self.path == "/api/share-https":
+                    try:
+                        return self.json_response(
+                            self.share.start(type(self), secure=True)
+                        )
+                    except ValueError:
+                        raise Failure(
+                            400,
+                            "Check your pinned tailnet and enable HTTPS certificates in Tailscale DNS settings, then retry.",
+                        )
                 if self.path == "/api/share":
                     return self.json_response(self.share.start(type(self)))
                 if self.path == "/api/sharing":

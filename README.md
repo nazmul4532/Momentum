@@ -1,6 +1,6 @@
 # Momentum
 
-A Windows fitness companion with guided workouts, a private journal, family accounts and optional local AI. The PC hosts the app. Family members can also use their own phones over Tailscale.
+A Windows fitness companion with guided workouts, habits, goals, a private journal, family accounts and optional local AI with user-approved memory. Android installation uses private Tailscale HTTPS. The PC hosts the app. Family members can also use their own phones over Tailscale.
 
 **New owner?** Open `Momentum.exe` on the PC and select **Create owner account**. Your first account is also your personal workout profile. [Follow the first-run guide](docs/getting-started.md).
 

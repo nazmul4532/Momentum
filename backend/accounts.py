@@ -78,6 +78,53 @@ def minimal_journal(state):
             if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", k)
         )
 
+    if isinstance(state.get("personal"), dict):
+        data = state["personal"]
+
+        def rows(field, limit):
+            values = data.get(field, [])
+            return values[:limit] if isinstance(values, list) else []
+
+        personal = {
+            "enabled": data.get("enabled") is True,
+            "tone": (
+                data.get("tone")
+                if data.get("tone") in ("Warm", "Playful", "Direct", "Calm")
+                else "Warm"
+            ),
+            "notes": [
+                s[:160] for s in rows("notes", 12) if isinstance(s, str) and s.strip()
+            ],
+            "tracks": [],
+            "energy": {
+                k: v
+                for k, v in dates(data.get("energy", {}))
+                if v in ("Low", "Steady", "High")
+            },
+            "remind": (
+                data.get("remind")
+                if re.fullmatch(
+                    r"(?:[01]\d|2[0-3]):[0-5]\d", str(data.get("remind", ""))
+                )
+                else ""
+            ),
+        }
+        for t in rows("tracks", 16):
+            if isinstance(t, dict) and isinstance(t.get("name"), str):
+                personal["tracks"].append(
+                    {
+                        "name": t["name"][:64],
+                        "target": (
+                            t["target"]
+                            if type(t.get("target")) is int and 0 <= t["target"] <= 365
+                            else 0
+                        ),
+                        "hits": {
+                            k: True for k, v in dates(t.get("hits", {})) if v is True
+                        },
+                    }
+                )
+        result["personal"] = personal
     if "weights" in state:
         result["weights"] = {
             k: v

@@ -32,7 +32,9 @@ A new member can choose **Join with Google** on the PC. Verify their displayed r
 
 1. Keep the desktop app open on an awake PC connected to the pinned personal tailnet. Connect your Android phone using [Tailscale for Android](https://tailscale.com/docs/install/android). On iPhone use the Tailscale app and Safari.
 
-2. In the desktop owner account, select **Phone access → Enable Tailscale access**. Scan the QR with the phone camera or enter the displayed address in Chrome. The QR opens the sign-in page and has no credentials. Sign into your own Momentum account. Bookmark the address for future use.
+2. In the desktop owner account, select **Phone access → Enable HTTPS for Android**. Stop the old HTTP session first. The PC must have MagicDNS and [HTTPS certificates](https://tailscale.com/kb/1153/enabling-https) enabled in its pinned Tailscale network. Issuing a certificate makes the PC DNS name public in certificate transparency logs. The app remains on the private network. Momentum requests the device certificate through Tailscale when you enable HTTPS and removes temporary certificate files after loading them.
+
+   Open the new HTTPS QR address in regular Android Chrome. Sign in and choose **Install Momentum** under your avatar when offered, or **⋮ → Add to Home screen → Install**. If you only see a shortcut, check for HTTPS and leave incognito mode or in-app browsers. Remove the old HTTP shortcut after verifying the new installation. The installed app connects to the PC each time and does not cache personal responses. Re-enable HTTPS after restarting Momentum. If the machine or tailnet DNS name changes, reinstall from the new QR code.
 
 3. Use your Momentum username and password. Alternatively, while signed in on the PC, choose **Account → Connect my phone → Create phone code**. On the phone, choose **Use a phone code from your PC**. The code works once within two minutes. Redeem it before signing out of the issuing PC session.
 4. Wait for saves before switching devices. Live workout timers stay on the device that started them.
@@ -41,7 +43,7 @@ A new member can choose **Join with Google** on the PC. Verify their displayed r
 
 6. Use **Stop phone access** or close the desktop app to revoke remote sessions. Phone access starts off on every launch. The listener is bound only to the verified Tailscale IPv4 address on TCP 8766. Desktop access is on loopback TCP 8765. The app closes phone access if it detects the pinned tailnet has changed. The pin is stored at `%LOCALAPPDATA%\Momentum\tailnet-id`.
 
-5. A Momentum invite grants no network permissions. Family members should use their own Tailscale identities. Only grant intended devices access to the PC on TCP 8766. Check [Tailscale sharing and network policy](https://tailscale.com/docs/features/sharing) before granting access. Do not forward ports, enable public tunnels or share the PC's Windows password. The local web address uses HTTP over the Tailscale tunnel. If it times out, check the active tailnet and firewall rules for that interface.
+7. A Momentum invite grants no network permissions. Family members should use their own Tailscale identities. Only grant intended devices access to the PC on TCP 8766. Check [Tailscale sharing and network policy](https://tailscale.com/docs/features/sharing) before granting access. Do not forward ports, enable public tunnels or share the PC's Windows password. The optional HTTP shortcut runs inside the Tailscale tunnel and lacks secure-context features. If it times out, check the active tailnet and firewall rules for that interface.
 
 ## After moving to a different PC
 

@@ -291,6 +291,7 @@ function normalizeState(s) {
       },
       days: {},
     };
+  out.personal=normalizePersonal(s.personal);
   out.weights = normalizeWeights(s.weights);
   for (let [k, d] of Object.entries(s.days)) {
     if (!validDate(k) || !d || typeof d !== "object")

@@ -259,6 +259,7 @@ async function askCompanion(text) {
       { role: "assistant", chat: true, card, ...localCardMessage(card) },
     );
     paintCoach();
+    if (typeof window !== "undefined") speakIfRequested();
     return;
   }
   if (state.profile.mode !== "ai" || !state.profile.model) {
@@ -290,6 +291,7 @@ async function askCompanion(text) {
     ).slice(0, 1000),
   }));
   const context = JSON.stringify({
+    companion: coachPreferences(),
     selectedDate: selected,
     facts,
     routine: routineText(getDay().plan),
@@ -344,6 +346,7 @@ async function askCompanion(text) {
     if (token === requestVersion) {
       busy = false;
       paintCoach();
+      if (typeof window !== "undefined") speakIfRequested();
     }
   }
 }
@@ -351,6 +354,7 @@ async function askCompanion(text) {
 async function sendCoach(t, feedback = null) {
   t = t.trim();
   if (!t || busy) return;
+  if (typeof window !== "undefined") stopVoice();
   const base = trainingStyle(),
     exact = exactRoutine(t);
   const mode = $("#coachMode").value;
@@ -647,6 +651,7 @@ async function sendCoach(t, feedback = null) {
     if (token === requestVersion) {
       busy = false;
       paintCoach();
+      if (typeof window !== "undefined") speakIfRequested();
     }
   }
 }

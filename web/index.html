@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Momentum — Home fitness</title>
     <link rel="stylesheet" href="style.css" />
+    <link rel="manifest" href="/app.webmanifest" />
+    <meta name="theme-color" content="#211e45" />
+    <link rel="stylesheet" href="personal.css" />
     <link rel="icon" href="buddy.svg" />
     <link rel="stylesheet" href="studio.css" />
     <link rel="stylesheet" href="training.css" />
@@ -42,6 +45,7 @@
       Another device saved first. Your changes are unsaved.
       <button>Export copy</button><button>Reload PC version</button>
     </div>
+    <dialog id="personalPanel" aria-labelledby="personalTitle"></dialog>
     <dialog id="diary" aria-labelledby="diaryTitle"></dialog>
     <dialog id="accountPanel" aria-label="Your account"></dialog>
     <dialog id="ripple" aria-label="Review upcoming changes"></dialog>
@@ -141,6 +145,9 @@
               </button>
               <div popover id="userMenu">
                 <strong id="menuName"></strong>
+                <button data-personal="goals">Goals &amp; check-in</button>
+                <button data-personal="buddy">Coach preferences</button>
+                <button id="installApp" hidden>Install Momentum</button>
                 <button data-view="settings">Profile &amp; settings</button>
                 <button id="profileButton">Account &amp; security</button>
                 <div id="deviceActions"></div>
@@ -149,6 +156,9 @@
             </div>
           </div>
         </header>
+        <button id="checkNudge" class="primary" data-personal="goals" hidden>
+          Time for a daily check-in →
+        </button>
         <div id="content"></div>
       </main>
       <button
@@ -169,12 +179,19 @@
             <h2 id="coachHeading">Coach</h2>
             <small id="coachDate"></small>
           </div>
-          <button class="link" data-act="settings">Settings</button
+          <button class="link" data-personal="buddy">Preferences</button
           ><button class="close" data-close aria-label="Minimize coach">
             ×
           </button>
         </header>
         <div id="coachStream"></div>
+        <div class="voiceRow">
+          <button class="link" id="dictate">🎙 Speak</button
+          ><button class="link" id="readReply">Read aloud</button
+          ><label class="autoVoice"
+            ><input type="checkbox" id="autoSpeak" /> Auto-read</label
+          ><small id="voiceStatus" role="status"></small>
+        </div>
         <form id="chatForm">
           <select
             id="coachMode"

@@ -50,6 +50,7 @@ for (const name of [
   "checkins",
   "companion",
   "profile",
+  "personal",
   "training",
   "views",
   "editor",
@@ -131,6 +132,14 @@ assert.equal(run('toolContent({kind:"unknown",items:[]},0)'),"");
 assert.match(run('toolContent({kind:"checklist",items:["<tag>"]},0)'),/&lt;tag&gt;/);
 assert.match(run('toolContent({kind:"flashcards",items:["Test | <tag>"]},0)'),/&lt;tag&gt;/);
 assert.doesNotMatch(run('JSON.stringify(companionFacts())'),/journal|note|password|weight|playlist/);
+run('state.personal=normalizePersonal({enabled:true,tone:"Playful",notes:["short replies"],remind:"25:00",tracks:[{name:"<tag>",target:8,hits:{"2025-02-30":true}}]})');
+assert.equal(run("coachPreferences().approvedMemories[0]"),"short replies");
+assert.equal(run("state.personal.remind"),"");
+assert.equal(run("Object.keys(state.personal.tracks[0].hits).length"),0);
+assert.match(run("trackingPanel(state.personal)"),/&lt;tag&gt;/);
+run("state.personal.enabled=false");
+assert.equal(run("coachPreferences().approvedMemories"),undefined);
+assert.equal(run("normalizeState(state).personal.tone"),"Playful");
 const datesFor = text => Array.from(run("requestedDates("+JSON.stringify(text)+",'2026-12-29')") || []);
 const newYear=["2026-12-30","2026-12-31","2027-01-01","2027-01-02","2027-01-03"];
 for(const text of ["I don't want this for just today, I want it for Dec 30 Dec 31 Jan 1 Jan 2 and Jan 3.","Dec 30 through Jan 3","Dec 30, 31, Jan 1, 2 and 3","2026-12-30 to 2027-01-03","Wednesday to Sunday"])assert.deepEqual(datesFor(text),newYear);

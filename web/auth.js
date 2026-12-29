@@ -1,5 +1,16 @@
 "use strict";
 const gate = document.getElementById("gate");
+if (window.isSecureContext && navigator.serviceWorker)
+  navigator.serviceWorker.register("/worker.js").catch(() => {});
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  const button = document.getElementById("installApp");
+  button.hidden = false;
+  button.onclick = async () => {
+    button.hidden = true;
+    await e.prompt();
+  };
+});
 const sessionKey = "momentum-session";
 const legacyKey = "momentum-fitness-v1";
 let loginToken = sessionStorage.getItem(sessionKey) || "",
@@ -23,6 +34,7 @@ const assets = [
   "sound",
   "music",
   "profile",
+  "personal",
   "training",
   "views",
   "editor",

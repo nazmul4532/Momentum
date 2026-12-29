@@ -41,6 +41,8 @@ async function syncJournal() {
           return;
         }
         state = normalizeState(result.state);
+        el("checkNudge").hidden = true;
+        stopVoice();
         requestVersion++;
         proposal = null;
         busy = false;
@@ -107,18 +109,31 @@ async function phoneLink() {
       dialogHead("Phone access") +
       `<p>Connect Android or iPhone to your personal Tailscale network. Open the address in Chrome or Safari. Sign in with your Momentum password or get a two-minute code under Account → Connect my phone.</p>
   ${info.active ? `<img alt="Phone sign-in address" src="${esc(info.qr)}"><input readonly aria-label="Phone sign-in address" value="${esc(info.url)}">` : ""}
+  ${info.active ? (info.url.startsWith("https:") ? "<p>In Android Chrome, choose ⋮ → Add to Home screen → Install.</p>" : "<p>Shortcut only. Stop access and choose HTTPS to install.</p>") : '<button id="securePhone" class="primary">Enable HTTPS for Android</button><p>Requires HTTPS certificates in Tailscale DNS settings. Issuance publishes your PC’s DNS name in certificate logs.</p>'}
   <p class="tip">Keep Momentum open or minimized. Closing it disconnects phones. You can sign out on this PC.</p>
-  <button id="shareAction" class="${info.active ? "danger" : "primary"}">${info.active ? "Stop phone access" : "Enable Tailscale access"}</button><p class="error" role="alert"></p>`;
-    el("shareAction").onclick = async (e) => {
-      e.target.disabled = true;
+  <button id="shareAction" class="${info.active ? "danger" : "primary"}">${info.active ? "Stop phone access" : "Use HTTP shortcut"}</button><p class="error" role="alert"></p>`;
+    const togglePhone = async (e) => {
+      dialog
+        .querySelectorAll("#shareAction,#securePhone")
+        .forEach((b) => (b.disabled = true));
       try {
-        await postAccount(info.active ? "stop-share" : "share");
+        await postAccount(
+          info.active
+            ? "stop-share"
+            : e.target.id === "securePhone"
+              ? "share-https"
+              : "share",
+        );
         await phoneLink();
       } catch (err) {
         dialog.querySelector(".error").textContent = err.message;
-        e.target.disabled = false;
+        dialog
+          .querySelectorAll("#shareAction,#securePhone")
+          .forEach((b) => (b.disabled = false));
       }
     };
+    el("shareAction").onclick = togglePhone;
+    if (el("securePhone")) el("securePhone").onclick = togglePhone;
   } catch (err) {
     dialog.innerHTML =
       dialogHead("Phone access") + "<p>Unable to reach the PC.</p>";

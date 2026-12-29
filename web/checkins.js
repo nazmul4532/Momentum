@@ -77,6 +77,7 @@ function coachingMemory(end = selected) {
   )
     preference = "";
   return {
+    companion:coachPreferences(),
     trainingStyle: trainingStyle(),
     completedDays: done.length,
     daysLogged: logs.length,

@@ -44,6 +44,20 @@ Press **Tab** to reach **Skip to main content**. Use **Space** to check off a fo
 
 In **Coach**, choose a date and ask for an adjustment, for example “I only have 12 minutes today. Can we do easy cycling?” If Coach detects a change to your preferences, choose how long it should last. Review the proposed exercises before applying them. The review considers the old routine, your request, the proposed routine, current history and existing plans through Sunday two weeks after the selected week. It excludes later saved edits and logged days and checks strength-day spacing. Expand any changed day to compare it. No change is made until you apply it. Replacing the selected day resets its exercise checkmarks and dumbbell entries but keeps notes and session time. Offline rules are used if AI is off or unavailable. There is no background replanning.
 
+### Daily check-in, goals and reminders
+
+Choose **Today → Daily check-in** or open your avatar menu. Select Low, Steady or High energy. Add a habit with an optional target number of days. Tap its name to log today or select a weekday to change the last seven days. These records sync with your account and stay out of AI prompts.
+
+Open **Reminders**, set a time and choose **Enable reminder**. The app checks the device’s clock while you are signed in. Completing an energy check-in suppresses that day’s nudge. **Allow notifications here** requests browser permission for this signed-in session. Mobile browsers can suspend background timers. To get alerts with Momentum closed, download the recurring calendar file and [import it on a computer](https://support.google.com/calendar/answer/37118?hl=en) into a calendar synced to your phone. Check that event notifications are enabled. Manage or delete that event separately if you change your reminder. The file contains the time and generic check-in title only.
+
+### Memory and voice
+
+Open **Coach → Preferences** and choose Warm, Playful, Direct or Calm. **Use saved memories** is off by default. Save up to 12 notes of 160 characters each. **Remember** on your message prepares a draft for review. **Forget** removes one memory and clears the current conversation and previews. Disabling memory pauses use and clears the conversation. Wait for **Saved on PC**. Old backups, exports and already open sessions may retain earlier copies. Reload other devices before continuing. Fitness JSON exports now include these notes, trackers and reminder settings in plain text. Keep them private.
+
+**Speak** starts one dictation after confirmation in a supported browser. Review and send the transcript. Recognition may use the browser provider’s servers. Momentum does not record or store the audio. Keyboard dictation is another option. **Read aloud** uses an installed device voice. **Auto-read** speaks incoming chat replies until Coach closes. On phones use the HTTPS installation in [Accounts and phones](accounts-and-phones.md).
+
+### Conversation
+
 For everyday advice, open **Coach → Turn on local AI**. Ask about anything from cooking to a tricky conversation. **Auto** recognizes common English workout requests. Choose **Chat** for answers only or **Workout** to explicitly request a preview. You can ask follow-up questions while reviewing a preview. Only applying a preview changes your workout.
 
 In **Auto**, try “Show my progress”, “Which badge is closest?” or “Show me how to do wall push-ups”. These direct lookups also work offline. Progress compares the seven days ending today with the preceding seven. A completed workout requires every movement in the day’s plan to be checked off. The app calculates all numbers.

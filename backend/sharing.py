@@ -1,6 +1,6 @@
 """Opt-in, session-scoped phone access. One interface and a new secret per start."""
 
-import ipaddress, threading
+import ipaddress, threading, ssl, re, tempfile
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 import json, os, subprocess
@@ -52,6 +52,52 @@ def addresses():
     return sorted(tailscale_addresses()) if PIN.is_file() else []
 
 
+def phone_context(address):
+    """Issue only for this pinned device. Never accept a hostname from the browser."""
+    cli = (
+        str(Path(os.environ["ProgramFiles"]) / "Tailscale" / "tailscale.exe")
+        if os.name == "nt"
+        else "tailscale"
+    )
+
+    def run(args):
+        return subprocess.check_output(
+            [cli, *args],
+            timeout=60,
+            stderr=subprocess.DEVNULL,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+
+    info = json.loads(run(["status", "--json"]))
+    name = info["Self"]["DNSName"].rstrip(".")
+    if address not in verified_addresses(
+        info, PIN.read_text("ascii").strip()
+    ) or not re.fullmatch(r"[a-z0-9-]+\.[a-z0-9-]+\.ts\.net", name):
+        raise ValueError("Check the personal tailnet.")
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    with tempfile.TemporaryDirectory() as folder:
+        cert, key = Path(folder) / "chain.pem", Path(folder) / "private.pem"
+        run(["cert", "--cert-file", str(cert), "--key-file", str(key), name])
+        context.load_cert_chain(cert, key)
+    if address not in addresses():
+        raise ValueError("Network changed")
+    return name, context
+
+
+class PhoneServer(ThreadingHTTPServer):
+    tls = None
+
+    def finish_request(self, request, client_address):
+        if self.tls is None:
+            return super().finish_request(request, client_address)
+        request.settimeout(15)
+        try:
+            with self.tls.wrap_socket(request, server_side=True) as secure:
+                super().finish_request(secure, client_address)
+        except (ssl.SSLError, TimeoutError, ConnectionError):
+            return
+
+
 class Share:
     def __init__(self):
         self.lock = threading.RLock()
@@ -80,14 +126,19 @@ class Share:
         with self.lock:
             if not self.server:
                 return {"active": False}
-            url = "http://%s:%d/" % self.server.server_address
+            url = (
+                ("https" if self.server.tls else "http")
+                + "://"
+                + self.server.authority
+                + "/"
+            )
             return {
                 "active": True,
                 "url": url,
                 "qr": segno.make(url, micro=False).svg_data_uri(scale=5, light="white"),
             }
 
-    def start(self, handler):
+    def start(self, handler, secure=False):
         import segno
 
         with self.lock:
@@ -97,7 +148,21 @@ class Share:
             if not options:
                 raise ValueError("Connect to the pinned personal tailnet first.")
             address = options[0]
-            listener = ThreadingHTTPServer((address, 8766), handler)
+            host, context = address, None
+            if secure:
+                try:
+                    host, context = phone_context(address)
+                except (
+                    OSError,
+                    subprocess.SubprocessError,
+                    ValueError,
+                    KeyError,
+                    TypeError,
+                ) as exc:
+                    raise ValueError("Certificate unavailable") from exc
+            listener = PhoneServer((address, 8766), handler)
+            listener.tls = context
+            listener.authority = f"{host}:8766"
             listener.phone = True
             listener.closed = threading.Event()
             self.server = listener

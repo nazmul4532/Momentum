@@ -32,7 +32,16 @@ with tempfile.TemporaryDirectory() as temp:
         return send("account/" + action, *args, **kwargs)
 
     try:
-        for route in ("/", "/app.js", "/auth.js", "/style.css"):
+        for route in (
+            "/",
+            "/app.js",
+            "/auth.js",
+            "/style.css",
+            "/app.webmanifest",
+            "/worker.js",
+            "/app192.png",
+            "/app512.png",
+        ):
             with urlopen(base + route) as r:
                 assert len(r.read()) > 100
                 assert r.headers["X-Content-Type-Options"] == "nosniff"
@@ -41,7 +50,8 @@ with tempfile.TemporaryDirectory() as temp:
         assert server.ASSETS == {
             p.name
             for p in server.ROOT.iterdir()
-            if p.suffix in {".html", ".css", ".js", ".mp3", ".wav", ".svg"}
+            if p.suffix
+            in {".html", ".css", ".js", ".mp3", ".wav", ".svg", ".png", ".webmanifest"}
         }
         assert all("/" not in name and name[0] != "." for name in server.ASSETS)
         send("coach", expected=401)
@@ -56,6 +66,14 @@ with tempfile.TemporaryDirectory() as temp:
             profile={"name": "O'Neil & <family>"},
             days={},
             weights={"2026-01-01": 71},
+            personal=dict(
+                enabled=True,
+                tone="Calm",
+                notes=["likes examples"],
+                remind="07:45",
+                energy={"2026-01-01": "Steady"},
+                tracks=[dict(name="Read", target=7, hits={"2026-01-01": True})],
+            ),
         )
         auth("journal", dict(revision=0, state=owner_data), token)
         auth("journal", dict(revision=0, state=owner_data), token, expected=409)
@@ -74,6 +92,7 @@ with tempfile.TemporaryDirectory() as temp:
             auth("redeem", pair, url=phone, expected=403)
             auth("phone-code", {}, first, phone, 403)
             send("account/google-config", {}, first, phone, 403)
+            send("share-https", {}, first, phone, 403)
             mobile = auth("join", details, url=phone)["token"]
             day = "2026-12-29"
             entry = dict(
