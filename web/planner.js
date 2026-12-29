@@ -437,7 +437,7 @@ async function generateWeek(e) {
   const strengthDays = days.filter((d) => strengthPlan(d.plan)).length;
   const kept = days.filter((d) => d.locked).length;
   output.innerHTML =
-    `<h3>${planRangeLabel(start)}</h3>${kept === 7 ? "<p>All seven days are protected. Choose another start date.</p>" : strengthDays !== n ? `<p>${strengthDays} of ${n} requested strength days fit around your saved plans.</p>` : ""}<p>${source === "ai" ? "AI plan · " + esc(state.profile.model) : ai ? "AI unavailable. Here’s an offline plan to review." : "Offline plan"} · ${minutes} min target</p>${memory.scaleBack ? "<p>Recent feedback is reflected in a lighter plan.</p>" : ""}` +
+    `<h3>${planRangeLabel(start)}</h3>${kept === 7 ? "<p>All seven days are protected. Choose another start date.</p>" : strengthDays !== n ? `<p>${strengthDays} of ${n} requested strength days fit around your saved plans.</p>` : ""}${kept === 7 ? "" : `<p>${source === "ai" ? "AI plan · " + esc(state.profile.model) : ai ? "AI unavailable. Here’s an offline plan to review." : "Offline plan"} · ${minutes} min target</p>${memory.scaleBack ? "<p>Recent feedback is reflected in a lighter plan.</p>" : ""}`}` +
     days
       .map(
         ({ key, plan, locked }) =>
