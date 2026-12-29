@@ -2,7 +2,7 @@
 
 [Personal edition](../README.md) · [Development](development.md) · [Security](../SECURITY.md)
 
-Status — local design and staging only. The family service is private. No public endpoint, account or domain has been provisioned.
+Status — local design and staging only. The family service is private. The owner chose the NazLab Workers subdomain. No Momentum Worker has been deployed.
 
 ## Two release tracks
 
@@ -12,7 +12,7 @@ Build public releases from an explicit asset manifest in a clean directory. Neve
 
 ## Free beta path
 
-1. Use [Cloudflare Workers Free](https://www.cloudflare.com/products/workers/) with static assets and an available [workers.dev hostname](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/). A possible name is `momentum.neko.workers.dev` if the account subdomain is available. The shorter `momentum.neko.dev` requires control or delegation of the parent domain. There is no domain purchase in this plan.
+1. Use [Cloudflare Workers Free](https://www.cloudflare.com/products/workers/) with static assets and an available [workers.dev hostname](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/). The planned host is `momentum.nazlab.workers.dev`. The shorter `momentum.neko.dev` requires control or delegation of the parent domain. There is no domain purchase in this plan.
 2. Start with a guest-only, browser-local sandbox using a disposable sample profile. Provide guided workouts, timers, history and deterministic reports. Display a storage warning. Avoid collecting real journal or health data during the demo. No remote AI, auth, account database, sync, push notifications or payment integration in this phase.
 3. Validate free account signup without a card before launch. Stay on Free. Decline billing, trials requiring payment information and automatic upgrades. Check [request and CPU limits](https://developers.cloudflare.com/workers/platform/limits/) again before launch. A failed quota check should turn off the feature with a clear message. Do not fail over to the home PC.
 4. Separate public authentication from Windows owner setup. Replace local pairing, the private hostname whitelist, Tailscale controls, PC shutdown and drive management with a dedicated public API. No first-visitor owner. Use separate production OAuth credentials and exact HTTPS redirects. Review [Google production requirements](https://developers.google.com/identity/protocols/oauth2/production-readiness/policy-compliance) including branding and privacy disclosures. Preserve independent password login on Personal. Only add password accounts on public infrastructure with a suitable authentication service and a tested recovery flow within budget.
@@ -46,4 +46,4 @@ Ten of eleven milestones have local implementations. The [beta Worker and setup 
 
 The P1 observations are recalculated for each report. No inferred personality dossier is stored. Guest staging commit eebc7cb reuses the 120 movement definitions, poses and cat artwork. It adds a separate memory-only trainer and three quick sessions. The five-file static bundle has no account APIs or AI connections. Verify the inventory and browser behavior after changes. The local static configuration disables provider preview and public routes. It has not been tested on a hosted platform.
 
-The optional Worker wraps the guest build. Sign-in unlocks a separate question page only. It does not sync workouts. AI defaults off and has no connection to the Personal GPU. The local Admin switch controls Personal only.
+The optional Worker wraps the guest build. On the hosted test build, invited Google accounts can access workout files and the separate question page. Local static previews still work offline without sign-in. It does not sync workouts. AI defaults off and has no connection to the Personal GPU. The local Admin switch controls Personal only.
