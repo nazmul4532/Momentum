@@ -54,8 +54,9 @@ function dailyLink() {
     tracks = p?.tracks || [];
   const done = tracks.filter(t => t.hits[day]).length;
   return `<section class="dailyShortcuts" aria-label="Daily check-in">
-    <button class="checkLink" data-personal="goals"><b>Daily check-in</b><span>${tracks.length ? done + "/" + tracks.length + " done" : "Add a habit"} · ${p?.energy[day] || "Check in"}</span></button>
-    <button class="checkLink" data-write-today><b>Journal</b><span>Write privately</span></button>
+    <button class="checkLink" data-personal="goals"><b>Daily check-in</b><span>${tracks.length ? done + "/" + tracks.length + " done" : "p?.energy[day] || "Energy & habits"}</span></button>
+    ${p?.hideWeight ? "" : `<button class="checkLink" data-view="weight"><b>Weight</b><span>${state.weights?.[day] ? "View trend" : "Log weight"}</span></button>`}
+    <button class="checkLink" data-write-today><b>Journal</b><span>Write entry</span></button>
     ${tracks.length ? `<div class="quickHabits">${tracks.slice(0, 3).map((t,i) =>
       `<button data-quick-hit="${i}" data-day="${day}" aria-pressed="${!!t.hits[day]}"><span>${esc(t.name)}</span></button>`).join("")}
       ${tracks.length > 3 ? '<button class="link" data-habits>View all</button>' : ""}</div>` : ""}
