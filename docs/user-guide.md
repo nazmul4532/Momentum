@@ -72,7 +72,7 @@ In **Coach**, choose a date and ask for an adjustment, for example “I only hav
 
 Open **Habits** to see each habit’s weekly checkmarks, total days and current and best streaks. Use the arrows to move between weeks. Tap a date to mark it done or undo it. Future dates are locked. Choose **Edit** to rename a habit or change its target without losing checkmarks. Deleting a habit removes its history.
 
-On **Today**, the first three habits have quick checkboxes. **Daily check-in** lets you log energy, write in your private journal, check off habits or add a new one. **View all habits** takes you to the full Habits tab. Checkmarks stay out of automatic AI prompts. You can choose whether to share goal names in companion preferences.
+On **Today**, the first three habits have quick checkboxes. **Daily check-in** lets you log energy, open Journal, log or update today’s weight with **Weigh-in** when weight tracking is visible, check off habits or add a new one. **View all habits** takes you to the full Habits tab. Checkmarks stay out of automatic AI prompts. You can choose whether to share goal names in companion preferences.
 
 Choose **Reminders** to set one local time for any combination of energy check-ins, unfinished workouts, unchecked habits and a Sunday recap. Open **Customize reminder topics** to adjust individual items. Completed items drop out. The recap requires long-term workout reports. **Dismiss today** hides the group for this tab for the day. Disable reminders anytime from the same screen.
 

@@ -48,6 +48,11 @@ function coachPreferences() {
     ...(p?.enabled ? { approvedMemories: p.notes } : {}),
   };
 }
+function dailyEntries(p, day) {
+  const journal = '<button class="checkLink" data-write-today><b>Journal</b><span>Write entry</span></button>';
+  if (p?.hideWeight) return journal;
+  return journal + `<button class="checkLink" data-view="weight"><b>Weigh-in</b><span>${state.weights?.[day] ? "View or edit" : "Log weight"}</span></button>`;
+}
 function dailyLink() {
   const p = state.personal,
     day = today(),
@@ -55,8 +60,7 @@ function dailyLink() {
   const done = tracks.filter(t => t.hits[day]).length;
   return `<section class="dailyShortcuts" aria-label="Daily check-in">
     <button class="checkLink" data-personal="goals"><b>Daily check-in</b><span>${tracks.length ? done + "/" + tracks.length + " done" : p?.energy[day] || "Energy & habits"}</span></button>
-    ${p?.hideWeight ? "" : `<button class="checkLink" data-view="weight"><b>Weight</b><span>${state.weights?.[day] ? "View trend" : "Log weight"}</span></button>`}
-    <button class="checkLink" data-write-today><b>Journal</b><span>Write entry</span></button>
+    ${dailyEntries(p,day)}
     ${tracks.length ? `<div class="quickHabits">${tracks.slice(0, 3).map((t,i) =>
       `<button data-quick-hit="${i}" data-day="${day}" aria-pressed="${!!t.hits[day]}"><span>${esc(t.name)}</span></button>`).join("")}
       ${tracks.length > 3 ? '<button class="link" data-habits>View all</button>' : ""}</div>` : ""}
@@ -69,7 +73,7 @@ function toggleHabit(track, day) {
 function trackingPanel(p) {
   const day = today();
   return `<h3>Energy today</h3><div class="personalLinks">${energies.map((s) => `<button class="secondary" data-energy="${s}" aria-pressed="${p.energy[day] === s}">${s}</button>`).join("")}</div>
- <button class="checkLink" data-write-today><b>Journal</b><span>Write privately</span></button>
+ <div class="checkEntries">${dailyEntries(p,day)}</div>
  <div class="habitLine"><h3>Habits</h3><button class="link" data-habits>View all habits →</button></div>
  <div class="quickHabits">${p.tracks.map((t,i)=>`<button class="secondary" data-hit="${i}" aria-pressed="${!!t.hits[day]}">${t.hits[day]?"✓ ":""}${esc(t.name)}</button>`).join("")}</div>
  ${p.tracks.length<16?`<form id="newTrack"><label>Quick add<input required maxlength="64" name="title" placeholder="Read for 10 minutes"></label><button class="primary">Add habit</button></form>`:""}`;

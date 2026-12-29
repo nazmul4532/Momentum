@@ -228,7 +228,8 @@
 #habitForm input {padding:12px;background:var(--panel);color:inherit;min-width:0;border:1px solid var(--line);border-radius:12px;font-size:16px}
 #personalPanel .habitLine{margin-top:14px}
 #personalPanel .habitLine h3{margin:0}
-#personalPanel .checkLink {width:100%;margin:16px 0 4px}
+#personalPanel .checkEntries {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin:14px 0 6px}
+#personalPanel .checkEntries .checkLink {min-width:0;padding:10px;min-height:54px}
 #personalPanel .quickHabits{margin-top:8px}
 #personalPanel .quickHabits button {overflow-wrap:anywhere;text-align:left;white-space:normal}
 @media(max-width:500px){

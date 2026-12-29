@@ -57,7 +57,21 @@ export async function checkJournal(page) {
   await page.click(".nav[data-view=today]");
   await page.waitForSelector("#diary[hidden]",{state:"attached"});
   await page.setViewportSize({width:1280,height:760});
-  await page.click("[data-write-today]");
+  for (const width of [390,1280]) {
+    await page.setViewportSize({width,height:800});
+    await page.click(".dailyShortcuts [data-personal=goals]");
+    const panel=page.locator("#personalPanel");
+    const journal=await panel.locator("[data-write-today]").boundingBox();
+    const weigh=await panel.locator("[data-view=weight]").boundingBox();
+    const habits=await panel.locator("[data-habits]").boundingBox();
+    assert(journal.x<weigh.x && weigh.y<habits.y);
+    await panel.locator("[data-view=weight]").click();
+    await page.waitForSelector("#weightLog");
+    assert(!await panel.isVisible());
+    await page.click(".nav[data-view=today]");
+  }
+  await page.click(".dailyShortcuts [data-personal=goals]");
+  await page.click("#personalPanel [data-write-today]");
   await page.click("#pageEdit");
   await page.fill("#pageText","");
   await page.click("#openHabits");
