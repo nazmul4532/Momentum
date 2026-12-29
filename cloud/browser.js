@@ -81,6 +81,7 @@ async function api(path, opts = {}) {
         trainingStyle();
   const details = {
     style: styleText(style),
+    availableDumbbellsKg: availableLoads(style),
     minutes: context.minutes || state.profile.goal,
   };
   if (kind === "chat") {
@@ -122,7 +123,7 @@ async function api(path, opts = {}) {
     kind,
     details: JSON.stringify(details),
   });
-  if (body.toString().length > 5900) {
+  if (body.toString().length > 5900 || body.get("details").length > 2500) {
     delete details.memories;
     delete details.previous;
     body.set("details", JSON.stringify(details));
