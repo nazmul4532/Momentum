@@ -28,7 +28,12 @@ with tempfile.TemporaryDirectory() as tmp:
     )
     call("journal", dict(state=state, revision=0), token)
     note = "Temporary journal text \u2605"
-    call("diary", dict(day="2026-12-01", op="write", body=note, version=""), token)
+    legacy = '["literal text", "not history"]'
+    with closing(store.db()) as db, db:
+        db.execute("INSERT INTO diary(uid,day,version,body) VALUES(1,?,?,?)",
+                   ("2026-12-01", "legacy", b.signin.seal(legacy, b"diary/1/2026-12-01")))
+    assert call("diary", dict(day="2026-12-01"), token)["body"] == legacy
+    call("diary", dict(day="2026-12-01", op="write", body=note, version="legacy"), token)
     with closing(store.db()) as db, db:
         db.execute(
             "INSERT INTO provider(id,client) VALUES(1,?)",
@@ -75,7 +80,8 @@ with tempfile.TemporaryDirectory() as tmp:
         raise AssertionError("Restore overwrote a database")
     store = b.Accounts(target)
     login = call("login", details)["token"]
-    assert call("diary", dict(day="2026-12-01"), login)["body"] == note
+    restored_page = call("diary", dict(day="2026-12-01"), login)
+    assert restored_page["body"] == note and restored_page["history"] == [legacy]
     assert call("journal", {}, login)["state"] == state
     with closing(store.db()) as db:
         assert not db.execute("SELECT * FROM invites").fetchall()

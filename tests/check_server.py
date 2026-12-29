@@ -196,7 +196,15 @@ with tempfile.TemporaryDirectory() as temp:
             auth("diary", dict(entry, body="family words"), mobile, phone)
             auth("diary", entry, first, phone, 409)
             assert auth("diary", dict(day=day), token)["body"] == entry["body"]
+            stale = v
+            for i in range(7):
+                v = auth("diary", dict(entry, version=v, body=str(i)), token)["version"]
+            v = auth("diary", dict(entry, version=v, body="final", checkpoint=False), token)["version"]
+            assert auth("diary", dict(day=day), first, phone)["history"] == ["5","4","3","2","1"]
+            assert auth("diary", dict(day=day), mobile, phone)["history"] == []
+            auth("diary", dict(entry, version=stale), first, phone, 409)
             auth("diary", dict(day=day, op="delete", version=v), first, phone)
+            assert auth("diary", dict(day=day), token)["history"] == []
             assert auth("diary", dict(day=day), token)["days"] == []
             assert auth("diary", dict(day=day), mobile, phone)["body"] == "family words"
             auth("diary", dict(day="invalid"), token, expected=400)
