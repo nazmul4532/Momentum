@@ -381,6 +381,20 @@ test("encrypted saves, revision conflicts, diary isolation, disable and erasure"
   assert.equal(other.state, null);
   assert.equal((await save(a, first, { ...fitness, revision })).status, 200);
   assert.equal((await save(a, first, { ...fitness, revision })).status, 409);
+  // The previous release encrypted literal UTF-8 text, including JSON-looking entries.
+  const legacyDay = "2026-10-11";
+  const legacyText = '["private test note","literal"]';
+  const oldKey = await crypto.subtle.importKey("raw", Buffer.from(env.DATA_KEY, "base64"),
+    "AES-GCM", false, ["encrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encrypted = await crypto.subtle.encrypt({name:"AES-GCM",iv,
+    additionalData:Buffer.from(first + "/" + legacyDay)}, oldKey, Buffer.from(legacyText));
+  db.prepare("INSERT INTO records(account,slot,revision,data) VALUES(?,?,?,?)")
+    .run(first, legacyDay, 42, Buffer.concat([iv,Buffer.from(encrypted)]));
+  const legacyRead = {...read, day:legacyDay};
+  assert.equal((await (await save(a, first, legacyRead)).json()).body, legacyText);
+  assert.equal((await save(a, first, {...daily, day:legacyDay,version:42})).status,200);
+  assert.deepEqual((await (await save(a, first, legacyRead)).json()).history,[legacyText]);
   assert.equal((await save(a, first, daily)).status, 200);
   assert.equal((await save(a, first, daily)).status, 409);
   const page = await (await save(a, first, read)).json();
