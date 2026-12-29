@@ -48,13 +48,6 @@
       <button>Export copy</button><button>Reload PC version</button>
     </div>
     <dialog id="privacyWelcome" aria-labelledby="privacyTitle"></dialog>
-    <dialog id="habitBoard" aria-labelledby="habitTitle">
-      <header><div class="habitLine"><div><h2 id="habitTitle">My habits</h2><small id="habitCount"></small></div>
-      <button id="addHabit" class="primary" data-add-habit>+ Add habit</button><button type="button" class="close" data-close aria-label="Close habits">×</button></div>
-      <div class="habitWeek"><button id="habitPrev" class="secondary" aria-label="Previous week">‹</button><b id="habitRange" aria-live="polite"></b><button id="habitNext" class="secondary" aria-label="Next week">›</button><button id="habitToday" class="link">Today</button></div>
-      <div class="habitLine"><small>Tap a day to mark or undo.</small><small id="habitStatus" role="status"></small></div></header>
-      <div id="habitList"></div>
-    </dialog>
     <dialog id="habitEditor" aria-labelledby="habitEditorTitle">
       <div class="habitLine modal-head"><h2 id="habitEditorTitle">New habit</h2><button type="button" class="close" data-close aria-label="Cancel">×</button></div>
       <form id="habitForm">
@@ -64,7 +57,6 @@
       </form>
     </dialog>
     <dialog id="personalPanel" aria-labelledby="personalTitle"></dialog>
-    <dialog id="diary" aria-labelledby="diaryTitle"></dialog>
     <dialog id="accountPanel" aria-label="Your account"></dialog>
     <dialog id="ripple" aria-label="Review upcoming changes"></dialog>
     <div class="shell">
@@ -101,9 +93,8 @@
             Exercises</button
           ><button
             class="nav"
-            id="openHabits" data-habits
+            id="openHabits" data-view="habits"
             aria-description="Track habits, daily checkmarks, targets and streaks"
-            aria-haspopup="dialog"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M20 12a9 9 0 1 1-6-8.5M8 11l4 4L21 5" />
@@ -128,10 +119,9 @@
             </svg>
             Progress</button
           ><button
-            id="openDiary"
+            id="openDiary" data-view="journal"
             aria-description="Private daily journal entries by date. Journal entries stay out of AI prompts."
             class="nav"
-            aria-haspopup="dialog"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -187,6 +177,7 @@
             <h1 id="heading" tabindex="-1">Your training day</h1>
           </div>
           <div class="userActions">
+            <button id="pageArchive" class="link" hidden>Saved days <span id="pageCount"></span></button>
             <button
               id="calendarButton"
               aria-haspopup="dialog"
@@ -237,6 +228,14 @@
         </header>
         <div id="checkNudge" role="region" aria-label="Today’s reminders" hidden></div>
         <div id="content"></div>
+        <section id="diary" aria-labelledby="heading" hidden></section>
+        <section id="habitBoard" aria-labelledby="heading" hidden>
+          <header><div class="habitLine"><div><small id="habitCount"></small></div>
+          <button id="addHabit" class="primary" data-add-habit>+ Add habit</button></div>
+          <div class="habitWeek"><button id="habitPrev" class="secondary" aria-label="Previous week">‹</button><b id="habitRange" aria-live="polite"></b><button id="habitNext" class="secondary" aria-label="Next week">›</button><button id="habitToday" class="link">Today</button></div>
+          <div class="habitLine"><small>Tap a day to mark or undo.</small><small id="habitStatus" role="status"></small></div></header>
+          <div id="habitList"></div>
+        </section>
       </main>
       <button
         id="coachButton"

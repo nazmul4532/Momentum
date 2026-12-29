@@ -172,7 +172,7 @@ function paintCoach() {
         : stream.scrollHeight;
   if (typeof syncTools === "function") syncTools();
 }
-function navigate(v) {
+async function navigate(v) {
   if (v === "admin" && !ownerPC) return;
   if (v === "coach") {
     const panel = $("#coachPanel");
@@ -181,6 +181,10 @@ function navigate(v) {
     if (typeof window !== "undefined" && matchMedia("(pointer: fine)").matches)
       $("#prompt").focus();
     return;
+  }
+  if (view === "journal" && v !== view && !(await journalPage.leave())) return;
+  if (v === "habits" || v === "journal") {
+    if ($("#personalPanel").open) $("#personalPanel").close();
   }
   if ($("#coachPanel").open) $("#coachPanel").close();
   const changed = view !== v;
@@ -211,12 +215,19 @@ function render() {
     day: "numeric",
     year: "numeric",
   });
-  $("#calendarButton").hidden = view === "weight" || view === "settings" || view === "admin";
+  const journal = view === "journal", habits = view === "habits";
+  $("#calendarButton").hidden = !["today","history"].includes(view);
+  $("#topDate").hidden = journal || habits;
+  $("#pageArchive").hidden = !journal;
+  $("#content").hidden = journal || habits;
+  if (!habits) $("#habitBoard").hidden = true;
   if (!$("#calendarDialog").open) $("#date").value = selected;
   $("#heading").textContent = {
     today: "Your training day",
     history: "Your progress",
     weight: "Body weight",
+    journal: "Journal",
+    habits: "Habits",
     settings: "Profile & settings",
     admin: "Admin",
   }[view];
@@ -229,9 +240,13 @@ function render() {
       today: renderToday,
       history: renderHistory,
       weight: renderWeight,
+      habits: () => "",
+      journal: () => "",
       settings: renderSettings,
       admin: () => (ownerPC ? adminPage() : ""),
     }[view]();
+  if (journal) journalPage.open();
+  if (habits) showHabitPage();
   if (view === "admin" && ownerPC) bindAdmin();
   if (typeof identity !== "undefined" && !document.hidden) reminderTick();
   if ($("#coachPanel").open) paintCoach();
