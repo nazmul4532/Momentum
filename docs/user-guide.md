@@ -8,7 +8,7 @@ Use **Today**, **Exercises**, **Habits**, **Progress** and **Journal** in the de
 
 Music and the AI switch are in the desktop sidebar and the top bar on phones. Open your initial at the top right for **Profile & settings**, **Account & security** or **Sign out**. On compact screens this menu also contains the theme switch and any available host controls. Phone access is managed on the owner’s PC.
 
-Neko, the fluffy black cat, appears during startup and sign-in. The progress bar tracks the app files once your account has loaded. In **Profile → Customize**, turn on **Reduce motion** for a quieter interface. Your device’s reduced-motion setting also applies.
+Neko, the fluffy black cat, appears during startup and sign-in. The progress bar tracks the app files once your account has loaded. In **Profile → Edit profile**, turn on **Reduce motion** for a quieter interface. Your device’s reduced-motion setting also applies.
 
 The chat button and preferences use your selected companion’s name. Tap the cat on **Today → Customize buddy** to change it. This guide calls that companion **Coach**. Open the chat at the bottom right, above the phone navigation bar. While Coach is working you can minimize it. A spinning ring indicates a pending response and a mint dot marks a new reply. Reopen Coach on the same date to read it. Close it with × or Escape and reopen it on the same date to continue. Changing dates clears the conversation. Expand the equipment summary to see your current routine and coaching memory.
 
@@ -18,7 +18,7 @@ Ask “Plan different workouts for Dec 30 through Jan 3”, “Plan Monday, Wedn
 
 ## Plan your week
 
-In **Profile → Customize**, tick as many equipment and workout interests as you want. Choosing walking or cycling also selects the treadmill or bike. Removing either machine clears its matching interest. Bodyweight warm-ups stay available. **Balanced variety** clears specific interests. In the weekly planner leave **My profile** selected to rotate your choices across strength and cardio slots. A direct override in that menu applies only to the week under review.
+In **Profile → Edit profile**, tick as many equipment and workout interests as you want. Choosing walking or cycling also selects the treadmill or bike. Removing either machine clears its matching interest. Bodyweight warm-ups stay available. **Balanced variety** clears specific interests. In the weekly planner leave **My profile** selected to rotate your choices across strength and cardio slots. A direct override in that menu applies only to the week under review.
 
 A starter plan is available on every date. Select **Plan my week** to choose a week, rough session length, one to three strength days and an equipment preference. With AI enabled, Gemma picks from validated routines using the preceding week and your coach memory. The offline planner can also build the week. Choose Freehand, Dumbbells, Leg day, Arm workout or Core to prioritize a focus on strength days. Review the seven days and select **Use this week** to populate unlogged days. Past dates, logged days and manual edits are preserved. Later weeks use the starter schedule until you generate another week.
 
@@ -42,7 +42,7 @@ Press **Tab** to reach **Skip to main content**. Use **Space** to check off a fo
 
 ## Dumbbell suggestions
 
-Tell Coach “I have 2.5, 5 and 7.5 kg dumbbells” and select **Review dumbbells**. Check the sizes and equipment before saving. You can also edit them under **Profile → Customize → Dumbbells**. Enter kilograms per dumbbell, not the total for a pair. A size does not specify how many dumbbells you have.
+Tell Coach “I have 2.5, 5 and 7.5 kg dumbbells” and select **Review dumbbells**. Check the sizes and equipment before saving. You can also edit them under **Profile → Edit profile → Dumbbells**. Enter kilograms per dumbbell, not the total for a pair. A size does not specify how many dumbbells you have.
 
 Ask “What weight should I use today?” or open a workout. Each suggestion uses the same exercise’s most recent completed entry within 28 days. A hard rating, added sets or reps, or a different tempo calls for a lighter available size. There is no automatic increase. A blank field means there is no suitable match. Tap **Use** to confirm or enter the actual load. Suggestions alone never count as logged weights.
 
@@ -99,7 +99,7 @@ Choose **Profile → Workout companion → Refresh models** and select the downl
 
 ## Profile and progress
 
-- **Profile → Customize** stores equipment, favorite focus, jumping preference, System/Light/Dark appearance, music and chime volumes, rest duration, reduced motion and screen wake preference with your account. On first sign-in you can set training preferences or skip. Existing accounts see this once after upgrading. Cancel discards previews. Set either volume to zero to silence it.
+- **Profile → Edit profile** stores your display name, equipment, favorite focus, jumping preference, System/Light/Dark appearance, music and chime volumes, rest duration, reduced motion and screen wake preference with your account. On first sign-in you can set training preferences or skip. Existing accounts see this once after upgrading. Cancel discards previews. Set either volume to zero to silence it.
 
 - **Tap the cat** or the XP bar to visit your buddy. Tap the portrait to pet them. Select **Customize buddy** to preview Neko (black), Leo (white), Mikus (grey tabby) or Lasagna (orange tabby). Change the name, coat, pattern, fur, eyes and scarf, then choose **Save buddy**. Your account can keep eight custom designs under **My cats**. Use the same name to update a design. To remove one, select it, tap **Remove**, choose your next buddy and save. Your active cat appears on Today and during workout rests. The shared launcher and sign-in screen always show Neko. Existing buddy names are preserved.
 - **Progress stays with your account.** One finished workout day earns 25 XP and a recovery check-in earns 10 XP. A level takes 100 XP. Evolutions appear at levels 2, 4 and 7. The 24 badges and XP follow your records, including existing days. Future entries only count on their date. Changing a record can change the awards.

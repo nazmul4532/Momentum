@@ -206,7 +206,9 @@ function clearCompanion() {
 async function savePersonal(page) {
   persist();
   openPersonal(page);
-  if (view === "today" || el("coachPanel").open) render();
+  if (view === "settings" && document.querySelector(".profileHub"))
+    document.querySelector(".profileHub").outerHTML = profileCard();
+  else if (view === "today" || el("coachPanel").open) render();
   const feedback = el("personalStatus");
   feedback.textContent = "Saving…";
   feedback.textContent = (await flush())
