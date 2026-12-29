@@ -526,15 +526,27 @@ function dumbbellTurn(text) {
       /\b(today|this workout|my workout|this session|my session)\b/.test(q)) {
     if (!rack.length) return { text: "Add the sizes you have in kg per dumbbell to get suggestions for this workout.", inventory: state.profile.dumbbellKg || [] };
     if (!reportAccess().history) return { text: "Training history is off in Coach preferences. I can’t use previous lifts for suggestions." };
-    const lifts = getDay().plan.filter(x => !x.done && gearFor(x.id) === "Dumbbells");
+    const day = /\btoday\b/.test(q) ? today() : selected;
+    const lifts = getDay(day).plan.filter(x => !x.done && gearFor(x.id) === "Dumbbells");
     if (!lifts.length) return { text: "There are no remaining dumbbell exercises on the selected day." };
-    const lines = lifts.map(x => {
-      const c = catalog[x.id], tip = loadAdvice(x, selected);
-      const weight = x.kg !== "" ? x.kg : tip?.kg;
-      return c.name + " — " + (weight == null ? "Choose a comfortable light weight. No recent match." :
-        weight + (c.equipment === "Dumbbells" ? " kg each" : " kg") + " · " + (x.kg !== "" ? "Already entered" : tip.reason));
-    });
-    return { text: lines.join("\n") + "\nTap Use to confirm a suggestion, or enter what you actually lifted." };
+    const lines = [], unconfirmed = [];
+    let suggested = false;
+    for (const x of lifts) {
+      const c = catalog[x.id], tip = loadAdvice(x, day);
+      const entered = x.kg !== "";
+      if (!entered && !tip) {
+        unconfirmed.push(c.name);
+        continue;
+      }
+      suggested ||= !entered;
+      const weight = entered ? x.kg : tip.kg;
+      lines.push(c.name + " — " + weight + (c.equipment === "Dumbbells" ? " kg each" : " kg") +
+        " · " + (entered ? "Already entered" : tip.reason));
+    }
+    if (unconfirmed.length)
+      lines.push("No matching load for " + unconfirmed.join(", ") + ". Start light and log what you actually use.");
+    if (suggested) lines.push("Tap Use beside an exercise to confirm, or enter a different weight.");
+    return { text: lines.join("\n") };
   }
   return null;
 }
