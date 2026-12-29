@@ -1132,7 +1132,7 @@ dialog :is(p, li), .chat {line-height:1.5}
 button, .nav {line-height:1.25}
 .week, .activityTimes, .weightStats, #session, #workout time {font-variant-numeric:tabular-nums}
 @media (max-width:900px), (pointer:coarse) {
-  :is(main, dialog, #gate) :where(input, select, textarea):not(#pageText):not([type=checkbox], [type=radio]) {
+  :is(main, dialog, #gate) :is(input, select, textarea):not(:where(#pageText, [type=checkbox], [type=radio])) {
     font-size:max(1rem, 16px);
   }
 }

@@ -107,7 +107,8 @@ with tempfile.TemporaryDirectory() as temp:
             p.name
             for p in server.ROOT.iterdir()
             if p.suffix
-            in {".html", ".css", ".js", ".mp3", ".wav", ".svg", ".png", ".webmanifest"}
+            in {".html", ".css", ".js", ".mp3", ".wav", ".svg", ".png", ".webmanifest", ".woff2"}
+            or p.name == "OFL.md"
         }
         assert all("/" not in name and name[0] != "." for name in server.ASSETS)
         send("coach", expected=401)
