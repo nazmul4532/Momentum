@@ -40,10 +40,18 @@ def minimal_journal(state):
         version=1,
         profile=pick(
             state["profile"],
-            "name cat goal weekly mode model setup gear focus quiet theme pawPower musicLevel cueLevel restSeconds still awake",
+            "name cat coat markings fur eyes scarf goal weekly mode model setup gear focus quiet theme pawPower musicLevel cueLevel restSeconds still awake",
         ),
         days={},
     )
+
+    cats = state["profile"].get("myCats")
+    if isinstance(cats, list):
+        result["profile"]["myCats"] = [
+            pick(c, "cat coat markings fur eyes scarf")
+            for c in cats[:8]
+            if isinstance(c, dict) and isinstance(c.get("cat"), str)
+        ]
 
     for field, options in {
         "equipment": (

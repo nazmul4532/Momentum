@@ -38,6 +38,18 @@ with tempfile.TemporaryDirectory() as folder:
         },
         profile=dict(
             cat="Miso",
+            coat="Midnight",
+            myCats=[
+                dict(
+                    cat="Pip",
+                    fur="Fluffy",
+                    coat="Silver",
+                    eyes="Green",
+                    scarf="Teal",
+                    markings="Tabby",
+                    junk="discard",
+                )
+            ],
             pawPower=False,
             email="discard",
             equipment=["Freehand", "Dumbbells", "discard"],
@@ -49,6 +61,8 @@ with tempfile.TemporaryDirectory() as folder:
     result = act("journal", t=family)["state"]
     assert (
         "discard" not in str(result)
+        and result["profile"]["myCats"][0]["markings"] == "Tabby"
+        and result["profile"]["coat"] == "Midnight"
         and result["profile"]["pawPower"] is False
         and result["profile"]["equipment"] == ["Freehand", "Dumbbells"]
         and result["profile"]["focuses"] == ["Core", "Arm workout"]
