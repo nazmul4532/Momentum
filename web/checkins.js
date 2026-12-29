@@ -22,7 +22,7 @@ function weightCard() {
     65 - (52 * (v - low)) / range,
   ]);
   const date = selected > today() ? today() : selected;
-  return `<section class="card weights"><div class="card-head"><div><h2>Weight log</h2><p>${recent.length ? "Latest · " + formatted(recent.at(-1), { month: "short", day: "numeric", year: "numeric" }) : "One entry per day, whenever you want."}</p></div>
+  return `<section class="card weights"><div class="card-head"><div><h2>Weight log</h2><p>${recent.length ? "Latest · " + formatted(recent.at(-1), { month: "short", day: "numeric", year: "numeric" }) : "One entry per day."}</p></div>
  <strong>${values.length ? values.at(-1).toFixed(1) + " kg" : "—"}</strong></div>
  ${points.length > 1 ? `<svg viewBox="0 0 320 76" role="img" aria-label="Last ${values.length} entries in kilograms: ${values.join(", ")}"><path d="M6 13H314 M6 39H314 M6 65H314" stroke="var(--line)" stroke-dasharray="4 3"/><polyline fill="none" stroke="var(--green)" stroke-width="2.5" points="${points.map((v) => v.join(",")).join(" ")}"/>${points.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="3.5" fill="var(--green)"><title>${recent[i]} · ${values[i]} kg</title></circle>`).join("")}</svg><div class="ends"><small>${recent[0]}</small><small>${recent.at(-1)}</small></div>` : ""}
  <form id="weightLog" class="field"><label>Date<input type="date" name="day" required max="${today()}" value="${date}"></label><label>Weight (kg)<input required name="kg" type="number" inputmode="decimal" min="0.1" max="999" step="0.1" placeholder="kg" value="${weights[date] ?? ""}"></label><button class="primary">Save</button></form>
@@ -37,10 +37,10 @@ function weightCard() {
          .join("")}</details>`
      : ""
  }
- <p>Weight is optional. It doesn’t affect XP or coach suggestions.</p></section>`;
+ <p>Optional. No effect on XP or coaching.</p></section>`;
 }
 function effortPicker(day) {
-  return `<div class="effort"><h3>How did this session feel?</h3><div>${efforts.map((value) => `<button class="secondary" data-effort="${value}" aria-pressed="${day.effort === value}">${value}</button>`).join("")}</div><p>Your coach uses this feedback for future plans.</p></div>`;
+  return `<div class="effort"><h3>How did it feel?</h3><div>${efforts.map((value) => `<button class="secondary" data-effort="${value}" aria-pressed="${day.effort === value}">${value}</button>`).join("")}</div><p>Coach adapts future plans.</p></div>`;
 }
 function coachingMemory(end = selected) {
   const last = end > today() ? today() : end;

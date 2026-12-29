@@ -138,7 +138,7 @@ function applyProfile(p = state.profile) {
 }
 function profileCard() {
   const p = state.profile;
-  return `<section class="card profileTop"><div><small>MY PROFILE</small><h2>${esc(p.name || "Your preferences")}</h2><p>${styleText(p)} · ${p.restSeconds}s rest</p><p>${p.theme} theme · Music ${p.musicLevel}% · Timer ${p.cueLevel}%</p></div><button class="primary" id="customize" data-act="customize">Customize</button></section>`;
+  return `<section class="card profileTop"><div><h2>${esc(p.name || "Your preferences")}</h2><p>${styleText(p)} · ${p.restSeconds}s rest</p><p>${p.theme} theme · Music ${p.musicLevel}% · Timer ${p.cueLevel}%</p></div><button class="primary" id="customize" data-act="customize">Customize</button></section>`;
 }
 function openProfile(first = false) {
   const box = el("customProfile"),
@@ -152,12 +152,12 @@ function openProfile(first = false) {
   const volume = (name, title) =>
     `<label class="soundRow">${title}<output>${p[name]}%</output><input type="range" min="0" max="100" name="${name}" value="${p[name]}"></label>`;
   box.innerHTML = `<form id="preferencesForm"><header><div><small>${first ? "WELCOME TO MOMENTUM" : "MY PROFILE"}</small><h2 id="profileTitle">${first ? "How do you like to train?" : "Make it yours"}</h2></div><button type="button" class="close" aria-label="Close" data-cancel>×</button></header>
- <div class="profileBody"><p>${first ? "Select all that fit. You can change these in Profile." : "Applies to new plans on your devices. Saved workouts stay in place."}</p>
+ <div class="profileBody"><p>${first ? "Choose any that apply." : "New plans only. Saved workouts won’t change."}</p>
  ${multi("equipment", "Available equipment", equipmentOptions, p.equipment)}
  <small id="gearHint" aria-live="polite"></small>
  ${multi("focuses", "Workout interests", focusOptions, p.focuses)}
  <small id="focusHint" aria-live="polite"></small>
- ${toggle("quiet", "No jumping", "Keep impact low, even on cardio days.")}
+ ${toggle("quiet", "No jumping", "Includes cardio days.")}
  ${
    first
      ? ""
@@ -195,7 +195,7 @@ function openProfile(first = false) {
       message || "Bodyweight warm-ups are always available.";
     el("focusHint").textContent = v.focuses.includes("Balanced variety")
       ? "Balanced variety lets Coach choose."
-      : "Coach rotates your choices across training days.";
+      : "Coach rotates your choices.";
     for (const input of form.querySelectorAll("input[type=range]"))
       input.previousElementSibling.textContent = input.value + "%";
     if (!first) applyProfile(v);

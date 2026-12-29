@@ -638,3 +638,208 @@ body .visuallyHidden {
   white-space: nowrap;
   font-size: 14px;
 }
+
+/* Keep the illustration, dose and optional weight together at every width. */
+#workout .exercise {
+  grid-template-columns: 40px 86px minmax(0, 1fr) auto;
+  gap: 8px 16px;
+  padding: 16px 0;
+  align-items: center;
+}
+#workout .exercise .check,
+#workout .exercise .thumb {
+  grid-row: auto;
+}
+#workout .exercise:not(.done) .check {
+  border: 1.5px solid var(--muted);
+}
+#workout .exercise .loadField input {
+  border-color: color-mix(in srgb, var(--muted) 78%, var(--panel));
+}
+#workout .exercise .thumb {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  padding: 6px 4px;
+  background: var(--pale);
+  color: var(--green);
+  font-weight: 650;
+  font-size: 12px;
+}
+#workout .thumb svg {
+  height: 58px;
+  max-width: 100%;
+}
+.moveInfo {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+#workout .moveInfo h3 {
+  font-size: 15px;
+  line-height: 1.35;
+  margin: 0;
+}
+.moveInfo strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+#workout .moveInfo p,
+.moveInfo small {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+#workout .loadField {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+#workout .loadField input {
+  margin: 0;
+  min-height: 44px;
+  width: 76px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+}
+#workout .changeWorkout {
+  margin: 8px 0;
+}
+#workout .tip {
+  line-height: 1.6;
+  padding: 12px 14px;
+}
+.preferences .setting,
+.profileTop {
+  padding: clamp(18px, 2vw, 26px);
+}
+.preferences .setting h2 {
+  margin-bottom: 16px;
+}
+.preferences .setting label {
+  margin: 0 0 15px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.preferences .setting p {
+  margin: 12px 0;
+  line-height: 1.55;
+}
+.preferences .setting select,
+.preferences .setting input {
+  margin-top: 6px;
+  min-height: 44px;
+}
+.preferences .actions {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.setupHelp summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 12px 0;
+  color: var(--green);
+  font-weight: 650;
+}
+.setupHelp ol {
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.7;
+}
+#accountPanel h3 {
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+#accountPanel p {
+  line-height: 1.55;
+}
+#accountPanel #security {
+  margin-top: 6px;
+}
+#accountPanel details {
+  border-bottom: 1px solid var(--line);
+}
+#accountPanel details summary {
+  font-weight: 600;
+}
+#coachPanel .chips {
+  gap: 10px;
+}
+#coachPanel .proposal li {
+  line-height: 1.55;
+  margin: 8px 0;
+}
+#coachPanel .proposal ul {
+  padding-left: 18px;
+}
+#coachPanel .proposal p {
+  line-height: 1.5;
+}
+#coachPanel .quickPrompts button {
+  padding: 10px 14px;
+}
+@media (max-width: 1150px) {
+  #workout .exercise {
+    gap: 8px 12px;
+    grid-template-columns: 40px 76px minmax(0, 1fr) auto;
+  }
+}
+@media (max-width: 560px) {
+  #workout .exercise {
+    grid-template-columns: 40px clamp(62px, 18vw, 76px) minmax(0, 1fr);
+    gap: 9px 10px;
+    padding: 14px 0;
+  }
+  #workout .exercise .check,
+  #workout .exercise .thumb {
+    grid-row: 1 / span 2;
+  }
+  #workout .exercise .moveInfo {
+    grid-column: 3;
+  }
+  #workout .exercise:not(:has(.loadField)) .moveInfo {
+    grid-row: 1 / span 2;
+  }
+  #workout .loadField {
+    grid-column: 3;
+    flex-direction: row;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  #workout .loadField input {
+    width: 68px;
+  }
+  #workout .moveInfo p {
+    display: none;
+  }
+  #workout .thumb svg {
+    height: 50px;
+  }
+  #workout .moveInfo h3 {
+    font-size: 14px;
+  }
+  .moveInfo strong {
+    font-size: 13px;
+  }
+  #coachPanel .quickPrompts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  #coachPanel .quickPrompts button {
+    padding: 9px 6px;
+    font-size: 13px;
+  }
+  #coachPanel .quickPrompts button:first-child {
+    grid-column: 1/-1;
+  }
+}

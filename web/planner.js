@@ -158,7 +158,7 @@ function openPlanner() {
  <label>Session target<select name="minutes">${[10, 15, 20, 25, 30].map((n) => `<option ${n === Math.min(30, Math.max(10, Math.round(state.profile.goal / 5) * 5)) ? "selected" : ""} value="${n}">${n} minutes</option>`).join("")}</select></label>
  <label>Strength days<select name="strength">${[1, 2, 3].map((n) => `<option ${n === Math.min(state.profile.weekly, 3) ? "selected" : ""}>${n}</option>`).join("")}</select></label>
  <label>Preference<select name="preference"><option value="profile">My profile · ${esc(styleText(state.profile))}</option><option>Balanced variety</option><option>More cycling</option><option>More walking</option><option>Bodyweight strength</option><option>Supported strength</option><option>Freehand</option><option>Dumbbells</option><option>Leg day</option><option>Arm workout</option><option>Core</option></select></label>
- <p>Changes here apply to this week only. Past dates, saved edits and logged days stay intact.</p>
+ <p>This week only. Past days, edits and logs stay intact.</p>
  <button class="primary" type="submit">${ai ? "Generate with AI" : "Build offline plan"}</button></form><div id="weekResult" role="status"></div>`;
   dialog.showModal();
   dialog.querySelector("form").onsubmit = generateWeek;

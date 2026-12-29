@@ -107,7 +107,7 @@ async function phoneLink() {
       dialogHead("Phone access") +
       `<p>Connect Android or iPhone to your personal Tailscale network. Open the address in Chrome or Safari. Sign in with your Momentum password or get a two-minute code under Account → Connect my phone.</p>
   ${info.active ? `<img alt="Phone sign-in address" src="${esc(info.qr)}"><input readonly aria-label="Phone sign-in address" value="${esc(info.url)}">` : ""}
-  <p class="tip">Keep Momentum open or minimized on this PC. You can sign out here. Closing the window or stopping access disconnects phones. No AI runs until a coach request.</p>
+  <p class="tip">Keep Momentum open or minimized. Closing it disconnects phones. You can sign out on this PC.</p>
   <button id="shareAction" class="${info.active ? "danger" : "primary"}">${info.active ? "Stop phone access" : "Enable Tailscale access"}</button><p class="error" role="alert"></p>`;
     el("shareAction").onclick = async (e) => {
       e.target.disabled = true;
@@ -129,13 +129,13 @@ async function profileDialog() {
   if (!dialog.open) dialog.showModal();
   dialog.innerHTML =
     dialogHead("Your account") +
-    `<p>Signed in as <b>${esc(identity.name)}</b> · ${identity.owner ? "Owner · Family admin" : identity.googleOnly ? "Family member · Google sign-in" : "Family member"}</p>
+    `<p><b>${esc(identity.name)}</b> · ${identity.owner ? "Owner" : identity.googleOnly ? "Family member · Google sign-in" : "Family member"}</p>
  <div class="familyButtons"><button class="primary" id="logout">Sign out</button>${ownerPC && location.search === "?studio" ? '<button class="secondary" id="lockHost">Sign out & minimize</button>' : ""}</div>
  <div id="security"></div><details><summary>Change password</summary><form id="passwordForm" class="setting"><label>Current password<input type="password" name="old" required autocomplete="current-password"></label><label>New password · 15 or more characters<input name="password" type="password" required minlength="15" maxlength="256" autocomplete="new-password"></label><button class="secondary">Change and sign out everywhere</button></form></details>
  <p class="error" role="alert"></p>
  ${
    ownerPC
-     ? `<h3>Family access</h3><p>Only you can approve members and manage phone access. Everyone’s workouts and journals stay private.</p><div id="joinRequests"></div><details><summary>Use an invitation code instead</summary><p>Share the single-use code privately. It expires in 24 hours.</p>
+     ? `<h3>Family access</h3><p>Only you manage access. Workouts and journals stay private.</p><div id="joinRequests"></div><details><summary>Invite with a code</summary><p>Share the single-use code privately. It expires in 24 hours.</p>
  <div class="familyButtons"><button class="secondary" id="invite">Create invite</button><button class="link" id="cancelInvites">Cancel pending invites</button></div>
  <output id="inviteCode"></output></details><div id="familyList"></div>`
      : ""
@@ -220,8 +220,8 @@ async function profileDialog() {
                 `<div class="review"><b>${esc(r.name)} · ${esc(r.ref)}</b><button class="secondary" data-approve="yes" data-ref="${esc(r.ref)}">Approve</button><button class="link" data-approve="no" data-ref="${esc(r.ref)}">Decline</button></div>`,
             )
             .join("")
-        : "<p>New members can choose Join with Google from the PC sign-in screen. No pending requests.</p>"
-      : "<p>Set up Google sign-in above to accept requests without invitations.</p>";
+        : "<p>No pending Google requests.</p>"
+      : "<p>Enable Google sign-in to accept requests.</p>";
     el("joinRequests").onclick = async (e) => {
       const { ref, approve } = e.target.dataset;
       if (!ref) return;

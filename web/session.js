@@ -58,9 +58,9 @@ function startSession() {
     `<h2 id="moveName" tabindex="-1">${planName(d)}</h2>
  <p>${formatted(selected)} · ${d.plan.length - completed(d)} left</p>
  <ol class="lineup">${d.plan.map((x) => `<li><button class="link" data-guide="${x.id}">${esc(catalog[x.id].name)}</button><b>${x.done ? "✓ Done" : dose(x)}</b></li>`).join("")}</ol>
- <div class="tip">${resume ? "Resume where you left off. Warm up again if you’ve had a long break." : plannedWarm ? "Start at an easy pace. The first five minutes are your warm-up." : "Ease in with five minutes of gentle movement before your first set."}</div>
+ <div class="tip">${resume ? "After a long break, warm up again." : plannedWarm ? "Start easy. The first 5 minutes are your warm-up." : "Warm up gently for 5 minutes."}</div>
  <div class="step-actions">${plannedWarm && !resume ? "" : '<button data-step="warm" class="secondary">Warm up · 5 min</button>'}<button class="primary" data-step="go">${resume ? "Resume session" : plannedWarm ? "Start warm-up" : "Already warm · Start"}</button></div>
- ${!resume ? '<button class="link" data-step="change">Want something different today?</button>' : ""}
+ ${!resume ? '<button class="link" data-step="change">Change workout</button>' : ""}
  <div>${soundToggle()}</div>${musicBar()}`;
   session.showModal();
   el("moveName").focus({ preventScroll: true });

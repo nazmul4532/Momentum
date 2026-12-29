@@ -60,6 +60,11 @@ for (const name of [
 ])
   run(fs.readFileSync(path.join(__dirname, "../web/" + name + ".js"), "utf8"));
 assert.match(document.querySelector("#content").innerHTML, /Workout routine/);
+const row = run("exerciseRow(item('floor'), 2)");
+assert.match(row, /data-guide="floor"/);
+assert.match(row, /data-kg="2"/);
+assert.doesNotMatch(row, /Planned|How to do it/);
+assert.doesNotMatch(run("exerciseRow(item('bird'), 3)"), /data-kg/);
 assert.equal(run("defaultPlan('2026-12-28').length"), 7);
 assert.equal(run("defaultPlan('2027-01-03').length"), 0);
 assert.equal(run("defaultPlan('2026-12-31')[0].id"), "cycle");
