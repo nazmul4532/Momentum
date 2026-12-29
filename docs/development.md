@@ -16,7 +16,7 @@
 
 ## Build and check
 
-Read [Native Windows release](#native-windows-release) before setting up a new build environment. Use a current patched Windows x64 Python 3.14 release (at least 3.14.11), PowerShell and Node.js for tests. Run in the repository root.
+Read [Native Windows release](development.md#native-windows-release) before setting up a new build environment. Use a current patched Windows x64 Python 3.14 release (at least 3.14.11), PowerShell and Node.js for tests. Run in the repository root.
 
 ~~~powershell
 .\build.ps1
