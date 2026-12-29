@@ -45,7 +45,18 @@ Personal uses the default `main` branch. Review shared changes on `public-stagin
 
 ## GPU fallback
 
-The Windows task **Momentum - GPU relay** starts on sign-in. The PC opens an outbound [WebSocket](https://developers.cloudflare.com/durable-objects/best-practices/websockets/) over TLS to the Worker at `/relay`. A Durable Object coordinates one pending job. No port forwarding, public Ollama endpoint or job polling is needed. Windows protects the local pairing credential with DPAPI. Keep the matching RELAY_TOKEN in Worker secrets. For suspected compromise, disable fallback, stop the task, replace both credentials and disconnect any existing connection before re-enabling.
+The Windows task **Momentum - GPU relay** starts on sign-in. The PC opens an outbound [WebSocket](https://developers.cloudflare.com/durable-objects/best-practices/websockets/) over TLS to the Worker at `/relay`. A Durable Object coordinates one pending job. No port forwarding, public Ollama endpoint or job polling is needed. The Worker rejects unsigned requests before upgrading the connection. It checks a pairing token and verifies an ECDSA P-256 signature covering the method, URL and timestamp. Only the configured public key is accepted. A Durable Object transaction reserves each proof once with a 30-second freshness window. Keep the PC clock synchronized. Connections are selected by their enrolled key.
+
+### Enroll or replace a GPU host
+
+1. Disable fallback. End the relay task on the old PC and confirm its process has exited. Keep the old host disconnected during rotation.
+2. On the intended Windows account, create the MomentumRelay directory in local app data. Use a new high-entropy RELAY_TOKEN in Worker secrets and its DPAPI-protected local counterpart in relay.dpapi. Keep credentials out of source control, backups and logs.
+3. Run `python ops/pair_host.py` under that account. It generates or reuses signer.dpapi and prints only the public verifier. Configure this value as RELAY_PUBLIC_KEY in the deployment variables. For a suspected compromise, generate a new signer on a clean host. Reusing an existing signer does not rotate it.
+4. Deploy the new configuration, install the matching helper and verify its connection. Enable fallback and run the admin GPU test. An absent or mismatched verifier prevents new connections. If the PC is compromised, revoke both credentials and end existing connections before enabling access again.
+
+The credentials share one Windows trust boundary. Software running as the same Windows user may be able to use both. For a wider deployment, prefer hardware-backed non-exportable signing keys, a separate restricted OS account and an isolated GPU machine. Keep consent explicit and limit prompts to the minimum necessary. See [OWASP WebSocket guidance](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html) and [Cloudflare Web Crypto](https://developers.cloudflare.com/workers/runtime-apis/web-crypto/).
+
+### Admin and privacy controls
 
 **Admin → GPU fallback** controls the connection's ability to run jobs. Members must allow fallback in **Cloud account**. A provider failure can then send the request and its approved context to the PC. App quotas still apply. The host operator can read this text. Admin can test a fixed prompt with **Test local GPU only** or select **Test with GPU only** in Cloud account for this tab. Both skip Workers AI. Monitor job counts, latency and whole-device GPU readings in Admin.
 
