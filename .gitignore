@@ -58,3 +58,6 @@ Keys/
 
 !/tests/package.json
 !/tests/package-lock.json
+
+*.mmc
+CloudBackups/

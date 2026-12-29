@@ -52,6 +52,7 @@ try {
         return el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
       }),id+" close hidden at "+width);
       await close.click();
+      if(id==="session") await page.locator('.day[aria-current="date"]').click();
     }
   }
   // Simulate an abrupt interruption by resuming from a durable timer snapshot.
