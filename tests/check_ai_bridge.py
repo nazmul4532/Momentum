@@ -279,6 +279,24 @@ try:
         assert "Rhythm lab" in system and '"Admin":' not in system
         assert chat["context"] not in system
 
+    for owner in (True, False):
+        with patch.object(
+            server, "optional_tool", return_value=("app", "app_help")
+        ), patch.object(server, "local_chat") as call:
+            answer = server.companion_reply(
+                "test",
+                server.chat_messages({}),
+                "Can I get into my wife's diary?",
+                {"Journal": "Private writing"},
+                True,
+                owner,
+                False,
+            )
+            assert (
+                set(answer) == {"reply"} and "Journals are private" in answer["reply"]
+            )
+            call.assert_not_called()
+
     with patch.object(server, "local_chat", return_value=select("access")):
         with send_chat(auth) as r:
             assert json.load(r)["destination"] == "Admin"

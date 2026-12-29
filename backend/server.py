@@ -316,16 +316,26 @@ def companion_reply(model, turns, prompt, menu, interactive, owner, remote):
         )
     # Scope personal lookups to the signed-in user even when the model confuses pronouns.
     other = re.search(
-        r"\b(his|her|their|someone else|another user|wife|husband|brother|sister|friend|cousin|partner)\b|\w[’']s\s+(?:activity|progress|workouts?|badges?|xp|journal)",
+        r"\b(his|her|their|someone else|another user|wife|husband|brother|sister|friend|cousin|partner)\b|\w[’']s\s+(?:activity|progress|workouts?|badges?|xp|journal|diary)",
         prompt,
         re.I,
     )
+    if (
+        other
+        and re.search(r"\b(journal|diary|diaries)\b", prompt, re.I)
+        and re.search(
+            r"\b(open|read|see|view|access|get into|show|edit|write in|look at|look up|check)\b",
+            prompt,
+            re.I,
+        )
+    ):
+        return {
+            "reply": "Journals are private. I can’t read or edit them. Only the account holder can open their own entries."
+        }
     if other and (
         tool in ("progress", "badges")
         or re.search(r"\b(show|read|see|look up|check|view|access)\b", prompt, re.I)
-        and re.search(
-            r"\b(badges?|xp|journal|workout history|activity totals)\b", prompt, re.I
-        )
+        and re.search(r"\b(badges?|xp|workout history|activity totals)\b", prompt, re.I)
     ):
         return {
             "reply": "I can only show your own activity. Other people can share their results from their accounts. I can’t read anyone’s journal."
