@@ -62,17 +62,17 @@ function renderHistory() {
   }</section>`;
 }
 function renderCoach() {
-  let mode = state.profile.mode;
-  return `<div class="layout"><section class="card"><div class="card-head"><div><h2>${mode === "ai" ? "Local AI companion" : "Offline workout coach"}</h2><p>${mode === "ai" ? (connected ? "Ready · " + esc(state.profile.model || "choose a model") : "Model unavailable · check Profile") : "Built-in rules · no AI or internet needed"}</p></div><button class="secondary" data-act="settings">Configure</button></div><p class="coachStyle">${styleText(state.profile)}</p><div class="tip">Suggestions are for ${formatted(selected)}. They won't change your routine until you apply them. This is not medical advice.</div><div class="chat" id="chatLog">${messages.length ? messages.map((m) => `<div class="bubble ${m.role === "user" ? "user" : ""}">${esc(m.text)}</div>`).join("") : '<div class="bubble">Hi! Want to make today’s workout shorter or easier? I can help adapt it to your equipment and energy.</div>'}${busy ? '<div class="bubble">Planning your session… The first reply can take a minute.</div>' : ""}</div>
+  const model =
+    state.profile.mode === "ai"
+      ? state.profile.model || "Choose a model"
+      : "Offline workout coach";
+  return `<details class="coachContext"><summary>${esc(model)} · ${esc(styleText(state.profile))}</summary>
+ <p>${esc(routineText(getDay().plan))}</p>${memoryPanel()}</details>
+ <div id="chatLog" role="log">${messages.length ? messages.map((m) => `<div class="bubble ${m.role === "user" ? "user" : ""}">${esc(m.text)}</div>`).join("") : '<div class="bubble">How are you feeling? I can adjust one workout or plan several days. You’ll see a preview before anything changes.</div>'}
+ ${busy ? '<div class="bubble">Planning… The first reply can take a minute.</div>' : ""}</div>
+ ${schedulePreview()}
  ${proposal ? `<div class="proposal"><h3>Suggested routine</h3>${scopeLabel()}<ul>${proposal.length ? proposal.map((x) => `<li><button class="link" data-guide="${x.id}" data-tempo="${x.tempo || "normal"}">${esc(catalog[x.id].name)}</button> — ${dose(x)}${x.tempo === "slow" ? " · slow" : x.tempo === "pause" ? " · pause" : ""}</li>`).join("") : "<li>Rest day</li>"}</ul><p>Applying replaces the selected routine and resets its checkmarks and weights. Other logs stay intact.</p><div class="chips">${pendingStyle?.scope === "weeks" ? "" : '<button class="primary" data-act="apply">' + (pendingStyle?.scope === "save" ? "Apply & update Profile" : "Apply this day only") + "</button>"}${(!pendingStyle || pendingStyle.scope === "weeks") && selected >= today() && !/pain|injur|dizz|chest (?:pressure|tight|hurt|ache|discomfort)|faint|breathless|sick/i.test(messages.filter((m) => m.role === "user").at(-1)?.text || "") ? '<button class="secondary" data-act="replan">Review coming weeks</button>' : ""}<button class="secondary" data-act="dismiss">Dismiss</button></div></div>` : ""}
- <div class="chips">${["I only have 15 minutes", "Make it easier", "Switch to cycling", "Give me a rest day", "Use bodyweight only"].map((t) => `<button class="secondary" data-act="prompt" data-prompt="${esc(t)}" ${busy ? "disabled" : ""}>${t}</button>`).join("")}</div><form id="chatForm"><textarea id="prompt" rows="3" maxlength="1000" required placeholder="Ask to adjust your workout…"></textarea><button class="primary" type="submit" style="margin-top:9px" ${busy ? "disabled" : ""}>Send message</button></form></section><div class="stack"><div class="card milestones"><div class="card-head"><h2>Next milestone</h2></div>${journey()}${badgeShelf(progressFor(), true)}</div><section class="card"><h2>Current routine</h2><p>${planName(getDay())}</p>${
-   getDay()
-     .plan.map(
-       (x) =>
-         `<div class="history-row"><span>${esc(catalog[x.id].name)}</span><strong>${dose(x)}</strong></div>`,
-     )
-     .join("") || "<p>Rest day.</p>"
- }</section>${memoryPanel()}<section class="card"><h2>Free & private</h2><p>Offline mode uses simple, predictable rules. Enable Ollama in Profile for free local conversational AI. No paid API key required.</p><button class="secondary" data-act="settings">AI settings</button></section></div></div>`;
+ ${!busy && !proposal && !currentSchedule() ? `<div class="chips">${["Plan the next 5 days", "I only have 15 minutes", "Make it easier", "Use bodyweight only", "Give me a rest day"].map((t) => `<button class="secondary" data-act="prompt" data-prompt="${esc(t)}">${t}</button>`).join("")}</div>` : ""}`;
 }
 function checkpointText() {
   const c = identity.checkpoint;

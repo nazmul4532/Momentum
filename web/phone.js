@@ -147,16 +147,7 @@ async function profileDialog() {
         }
       }
     };
-  el("logout").onclick = async () => {
-    if (await flush()) {
-      try {
-        await account("logout");
-        leave();
-      } catch (err) {
-        warn(err);
-      }
-    }
-  };
+  el("logout").onclick = () => signOut(warn);
   if (identity.googleOnly) {
     const form = el("passwordForm");
     if (phone) form.closest("details").hidden = true;
@@ -261,7 +252,30 @@ async function profileDialog() {
 }
 el("syncLabel").hidden = !ownerPC;
 el("syncLabel").onclick = phoneLink;
-el("profileButton").textContent = "Account · " + identity.name;
+async function signOut(warn) {
+  if (await flush()) {
+    try {
+      await account("logout");
+      leave();
+    } catch (err) {
+      warn(err);
+    }
+  }
+}
+el("menuLogout").onclick = () => signOut((err) => notify(err.message));
+el("avatar").textContent = identity.name.slice(0, 1).toUpperCase();
+el("userName").textContent = el("menuName").textContent = identity.name;
+el("userMenu").addEventListener("click", (e) => {
+  if (e.target.closest("button")) el("userMenu").hidePopover();
+});
+el("userMenu").addEventListener("beforetoggle", (e) => {
+  if (e.newState === "open") {
+    const r = el("userButton").getBoundingClientRect();
+    el("userMenu").style.top =
+      Math.max(8, Math.min(r.bottom + 6, innerHeight - 222)) + "px";
+    el("userMenu").style.right = Math.max(8, innerWidth - r.right) + "px";
+  }
+});
 el("profileButton").onclick = profileDialog;
 
 el("toggleTools").onclick = () => {

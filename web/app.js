@@ -108,6 +108,7 @@ function dose(x) {
 function setDate(s) {
   if (!validDate(s)) return;
   if (selected !== s) {
+    $("#prompt").value = "";
     proposal = null;
     messages = [];
     requestVersion++;
@@ -117,11 +118,34 @@ function setDate(s) {
   selected = s;
   render();
 }
+function paintCoach() {
+  $("#coachDate").textContent = formatted(selected, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+  const stream = $("#coachStream");
+  stream.innerHTML = renderCoach();
+  $("#chatForm button").disabled = busy;
+  const preview = stream.querySelector(".proposal");
+  stream.scrollTop =
+    preview && preview.offsetHeight > stream.clientHeight
+      ? preview.offsetTop - stream.offsetTop
+      : stream.scrollHeight;
+  if (typeof syncTools === "function") syncTools();
+}
 function navigate(v) {
+  if (v === "coach") {
+    const panel = $("#coachPanel");
+    if (!panel.open) panel.showModal();
+    paintCoach();
+    return;
+  }
+  if ($("#coachPanel").open) $("#coachPanel").close();
   view = v;
   render();
-  if ((v === "coach" || v === "settings") && state.profile.mode === "ai")
-    refreshModels();
+  if (v === "settings" && state.profile.mode === "ai") refreshModels();
 }
 function render() {
   applyProfile();
@@ -139,7 +163,6 @@ function render() {
   $("#heading").textContent = {
     today: "Your training day",
     history: "Your progress",
-    coach: "Your workout coach",
     settings: "Profile & settings",
   }[view];
   $("#subheading").textContent = {
@@ -147,7 +170,6 @@ function render() {
       ? "Let’s keep moving, " + state.profile.name + "."
       : "A little progress, every day.",
     history: "See what you’ve actually done, one day at a time.",
-    coach: "Adjust the plan to fit your day, not the other way around.",
     settings: "Your goals, companion and data preferences.",
   }[view];
   if (typeof syncTools === "function") syncTools();
@@ -158,9 +180,9 @@ function render() {
     {
       today: renderToday,
       history: renderHistory,
-      coach: renderCoach,
       settings: renderSettings,
     }[view]();
+  if ($("#coachPanel").open) paintCoach();
 }
 function exportData() {
   let b = new Blob([JSON.stringify(state, null, 2)], {
@@ -228,7 +250,9 @@ document.addEventListener("click", (e) => {
         notify("Suggested routine applied");
       }
     }
+    if (a === "applySchedule") applySchedule();
     if (a === "dismiss") {
+      schedule = null;
       proposal = null;
       render();
     }
@@ -380,12 +404,22 @@ document.addEventListener("submit", (e) => {
 function openCoachSetup() {
   if (location.hash !== "#setup-coach") return;
   history.replaceState(null, "", location.pathname);
-  view = "coach";
-  render();
+  navigate("coach");
   refreshModels(true);
 }
 render();
 if (typeof window !== "undefined") {
+  $("#coachPanel").addEventListener("click", (event) => {
+    if (event.target !== event.currentTarget) return;
+    const r = event.target.getBoundingClientRect();
+    if (
+      event.clientX < r.left ||
+      event.clientY < r.top ||
+      event.clientX > r.right ||
+      event.clientY > r.bottom
+    )
+      event.target.close();
+  });
   window.addEventListener("hashchange", openCoachSetup);
   if (location.hash === "#setup-coach") openCoachSetup();
   else refreshModels(!storageError && !identity.state);

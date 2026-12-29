@@ -10,6 +10,7 @@ const node = () => ({
   innerHTML: "",
   value: "",
   classList: { toggle() {}, add() {}, remove() {} },
+  querySelector() { return null; },
   showModal() {},
   close() {},
 });
@@ -51,6 +52,8 @@ for (const name of [
   "views",
   "editor",
   "coach",
+  "replan",
+  "schedule",
   "app",
 ])
   run(fs.readFileSync(path.join(__dirname, "../web/" + name + ".js"), "utf8"));
@@ -94,9 +97,18 @@ assert.match(
   document.querySelector("#content").innerHTML,
   /Export JSON backup/,
 );
+const datesFor = text => Array.from(run("requestedDates("+JSON.stringify(text)+",'2026-12-29')") || []);
+const newYear=["2026-12-30","2026-12-31","2027-01-01","2027-01-02","2027-01-03"];
+for(const text of ["I don't want this for just today, I want it for Dec 30 Dec 31 Jan 1 Jan 2 and Jan 3.","Dec 30 through Jan 3","Dec 30, 31, Jan 1, 2 and 3","2026-12-30 to 2027-01-03","Wednesday to Sunday"])assert.deepEqual(datesFor(text),newYear);
+assert.deepEqual(datesFor("Jan 1-3"),newYear.slice(2));
+assert.deepEqual(datesFor("Dec 30 and Jan 3"),[newYear[0],newYear[4]]);
+assert.deepEqual(datesFor("Feb 30 through Mar 3"),[]);
+assert.deepEqual(datesFor("next 22 days"),[]);
+assert.equal(run("protectPlan({plan:[{kg:'',completedSets:1}]})"),true);
+console.log("PASS: cross-year schedules, specific dates, invalid ranges and partial set protection");
 run("navigate('coach')");
 assert.match(
-  document.querySelector("#content").innerHTML,
+  document.querySelector("#coachStream").innerHTML,
   /Offline workout coach/,
 );
 run("proposal=[item('walk',1,0,10)];setDate('2026-12-29')");

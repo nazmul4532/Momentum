@@ -185,7 +185,7 @@ async function refreshModels(setup = false) {
     connected = false;
     models = [];
   }
-  if (view === "settings" || view === "coach") {
+  if (view === "settings") {
     const focus = document.activeElement;
     if (view === "settings" && focus?.closest?.("#settingsForm")) return;
     const draft = $("#prompt")?.value;
@@ -202,16 +202,32 @@ async function sendCoach(t, feedback = null) {
     /pain|injur|dizz|chest (?:pressure|tight|hurt|ache|discomfort)|faint|breathless|sick/i.test(
       t,
     );
+  const prior = currentSchedule();
+  const followUp =
+    prior &&
+    !feedback &&
+    !exact &&
+    !safe &&
+    !/\b(today|tomorrow|only one day)\b/i.test(t) &&
+    /\b(easier|shorter|change|replace|swap|these|those|them|instead|rest|bodyweight|equipment|dumbbells?|freehand|no jumping)\b/i.test(
+      t,
+    );
   const style = safe
     ? base
-    : requestedStyle(feedback ? feedback.note : t, base, exact);
+    : requestedStyle(
+        feedback ? feedback.note : t,
+        followUp ? prior.style : base,
+        exact,
+      );
+  const explicit = safe || feedback || exact ? null : requestedDates(t);
+  const dates = explicit || (followUp ? prior.dates : null);
   let decision = null;
   if (
     exact?.plan !== null &&
     styleText(style) !== styleText(base) &&
     typeof window !== "undefined"
   ) {
-    const scope = await preferencePrompt(style);
+    const scope = await preferencePrompt(style, dates);
     if (!scope) {
       if (feedback) {
         el("prompt").value = t;
@@ -221,11 +237,20 @@ async function sendCoach(t, feedback = null) {
     }
     decision = { style, scope };
   }
+  if ($("#prompt").value.trim() === t) $("#prompt").value = "";
   pendingStyle = decision;
   proposal = null;
   messages.push({ role: "user", text: t });
   coachDay = selected;
   let token = ++requestVersion;
+  if (dates)
+    return planDates(
+      dates,
+      t,
+      style,
+      token,
+      followUp && !explicit ? prior : null,
+    );
   if (
     state.profile.mode === "offline" ||
     exact ||
@@ -289,7 +314,7 @@ async function sendCoach(t, feedback = null) {
     }
     messages.push({ role: "assistant", text: a.reply });
     proposal = a.plan;
-    render();
+    paintCoach();
     return;
   }
   if (
@@ -300,7 +325,7 @@ async function sendCoach(t, feedback = null) {
     let a = offlineAnswer(t);
     messages.push({ role: "assistant", text: a.reply });
     proposal = a.plan;
-    render();
+    paintCoach();
     return;
   }
   if (!state.profile.model) {
@@ -308,11 +333,11 @@ async function sendCoach(t, feedback = null) {
       role: "assistant",
       text: "Choose a downloaded Ollama model in Profile first, or switch to offline mode.",
     });
-    render();
+    paintCoach();
     return;
   }
   busy = true;
-  render();
+  paintCoach();
   try {
     const memory = coachingMemory();
     memory.trainingStyle = style;
@@ -448,9 +473,7 @@ async function sendCoach(t, feedback = null) {
   } finally {
     if (token === requestVersion) {
       busy = false;
-      render();
-      let l = $("#chatLog");
-      if (l) l.scrollTop = l.scrollHeight;
+      paintCoach();
     }
   }
 }

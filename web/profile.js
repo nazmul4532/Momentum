@@ -354,7 +354,7 @@ function requestedStyle(text, base, exact) {
   s.equipment = [...allowed];
   return targets.length ? withFocus(s, targets) : selectedStyle(s);
 }
-function preferencePrompt(s) {
+function preferencePrompt(s, dates = null) {
   const box = el("styleScope");
   return new Promise((resolve) => {
     let scope = null;
@@ -365,20 +365,22 @@ function preferencePrompt(s) {
       styleText(s) +
       (s.quiet ? "" : state.profile.quiet ? " · Jumping allowed" : "") +
       "</b></p>" +
-      '<button class="secondary" data-scope="day">Just ' +
-      esc(
-        formatted(selected, {
-          weekday: "short",
-          day: "numeric",
-          month: "short",
-        }),
-      ) +
-      "<small>Keep my usual preferences afterward.</small></button>" +
-      (selected >= today()
-        ? '<button class="secondary" data-scope="weeks">Review coming weeks<small>Preview through ' +
-          esc(formatted(weekKeys(shift(selected, 14)).at(-1))) +
-          '. Keep my profile.</small></button><button class="secondary" data-scope="save">Make this my default<small>Update Profile when I apply this day. Keep saved plans.</small></button>'
-        : "") +
+      (dates
+        ? '<button class="secondary" data-scope="dates">Just the requested dates<small>Keep my usual preferences afterward.</small></button><button class="secondary" data-scope="save">Make this my default<small>Update Profile when I apply the schedule.</small></button>'
+        : '<button class="secondary" data-scope="day">Just ' +
+          esc(
+            formatted(selected, {
+              weekday: "short",
+              day: "numeric",
+              month: "short",
+            }),
+          ) +
+          "<small>Keep my usual preferences afterward.</small></button>" +
+          (selected >= today()
+            ? '<button class="secondary" data-scope="weeks">Review coming weeks<small>Preview through ' +
+              esc(formatted(weekKeys(shift(selected, 14)).at(-1))) +
+              '. Keep my profile.</small></button><button class="secondary" data-scope="save">Make this my default<small>Update Profile when I apply this day. Keep saved plans.</small></button>'
+            : "")) +
       '<button data-scope="" class="link">Cancel</button>';
     box.onclick = (e) => {
       const btn = e.target.closest("[data-scope]");
@@ -398,6 +400,7 @@ function scopeLabel() {
     styleText(pendingStyle.style) +
     " · " +
     {
+      dates: "Requested dates only",
       day: "Selected day only",
       weeks: "Review coming weeks before saving",
       save: "Update Profile on apply",

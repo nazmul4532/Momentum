@@ -28,6 +28,7 @@ const assets = [
   "editor",
   "coach",
   "replan",
+  "schedule",
   "diary",
   "app",
 ];

@@ -20,7 +20,9 @@ function protectPlan(day) {
     !!day &&
     (day.touched ||
       day.sessions?.length ||
-      day.plan.some((x) => x.done || x.logged || x.kg !== ""))
+      day.plan.some(
+        (x) => x.done || x.logged || x.completedSets || x.part || x.kg !== "",
+      ))
   );
 }
 function summarizePlan(plan) {

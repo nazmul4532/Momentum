@@ -48,3 +48,19 @@ for entry in schema["properties"].values():
         {"dumbbells", "lightweights", "foundation", "bike", "walk", "armday"}
     )
 print("PASS: equipment restrictions in weekly model choices")
+dates = ["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"]
+slots = [
+    dict(date=d, kind=k)
+    for d, k in zip(dates, ["strength", "cardio", "strength", "easy", "cardio"])
+]
+_, prompt, schema = week_request(dict(minutes=20, strength=3, slots=slots))
+assert json.loads(prompt)["dates"] == dates
+sample = {k: v["enum"][0] for k, v in schema["properties"].items()}
+assert len(week_result(sample, schema)["blocks"]) == 5
+for invalid in ([], slots[::-1], slots * 5, [dict(date="2027-02-30", kind="easy")]):
+    try:
+        week_request(dict(minutes=20, strength=3, slots=invalid))
+    except ValueError:
+        continue
+    raise AssertionError("Invalid schedule accepted")
+print("PASS: dated Gemma schedule and slot validation")

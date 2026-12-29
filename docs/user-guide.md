@@ -2,6 +2,14 @@
 
 [Home](../README.md) · [First launch](getting-started.md) · [Accounts and phones](accounts-and-phones.md) · [Backup policy](backups.md)
 
+## Find your way around
+
+Use **Today**, **Progress** and **Journal** in the sidebar or phone navigation bar. Open your initial at the top right for **Profile & settings**, **Account & security** or **Sign out**. **Begin workout** stays on the training card.
+
+Open **Coach** at the bottom right. Close it with × or Escape and reopen it on the same date to continue. Changing dates clears the conversation. Expand the equipment summary to see your current routine and coaching memory.
+
+Ask “Plan different workouts for Dec 30 through Jan 3”, “Plan Monday, Wednesday and Friday” or “Plan the next 5 days”. The last example starts on the selected date. Named dates, ISO dates and ranges support up to 21 days per preview. Coach rotates muscle groups and spaces out strength sessions. Gemma picks from training blocks when available. The offline planner works without Gemma. Expand dates to check exercises, ask “Make them easier” to revise the preview, then apply or dismiss it. Past dates, logged sessions and manual edits stay unchanged. Applying a schedule marks those dates as edited.
+
 ## Plan your week
 
 In **Profile → Customize**, tick as many equipment and workout interests as you want. Choosing walking or cycling also selects the treadmill or bike. Removing either machine clears its matching interest. Bodyweight warm-ups stay available. **Balanced variety** clears specific interests. In the weekly planner leave **My profile** selected to rotate your choices across strength and cardio slots. A direct override in that menu applies only to the week under review.
