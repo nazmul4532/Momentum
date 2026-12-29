@@ -13,15 +13,18 @@ function timeLabel(d) {
 function loadField(x, i, day = selected) {
   const c = catalog[x.id];
   if (!c.equipment?.startsWith("Dumbbell")) return "";
-  let last;
-  for (const date of Object.keys(state.days).filter(k => k < day && k <= today()).sort().reverse()) {
-    last = state.days[date].plan.find(m => m.id === x.id && m.done && Number(m.kg) > 0);
-    if (last) break;
-  }
+  const advice = loadAdvice(x, day);
+  const hint = advice?.label === "Use" && !x.done ? advice.kg : "Add";
   const unit = c.equipment === "Dumbbells" ? "kg each" : "kg";
-  return `<div class="loadField"><label><input aria-label="Weight per dumbbell in kg for ${esc(c.name)}" data-kg="${i}" data-day="${esc(day)}" type="number" inputmode="decimal" min="0" max="200" step="0.1" placeholder="Add" value="${esc(x.kg)}">${unit}</label>
-    ${last ? `<button type="button" class="link reuseLoad" data-last="${Number(last.kg)}" aria-label="Use previous weight of ${Number(last.kg)} kg">Last ${Number(last.kg)} ↺</button>` : ""}
+  return `<div class="loadField"><label><input aria-label="Weight per dumbbell in kg for ${esc(c.name)}" data-kg="${i}" data-day="${esc(day)}" type="number" inputmode="decimal" min="0" max="200" step="0.1" placeholder="${hint}" value="${esc(x.kg)}">${unit}</label>
+    ${advice ? `<button type="button" class="link reuseLoad" ${x.kg !== "" || x.done ? "hidden" : ""} data-last="${advice.kg}" title="${advice.reason}" aria-label="Use ${advice.kg} kg for ${esc(c.name)}. ${advice.reason}">${advice.label} ${advice.kg} kg</button>` : ""}
   </div>`;
+}
+function previewLoad(x, day = selected) {
+  if (!availableLoads().length) return "";
+  const advice = loadAdvice(x, day);
+  if (!advice) return "";
+  return " · " + advice.kg + (catalog[x.id].equipment === "Dumbbells" ? " kg each" : " kg");
 }
 function exerciseRow(x, i) {
   const name = esc(catalog[x.id].name);
@@ -107,7 +110,7 @@ function renderCoach() {
  ${aiBlock()?'<p class="tip" role="status">'+esc(aiBlock())+'</p>':""}${reportPicker()}<div id="chatLog" role="log">${messages.length ? messages.map((m, i) => `<div class="bubble ${m.role === "user" ? "user" : ""}">${coachText(m)}${m.role === "user" && state.personal?.enabled ? `<button class="remember" data-remember="${i}">Remember</button>` : ""}${companionExtras(m, i)}</div>`).join("") : aiBlock() ? "" : state.profile.mode === "ai" ? '<div class="bubble">How are you feeling about training today?</div>' : '<div class="bubble">Open chat requires local AI.</div>'}
  ${busy ? '<div class="bubble thinking" role="status"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>Thinking…<small>Feel free to minimize Coach.</small></div>' : ""}</div>
  ${schedulePreview()}
- ${proposal ? `<div class="proposal"><h3>Suggested routine</h3>${scopeLabel()}<ul>${proposal.length ? proposal.map((x) => `<li><button class="link" data-guide="${x.id}" data-tempo="${x.tempo || "normal"}">${esc(catalog[x.id].name)}</button> — ${dose(x)}${x.tempo === "slow" ? " · slow" : x.tempo === "pause" ? " · pause" : ""}</li>`).join("") : "<li>Rest day</li>"}</ul><p>Replacing this routine clears its checkmarks and weights.</p><div class="chips">${pendingStyle?.scope === "weeks" ? "" : '<button class="primary" data-act="apply">' + (pendingStyle?.scope === "save" ? "Apply & update Profile" : "Apply to this day") + "</button>"}${(!pendingStyle || pendingStyle.scope === "weeks") && selected >= today() && !/pain|injur|dizz|chest (?:pressure|tight|hurt|ache|discomfort)|faint|breathless|sick/i.test(messages.filter((m) => !m.chat && m.role === "user").at(-1)?.text || "") ? '<button class="secondary" data-act="replan">Review coming weeks</button>' : ""}<button class="secondary" data-act="dismiss">Dismiss</button></div></div>` : ""}
+ ${proposal ? `<div class="proposal"><h3>Suggested routine</h3>${scopeLabel()}<ul>${proposal.length ? proposal.map((x) => `<li><button class="link" data-guide="${x.id}" data-tempo="${x.tempo || "normal"}">${esc(catalog[x.id].name)}</button> — ${dose(x)}${previewLoad(x)}${x.tempo === "slow" ? " · slow" : x.tempo === "pause" ? " · pause" : ""}</li>`).join("") : "<li>Rest day</li>"}</ul><p>Replacing this routine clears its checkmarks and weights.</p><div class="chips">${pendingStyle?.scope === "weeks" ? "" : '<button class="primary" data-act="apply">' + (pendingStyle?.scope === "save" ? "Apply & update Profile" : "Apply to this day") + "</button>"}${(!pendingStyle || pendingStyle.scope === "weeks") && selected >= today() && !/pain|injur|dizz|chest (?:pressure|tight|hurt|ache|discomfort)|faint|breathless|sick/i.test(messages.filter((m) => !m.chat && m.role === "user").at(-1)?.text || "") ? '<button class="secondary" data-act="replan">Review coming weeks</button>' : ""}<button class="secondary" data-act="dismiss">Dismiss</button></div></div>` : ""}
  ${
    !messages.length && !busy && !proposal && !currentSchedule()
      ? `<div class="chips quickPrompts">${[

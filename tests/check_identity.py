@@ -38,6 +38,7 @@ with tempfile.TemporaryDirectory() as folder:
         },
         profile=dict(
             cat="Miso",
+            dumbbellKg=[5, 2.5, 5],
             catStyle="Headband",
             coat="Midnight",
             myCats=[
@@ -66,6 +67,7 @@ with tempfile.TemporaryDirectory() as folder:
         and result["profile"]["myCats"][0]["markings"] == "Tabby"
         and result["profile"]["catStyle"] == "Headband"
         and result["profile"]["myCats"][0]["catStyle"] == "Detailed"
+        and result["profile"]["dumbbellKg"] == [2.5, 5]
         and result["profile"]["coat"] == "Midnight"
         and result["profile"]["pawPower"] is False
         and result["profile"]["equipment"] == ["Freehand", "Dumbbells"]

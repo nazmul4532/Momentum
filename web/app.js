@@ -235,6 +235,12 @@ function exportData() {
   notify("Backup exported");
 }
 document.addEventListener("click", async (e) => {
+  const rack = e.target.closest("[data-rack-turn]");
+  if (rack) {
+    const sizes = messages[+rack.dataset.rackTurn]?.inventory;
+    if (sizes) openProfile(false, sizes);
+    return;
+  }
   const reuse = e.target.closest(".reuseLoad");
   if (reuse) {
     const input = reuse.parentElement.querySelector("input");
@@ -449,6 +455,8 @@ function recordLoad(t) {
   }
   const day = t.dataset.day, i = +t.dataset.kg;
   const value = t.value === "" ? "" : clampDecimal(t.value, 0, 200);
+  const suggestion = t.closest(".loadField").querySelector(".reuseLoad");
+  if (suggestion) suggestion.hidden = value !== "" || getDay(day).plan[i].done;
   if (getDay(day).plan[i].kg === value) return;
   writeDay(day).plan[i].kg = value;
   persist();

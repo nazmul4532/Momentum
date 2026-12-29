@@ -85,6 +85,30 @@ function progressionHistory(logs) {
   }
   return eligible;
 }
+// A suggestion is derived, never written to a workout until the user confirms.
+function loadAdvice(x, day, rack = availableLoads()) {
+  if (!reportAccess().history || !catalog[x.id]?.equipment?.startsWith("Dumbbell")) return null;
+  const dates = Object.keys(state.days).filter(k => k < day && k <= today()).sort().reverse();
+  for (const date of dates) {
+    const session = state.days[date];
+    const completed = session.plan.filter(m => m.id === x.id && m.done);
+    if (!completed.length) continue;
+    const last = completed[0];
+    const kg = Number(last.kg);
+    if (completed.length !== 1 || !(kg > 0)) return null;
+    if (!rack.length) return { kg, label: "Last", reason: "Last recorded" };
+    if (date < shift(day, -28)) return null;
+    const harder = x.sets > last.sets || x.reps > last.reps ||
+      (x.tempo || "normal") !== (last.tempo || "normal");
+    const ease = session.effort === "hard" || harder;
+    const size = rack.filter(n => ease ? n < kg : n <= kg).at(-1);
+    if (!size) return null;
+    return { kg: size, label: "Use", reason: session.effort === "hard" ?
+      "Easier after a hard session" : harder ? "Lighter for a changed routine" :
+      size === kg ? "Same as last time" : "Closest lighter size" };
+  }
+  return null;
+}
 function coachingMemory(end = selected) {
   const last = end > today() ? today() : end;
   const days = Object.keys(state.days)
@@ -129,6 +153,7 @@ function coachingMemory(end = selected) {
   return {
     companion: coachPreferences(),
     trainingStyle: trainingStyle(),
+    availableDumbbellsKg: availableLoads(),
     completedDays: done.length,
     daysLogged: logs.length,
     lastRatings: rated,
@@ -144,7 +169,7 @@ function coachingMemory(end = selected) {
       effort: d.effort || "unrated",
       activeMinutes: activeMinutes(d),
     })),
-    kgPerDumbbell: loads,
+    kgPerDumbbell: reportAccess().history ? loads : {},
   };
 }
 function memoryPanel() {

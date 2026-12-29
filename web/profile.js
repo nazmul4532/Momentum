@@ -88,6 +88,21 @@ function styleForSlot(s, strength, slot) {
   };
 }
 const themes = ["System", "Light", "Dark"];
+// Kilograms per dumbbell. Reject ranges and malformed lists instead of guessing.
+function dumbbellSizes(value) {
+  if (Array.isArray(value)) {
+    if (!value.every(n => typeof n === "number")) return null;
+    value = value.join(",");
+  }
+  if (typeof value !== "string" || value.length > 240) return null;
+  if (!value.trim()) return [];
+  const list = value.trim().split(/\s*(?:,|;|\s+)\s*/);
+  if (list.length > 32 || !list.every(v => /^\d{1,3}(?:\.\d)?$/.test(v) && +v > 0 && +v <= 200)) return null;
+  return [...new Set(list.map(Number))].sort((a,b) => a-b);
+}
+function availableLoads(style = trainingStyle()) {
+  return style.equipment?.includes("Dumbbells") ? state.profile.dumbbellKg || [] : [];
+}
 function profileOptions(p = {}) {
   const one = (choices, v) => (choices.includes(v) ? v : choices[0]);
   const level = (key, n) =>
@@ -98,6 +113,7 @@ function profileOptions(p = {}) {
     setup: p.setup === true,
     ...selectedStyle(p),
     theme: one(themes, p.theme),
+    dumbbellKg: dumbbellSizes(p.dumbbellKg) || [],
     pawPower: p.pawPower !== false,
     musicLevel: level("musicLevel", 60),
     cueLevel: level("cueLevel", 75),
@@ -141,7 +157,7 @@ function profileCard() {
   const p = state.profile;
   return `<section class="card profileTop"><div><h2>${esc(p.name || "Your preferences")}</h2><p>${styleText(p)} · ${p.restSeconds}s rest</p><p>${p.theme} theme · Music ${p.musicLevel}% · Timer ${p.cueLevel}%</p></div><button class="primary" id="customize" data-act="customize">Customize</button></section>`;
 }
-function openProfile(first = false) {
+function openProfile(first = false, inventory = null) {
   const box = el("customProfile"),
     p = state.profile;
   const tiles = (name, label, options) =>
@@ -155,6 +171,10 @@ function openProfile(first = false) {
   box.innerHTML = `<form id="preferencesForm"><header><div><small>${first ? "WELCOME TO MOMENTUM" : "MY PROFILE"}</small><h2 id="profileTitle">${first ? "How do you like to train?" : "Make it yours"}</h2></div><button type="button" class="close" aria-label="Close" data-cancel>×</button></header>
  <div class="profileBody"><p>${first ? "Choose any that apply." : "New plans only. Saved workouts won’t change."}</p>
  ${multi("equipment", "Available equipment", equipmentOptions, p.equipment)}
+ <label id="rackField">Dumbbells · kg per hand
+   <input type="text" autocomplete="off" maxlength="240" name="dumbbellKg" placeholder="e.g. 2.5, 5, 7.5" value="${(inventory ?? p.dumbbellKg ?? []).join(", ")}">
+   <small>List each size once. AI receives these sizes with training preferences. Leave blank to clear.</small>
+ </label>
  <small id="gearHint" aria-live="polite"></small>
  ${multi("focuses", "Workout interests", focusOptions, p.focuses)}
  <small id="focusHint" aria-live="polite"></small>
@@ -195,6 +215,7 @@ function openProfile(first = false) {
   const option = (name, v) => inputs(name).find((el) => el.value === v);
   function update(message = "") {
     const v = draft();
+    el("rackField").hidden = fields.dumbbellKg.disabled = !v.equipment.includes("Dumbbells");
     el("gearHint").textContent =
       message || "Bodyweight warm-ups are always available.";
     el("focusHint").textContent = v.focuses.includes("Balanced variety")
@@ -206,6 +227,7 @@ function openProfile(first = false) {
   }
   form.oninput = (event) => {
     const { name, value, checked } = event.target;
+    if (name === "dumbbellKg") fields.dumbbellKg.setCustomValidity("");
     let message = "";
     if (name === "focuses") {
       if (checked && value === "Balanced variety") {
@@ -255,7 +277,13 @@ function openProfile(first = false) {
   };
   form.onsubmit = (e) => {
     e.preventDefault();
-    Object.assign(state.profile, profileOptions({ ...draft(), setup: true }));
+    const options = draft();
+    const sizes = el("rackField").hidden ? p.dumbbellKg : dumbbellSizes(options.dumbbellKg);
+    if (sizes === null) {
+      fields.dumbbellKg.setCustomValidity("Enter up to 32 sizes in kg (0.1–200), separated by commas. Use at most one decimal place.");
+      return fields.dumbbellKg.reportValidity();
+    }
+    Object.assign(state.profile, profileOptions({ ...options, dumbbellKg: sizes, setup: true }));
     requestVersion++;
     busy = false;
     proposal = null;
@@ -265,8 +293,10 @@ function openProfile(first = false) {
     render();
     notify("Preferences saved");
   };
+  if (inventory !== null) option("equipment", "Dumbbells").checked = true;
   update();
   box.showModal();
+  if (inventory !== null) fields.dumbbellKg.focus();
 }
 
 let pendingStyle = null;
