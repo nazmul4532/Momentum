@@ -78,6 +78,18 @@ function catLook(input = {}) {
 }
 function catSVG(input, happy = false) {
   const { coat, eyes, markings, scarf, fur } = catLook(input);
+  if (coat === "Midnight" && markings === "Solid" && fur === "Fluffy")
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+<g stroke="#10101c" stroke-width="4" stroke-linejoin="round">
+<path fill="#242432" d="M88 87Q119 94 104 61C100 51 113 46 116 60Q128 111 80 101"/>
+<path fill="#20202c" d="M34 68Q25 85 26 108H44L49 100H70L76 108H94Q96 84 85 66Z"/>
+<path fill="#3c3c50" d="M49 92q9-26 21 0" stroke="none"/>
+<path fill="#20202c" d="M15 44 17 9Q30 10 40 23 58 17 76 23 87 10 99 9L103 46Q119 86 59 84T15 44Z"/>
+<path fill="#353546" stroke="none" d="M20 62q13-18 36-5 22-14 44 5Q94 81 59 81T20 62"/>
+<path fill="${scarves[scarf]}" d="M14 31Q60 19 104 31L105 44Q58 34 13 44Z"/>
+<path stroke="${catEyes[eyes]}" d="${happy ? "M31 56q5-7 10 0m35 0q5-7 10 0" : "M36 51v6m45-6v6"}" stroke-width="7" stroke-linecap="round"/>
+<path stroke="#fff3d8" d="M48 63q5 10 11 0 5 10 11 0" fill="none" stroke-linecap="round"/>
+<path fill="${scarves[scarf]}" d="M39 81 59 99 82 81Q59 87 39 81Z"/></g></svg>`;
   const [base, stripe, light, highlight] = catCoats[coat],
     fluff = fur === "Fluffy",
     tabby = markings === "Tabby",
