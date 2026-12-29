@@ -1,0 +1,34 @@
+# Public beta plan
+
+[Personal edition](../README.md) · [Development](development.md) · [Security](../SECURITY.md)
+
+Status — local design and staging only. The family service is private. No public endpoint, account or domain has been provisioned.
+
+## Two release tracks
+
+Keep main as Momentum Personal. Test shared changes there first. Use the separate public-staging checkout for the browser edition. Bring over reviewed shared changes with git cherry-pick -x, then rerun the staging checks. Keep credentials, Windows executables, account stores, logs, recovery keys, backups and family records outside staging. Git tracks source only. A separate branch is version control, never a privacy boundary. A push to a public remote publishes the source.
+
+Build public releases from an explicit asset manifest in a clean directory. Never serve the repository root or deploy the existing Windows server. Avoid automatic publishing on push. Review a staging build with synthetic accounts, record the commit, retain the last good release and exercise rollback before promotion. Public fixes to shared code should also pass Personal tests before returning to main.
+
+## Free beta path
+
+1. Use [Cloudflare Workers Free](https://www.cloudflare.com/products/workers/) with static assets and an available [workers.dev hostname](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/). A possible name is `momentum.neko.workers.dev` if the account subdomain is available. The shorter `momentum.neko.dev` requires control or delegation of the parent domain. There is no domain purchase in this plan.
+2. Start with a guest-only, browser-local sandbox using a disposable sample profile. Provide guided workouts, timers, history and deterministic reports. Display a storage warning. Avoid collecting real journal or health data during the demo. No remote AI, auth, account database, sync, push notifications or payment integration in this phase.
+3. Validate free account signup without a card before launch. Stay on Free. Decline billing, trials requiring payment information and automatic upgrades. Check [request and CPU limits](https://developers.cloudflare.com/workers/platform/limits/) again before launch. A failed quota check should turn off the feature with a clear message. Do not fail over to the home PC.
+4. Separate public authentication from Windows owner setup. Replace local pairing, the private hostname whitelist, Tailscale controls, PC shutdown and drive management with a dedicated public API. No first-visitor owner. Use separate production OAuth credentials and exact HTTPS redirects. Review [Google production requirements](https://developers.google.com/identity/protocols/oauth2/production-readiness/policy-compliance) including branding and privacy disclosures. Preserve independent password login on Personal. Only add password accounts on public infrastructure with a suitable authentication service and a tested recovery flow within budget.
+5. For synced accounts, evaluate [D1 Free](https://developers.cloudflare.com/d1/platform/pricing/) and available backup/export capacity first. Use per-account records with ownership derived from the verified session. Separate authentication, preferences, exercise logs, measurements and journals. Use server-side key management independent of Windows. Require explicit consent, defined retention, export/deletion, encrypted backups, tested restores, rate limits, session revocation and a privacy notice before collecting real personal data. Stop at guest mode if these cannot be delivered at zero cost.
+6. Keep public AI optional. Evaluate a capped [Workers AI free allocation](https://developers.cloudflare.com/workers-ai/platform/pricing/) only if signup requires no card and users explicitly agree to external processing. Default to offline planning. Set account and global quotas, limit concurrent work, bound input/output sizes and reject overage. Do not send private reports, weight history or journals. Provider limits can change.
+
+## Optional GPU experiment for trusted testers
+
+Keep this disconnected by default. A public GPU service would consume home electricity, bandwidth and VRAM, expose visitors' requests to the host, and only work while the PC is awake. An outbound-only client reduces network exposure but still processes untrusted data. Prefer a dedicated isolated machine before allowing strangers.
+
+- The public app authenticates users and enqueues small expiring jobs. Reject arbitrary URLs, commands, tools, model names, downloads, files and oversized inputs. No desktop credentials or family service bindings in the queue.
+- A separate sandboxed worker with no access to family storage, private network services or user files polls over outbound HTTPS using a narrow, revocable credential. Never forward a router port, expose Ollama, route requests through the Personal app or share its Windows identity. Use a pinned local model, one job at a time, strict time limits and bounded retries.
+- Bind each job and result to one account, consume once and expire rapidly. Keep request bodies out of logs. Explain who can see prompts. No personal analytics by default. Avoid per-second polling against free request limits.
+- Require independent enablement on both ends and an expiring local lease. Wire the owner's local kill switch into the separate worker before connecting it. Pausing should cancel jobs, terminate the worker, invalidate the lease, expire stale results and prevent restart until explicit resume. Default to disabled on disconnect or restart. Today's Admin control covers only the managed Personal worker.
+- Before even an invite-only trial, test cancellation during inference, pause during startup, offline recovery, quota exhaustion, authorization boundaries, load while gaming and zero access to the family environment.
+
+## Launch decision
+
+Require explicit owner approval before deployment. Verify that a browser cannot reach private services, account A cannot read or change account B, unauthenticated visitors receive no personal data, static files contain no secrets, and timeouts, account deletion, backup restores, resource limits and rollback all work. Test mobile Chrome and desktop keyboard navigation. If any launch prerequisite requires a card, keep that feature disabled.

@@ -8,6 +8,8 @@ A Windows fitness companion with guided workouts, habits, goals, a private journ
 
 ## Find a guide
 
+This checkout is Momentum Personal. See [Coach reports and the owner pause switch](docs/user-guide.md#personal-reports) or the [public beta plan](docs/public-deployment.md).
+
 | I want to… | Start here |
 | --- | --- |
 | Create the owner account and confirm my first backup | [Getting started](docs/getting-started.md) |

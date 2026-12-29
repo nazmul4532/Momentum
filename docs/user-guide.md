@@ -120,3 +120,21 @@ Ask “Which exercises did I finish today?” followed by “How many chair squa
 Use full exercise names for precise requests. Coach checks recognized names and validates calendar slots before offering a schedule. If a request conflicts with available equipment, review your preferences or ask for another variation. Free-form advice can still be inaccurate.
 
 Open **Profile → Workout companion → Coach diagnostics** for the last 50 AI requests in this tab. It shows median and latest times, failed requests and a count of blocked suggestions since opening or clearing the tab. A reply may need multiple requests. Local calculations need none. The owner on the host PC also sees worker CPU and sampled RAM when available. These can include simultaneous family use. Reloading or clearing diagnostics removes the measurements. The panel keeps no conversation text.
+
+## Personal reports
+
+Open **Coach → My progress** to choose training, exercise records, body weight, habits, energy or training balance. These reports work with the AI paused. For a date range, ask “Show my training history in November”, “How consistent were my habits over the last 90 days?” or “Show my workout history from 2026-01-01 to 2026-03-31”. Try “And last month?” after a report. Check the date label before interpreting a comparison. The current day can be incomplete.
+
+Under **Coach → Preferences → What Neko can see**, enable body weight separately. Reports are calculated from the signed-in account snapshot. Refresh after saving on another device to see its latest changes. Preferences are saved per account. Changing a permission clears this tab's conversation and previews. The long-term workout switch controls historical reports. Daily logs, recent training adaptation and achievements keep working. Disabling habits or energy also removes those fields from normal chat context. The private journal stays separate.
+
+A model can suggest a report type when the request is indirect. The app checks permissions and calculates the figures. The rendered report stays out of subsequent prompts. What you type yourself may be sent to local AI. Insights are recalculated on request. To correct a result, edit the source log and request a new report. Clear the chat to remove the displayed snapshots. There is no hidden permanent profile of inferred traits.
+
+- A workout is a day with every planned item checked off. Active minutes also include timed work and additional minutes. A future plan never counts.
+- Exercise records compare completed doses by movement, unit and tempo. A heavier weight and a higher rep count can be different records. A dose record alone does not establish a strength gain.
+- Habit coverage measures logged days in the window, starting at the first check-in for lifetime views. Streaks end at the selected period boundary. A blank day is unknown. Goal counts are displayed separately.
+- Weight change uses the first and last weigh-ins. The chart shows up to six recent measurements. Training bars show up to six logged months. Energy shows workout days among check-ins at each energy level.
+- Balance counts completed sets by movement pattern. It cannot diagnose a muscle imbalance.
+
+## Pause local AI
+
+On the owner PC, open **Admin → Local AI → Pause AI**. This stops the managed model worker for all sessions, including active requests, and blocks chat generation and AI planning across restarts. **Resume AI** permits the next request to start the worker. The switch does not disable the GPU itself, other applications, or offline reports, guides and planning.
