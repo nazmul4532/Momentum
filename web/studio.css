@@ -8,7 +8,6 @@
   --line: #dee6df;
   --track: #edf1ea;
   --shadow: 0 3px 8px #11292704;
-  font-family: "Segoe UI", system-ui, sans-serif;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;

@@ -8,22 +8,19 @@
   --lime: #dafa83;
   --pale: #edf5ed;
   --shadow: 0 6px 24px #223d2a08;
-  font-family:
-    Inter,
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
   color: var(--ink);
   background: var(--bg);
-  font-size: 14px;
+  --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+  --label-size: clamp(0.8125rem, 0.78rem + 0.15vw, 0.875rem);
+  --section-size: clamp(1.125rem, 1rem + 0.3vw, 1.25rem);
+  font-size: 100%;
 }
 * {
   box-sizing: border-box;
 }
 body {
+  font-size: var(--body-size);
+  line-height: 1.45;
   margin: 0;
 }
 button,

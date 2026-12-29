@@ -1113,3 +1113,26 @@ dialog .close:hover {background:var(--pale);color:var(--ink)}
 .otherActivity summary {padding:12px 0;min-height:44px;cursor:pointer;color:var(--green);font-weight:600}
 #minutesForm {margin:0 0 14px}
 #minutesForm input {width:100%;min-height:44px}
+
+/* Shared hierarchy for compact screens and wide layouts. */
+.top h1, .hero h2, .card h2, dialog h2, .login h1 {
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.16;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+main .top h1 {font-size:clamp(1.4rem, 1.1rem + 1vw, 2rem)}
+main .hero h2 {font-size:clamp(1.5rem, 1.18rem + 1.35vw, 2.375rem)}
+.card .card-head h2, dialog .modal-head h2 {font-size:var(--section-size)}
+.card .eyebrow, main .top .eyebrow {font-size:0.75rem;letter-spacing:0.08em}
+dialog, .preferences label, #workout .exercise {font-size:var(--body-size)}
+dialog :is(p, li), .chat {line-height:1.5}
+.card small, dialog small, .exercise .meta {font-size:var(--label-size)}
+button, .nav {line-height:1.25}
+.week, .activityTimes, .weightStats, #session, #workout time {font-variant-numeric:tabular-nums}
+@media (max-width:900px), (pointer:coarse) {
+  :is(main, dialog, #gate) :where(input, select, textarea):not(#pageText):not([type=checkbox], [type=radio]) {
+    font-size:max(1rem, 16px);
+  }
+}
