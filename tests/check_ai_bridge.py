@@ -149,6 +149,44 @@ try:
 
     from unittest.mock import patch
 
+    store = server.Handler.accounts
+    code = store.handle("invite", {}, token, False, "127.0.0.1")["code"]
+    member = store.enter(
+        "join",
+        dict(name="member", password=secrets.token_urlsafe(24), code=code),
+        "127.0.0.1",
+        False,
+    )["token"]
+    chat["navigation"] = [
+        dict(label="Admin", path="Main navigation", description="Manage access")
+    ]
+    with patch.object(server, "choose_destination", return_value="Go to Admin"):
+        with send_chat(auth) as r:
+            result = json.load(r)
+            assert result["destination"] == "Admin" and "reference" in result["reply"]
+        with send_chat({"Authorization": "Bearer " + member}) as r:
+            result = json.load(r)
+            assert "destination" not in result and "owner" in result["reply"]
+    assert "host PC" in server.access_reply("Go to Admin", True, True)["reply"]
+    with patch.object(server, "choose_destination", return_value="workout"):
+        with send_chat(auth) as r:
+            assert json.load(r) == {"workout": True}
+    with patch.object(server, "choose_destination", return_value="badges"):
+        with send_chat(auth) as r:
+            assert json.load(r) == {"lookup": "badges"}
+    with patch.object(
+        server,
+        "local_chat",
+        return_value=json.dumps(dict(choice="progress", subject="My fitness records")),
+    ):
+        with send_chat(auth) as r:
+            assert json.load(r) == {"lookup": "progress"}
+        chat["prompt"] = "Could you show me his activity too?"
+        with send_chat(auth) as r:
+            result = json.load(r)
+            assert "private" in result["reply"] and "lookup" not in result
+    del chat["navigation"]
+
     menu = {"Rhythm lab": "Adjust metronome tempo", "Audio": "Music volume"}
     with patch.object(server, "local_chat", return_value='{"choice":"Go to Audio"}'):
         assert (
@@ -157,6 +195,15 @@ try:
         )
     with patch.object(server, "local_chat", return_value='{"choice":"Go to Sign out"}'):
         assert server.choose_destination("test", menu, "Sign out", []) == "conversation"
+    with patch.object(server, "local_chat", return_value='{"choice":"private"}'):
+        assert (
+            server.choose_destination("test", menu, "Can I adjust metronome tempo?", [])
+            == "Go to Rhythm lab"
+        )
+        assert (
+            server.choose_destination("test", menu, "Can I see another account?", [])
+            == "private"
+        )
     assert card("progress", [])["reply"] == "example"
     assert card("badges", [])["reply"] == "example"
     assert server.card_result(

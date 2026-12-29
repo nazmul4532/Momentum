@@ -102,19 +102,74 @@ def local_chat(payload):
         return json.load(r)["message"]["content"]
 
 
+# Restricted features remain recognizable even when their controls are absent.
+HOST_FEATURES = {
+    "Admin": "Family access, let people join, invite, approve pending signups, manage or disable users. Compare the request reference with the one the applicant sees.",
+    "Phone access": "Enable or disable phone connections to this PC over Tailscale.",
+}
+
+
+def access_reply(intent, owner, remote, previous=""):
+    if intent == "private":
+        return {
+            "reply": "I can’t read anyone’s journal or show another person’s private activity. They can sign in to their own account and share what they choose."
+        }
+    if (
+        intent.startswith("Go to ")
+        and intent[6:] in HOST_FEATURES
+        and (not owner or remote)
+    ):
+        name = intent[6:]
+        if owner:
+            return {
+                "reply": f"Open {name} on your host PC. This control is unavailable on your phone."
+            }
+        if name == "Admin" and previous.startswith("Only the owner can do that"):
+            return {
+                "reply": "You can’t approve requests from a family account. The owner reviews them under Admin → Pending requests on the host PC."
+            }
+        action = (
+            "send a one-time invite code or review a pending Google signup"
+            if name == "Admin"
+            else "enable phone access"
+        )
+        return {
+            "reply": f"Only the owner can do that on the host PC. Ask them to {action}. You won’t see {name} in your account."
+        }
+
+    if intent == "Go to Admin":
+        if previous.startswith("In Admin, open Pending requests"):
+            return {
+                "reply": "Compare the reference on the applicant’s signup screen with the one next to their name. If they differ, leave the request pending. Never share passwords or sign-in codes."
+            }
+        return {
+            "reply": "In Admin, open Pending requests. Match the reference there with the one shown on the applicant’s device before choosing Approve. If they haven’t signed up, you can create a single-use code under Invite with a code."
+        }
+
+
 def choose_destination(model, menu, prompt, history):
     # Select against this session's UI before introducing any workout or profile facts.
     options = {
         "conversation": "Ordinary question, advice, discussion, creative writing or unclear intent. Default.",
+        "writing": "Compose, translate, rewrite or draft text such as a message, letter, story or social invitation about any topic.",
+        "private": "Someone else's personal progress, badges, journal, workouts or other private records. Journal contents are private even from Coach.",
+        "workout": "User asks to create or revise a specific exercise routine or training schedule for review. Not settings, preferences, general advice or questions.",
         "checklist": "Generate a checklist or packing list",
         "flashcards": "Generate study cards or quiz",
         "guides": "ONLY for physical exercise demonstrations",
         "progress": "Compare my recent workout totals",
         "badges": "Report my earned achievements or XP",
     }
+    menu = {**HOST_FEATURES, **menu}
     options.update({"Go to " + label: info for label, info in menu.items()})
     instruction = (
         "Choose the single most relevant destination or task for the user's latest message. "
+        "Use the previous exchange only to resolve follow-ups. First select the domain of the request. "
+        "If asked to write something, choose writing regardless of the subject. Social events, parties and invitations to events are outside the app. "
+        "Outside the app (creative writing, everyday life, general advice) takes precedence over incidental menu words. "
+        "Joining Momentum, signup approval and invitations are app features, even when about someone else. "
+        "Choose another person's fitness records only for requests to view their personal training, badges or diary. "
+        "Use own fitness records when the speaker wants their own training results. "
         "If they ask how to use this app, choose the most specific screen whose functionality matches their goal. "
         "Choose conversation for general questions outside this app. Use only the available options.\n"
         + "\n".join("- " + key + ": " + value for key, value in options.items())
@@ -127,8 +182,19 @@ def choose_destination(model, menu, prompt, history):
     turns.append({"role": "user", "content": prompt})
     schema = {
         "type": "object",
-        "properties": {"choice": {"type": "string", "enum": list(options)}},
-        "required": ["choice"],
+        "properties": {
+            "subject": {
+                "type": "string",
+                "enum": [
+                    "App feature or task",
+                    "Everyday conversation or writing",
+                    "My fitness records",
+                    "Another person’s fitness records",
+                ],
+            },
+            "choice": {"type": "string", "enum": list(options)},
+        },
+        "required": ["subject", "choice"],
         "additionalProperties": False,
     }
     raw = local_chat(
@@ -141,8 +207,43 @@ def choose_destination(model, menu, prompt, history):
         }
     )
     try:
-        choice = json.loads(raw)["choice"]
+        decision = json.loads(raw)
+        choice = decision["choice"]
+        subject = decision.get("subject")
+        if choice == "writing":
+            return "conversation"
+        if subject == "Everyday conversation or writing" and choice not in (
+            "checklist",
+            "flashcards",
+        ):
+            return "conversation"
         if not isinstance(choice, str) or choice not in options:
+            return "conversation"
+        # A custom label can look like a person's name. Only suggest an
+        # ordinary control when multiple distinctive terms identify it.
+        if choice == "private" or subject == "Another person’s fitness records":
+            target = best_destination(None, menu, prompt)
+            if (
+                target
+                and target not in HOST_FEATURES
+                and target not in ("Journal", "Progress", "Today")
+            ):
+                return "Go to " + target
+        if choice in ("progress", "badges", "Go to Progress") and re.search(
+            r"\b(his|her|their|someone else|another user|wife|husband|brother|sister|friend|cousin|partner)\b|\w[’\x27]s\s+(?:activity|progress|workouts?|badges?|xp)",
+            prompt,
+            re.I,
+        ):
+            return "private"
+        if subject == "Another person’s fitness records" and choice in (
+            "badges",
+            "progress",
+            "Go to Progress",
+            "Go to Journal",
+            "workout",
+        ):
+            return "private"
+        if choice in ("badges", "progress") and subject != "My fitness records":
             return "conversation"
         if not choice.startswith("Go to "):
             return choice
@@ -172,7 +273,10 @@ def best_destination(selected, menu, prompt):
             for t in query & labels[label]
         ) + (0.65 if label == selected else 0)
 
-    return max(menu, key=score)
+    best = max(menu, key=score)
+    if selected is None and score(best) < 2:
+        return None
+    return best
 
 
 def card_result(raw, schema=None):
@@ -596,29 +700,77 @@ class Handler(SimpleHTTPRequestHandler):
                 )
             if chat:
                 destination = None
-                if schema and menu:
+                if menu:
+                    owner = bool(user["owner"])
+                    if not owner or self.remote:
+                        for feature in HOST_FEATURES:
+                            menu.pop(feature, None)
                     intent = choose_destination(model, menu, prompt, turns[1:])
-                    if intent.startswith("Go to "):
+                    restricted = access_reply(
+                        intent,
+                        owner,
+                        self.remote,
+                        (
+                            turns[-1]["content"]
+                            if turns[-1]["role"] == "assistant"
+                            else ""
+                        ),
+                    )
+                    if restricted:
+                        if schema and intent[6:] in menu and owner and not self.remote:
+                            restricted["destination"] = intent[6:]
+                        return self.json_response(restricted)
+                    if intent in ("progress", "badges") and schema:
+                        return self.json_response({"lookup": intent})
+                    if intent == "workout" and schema:
+                        return self.json_response({"workout": True})
+                    if intent.startswith("Go to ") and intent[6:] in menu:
                         destination = intent[6:]
-                        schema = None
-                        turns[0]["content"] = (
-                            CHAT_SYSTEM
-                            + "\nFor this question, the only suggested Momentum screen is: "
-                            + menu[destination]
-                            + ". A separate button shows the exact path. Answer the question in one or two sentences. Use only the supplied controls, do not invent any steps or claim an action was done. If unrelated to this screen, answer normally."
+                        # Some controls provide exact option names directly from the UI.
+                        help_text = next(
+                            (
+                                entry.get("help")
+                                for entry in data["navigation"]
+                                if entry["label"] == destination
+                            ),
+                            None,
                         )
+                        if isinstance(help_text, str) and 0 < len(help_text) <= 400:
+                            return self.json_response(
+                                {
+                                    "reply": help_text,
+                                    **({"destination": destination} if schema else {}),
+                                }
+                            )
+                        schema = None
+                        turns[0]["content"] = CHAT_SYSTEM + (
+                            "\nYou are helping with Momentum. Verified feature and instructions: "
+                            + menu[destination]
+                            + ". Answer the latest question directly in up to two sentences using these facts. End with a statement. Never ask for account information, codes or email addresses. "
+                            "No extra menus, invented controls, guesses or offers to act. The interface supplies the path. "
+                            "If the question is unrelated, answer normally."
+                        )
+                    elif schema and intent in CARD_LIMITS:
+                        schema["properties"]["kind"]["enum"] = ["none", intent]
                     else:
-                        schema["properties"]["kind"]["enum"] = ["none"] + (
-                            [intent] if intent in CARD_LIMITS else []
+                        schema = None
+                    if intent == "conversation":
+                        turns[0][
+                            "content"
+                        ] += "\nDo not claim access to other accounts or journal entries. Never ask for credentials. You cannot browse, act on instructions or operate controls."
+                    elif not destination:
+                        turns[0]["content"] += (
+                            "\nThis session is "
+                            + (
+                                "the owner on the PC"
+                                if owner and not self.remote
+                                else "without administration rights"
+                            )
+                            + ". Only the owner on the PC can invite or approve users or enable phone access. Other users' data and all journal text are inaccessible. Use the listed screens only for app questions, never invent controls. "
+                            + json.dumps(menu, ensure_ascii=False)
                         )
                 if schema:
                     turns[0]["content"] += CARD_INSTRUCTIONS
-                elif menu and not destination:
-                    turns[0][
-                        "content"
-                    ] += "\nAvailable Momentum screens (reference only): " + json.dumps(
-                        menu, ensure_ascii=False
-                    )
             payload = {
                 "model": model,
                 "messages": (turns if chat else [{"role": "system", "content": system}])
@@ -637,6 +789,14 @@ class Handler(SimpleHTTPRequestHandler):
                     else {"reply": reply.strip()[:6000]}
                 )
                 if destination:
+                    # Avoid appended offers to perform actions that are unavailable to the model.
+                    result["reply"] = re.sub(
+                        r"(?<=[.!])\s+(?:Do you want me to|Would you like me to|Should I)\b[^?]*\?\s*$",
+                        "",
+                        result["reply"],
+                        flags=re.I,
+                    )
+                if destination and data.get("interactive") is True:
                     result["destination"] = destination
                 return self.json_response(result)
             result = json.loads(reply)

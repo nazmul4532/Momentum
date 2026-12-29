@@ -47,4 +47,4 @@ Review git status --short and git diff --cached. Keep exports, recovery keys, cl
 
 Coach reads available navigation buttons and dialog launchers through `coachDestinations()` in `web/coach-tools.js`. Give new screens a short static label and an optional `aria-description` describing their purpose. For nested sections, expose a permission-aware `coachSections` function on the launcher. Keep names, form values and account data out of menu metadata.
 
-Only expose controls that open a view. The client checks the current menu again on click. Keep all permission checks on the server. Auto uses a short local model call to select a destination or response type before composing the reply.
+Only expose controls that open a view. The client checks the current menu again on click. Keep all permission checks on the server. The local model classifies the request before composing the reply. Keep restricted destinations recognizable for help, and use the authenticated session to decide which shortcuts are allowed. The browser computes personal activity cards locally. Auto can pass an indirect workout request to the existing preview flow. Chat stays text-only.

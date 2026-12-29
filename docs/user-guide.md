@@ -66,7 +66,7 @@ In **Auto**, try “Show my progress”, “Which badge is closest?” or “Sho
 
 With local AI enabled, try “Make a packing checklist for a weekend trip” or “Quiz me on planets with flashcards”. Tick items inside the conversation or tap a card to reveal an answer. Suggested follow-ups fill the message box for review. Press **Send** to ask. Cards are temporary, and their contents may be inaccurate. **Chat** disables interactive cards.
 
-Auto can use your account’s activity totals, XP and nearest badges along with workout context. Coach can only propose predefined card types. It cannot run commands, open arbitrary links, access other accounts, read your journal or save tasks. Don’t type secrets into chat.
+Momentum calculates XP, badge and activity cards locally for the signed-in account. Coach cannot look up another member’s records. Family members can ask the owner to review a signup or issue an invitation. Only the owner on the host PC gets the Admin shortcut. Coach can only propose predefined card types. It cannot run commands, open arbitrary links, access other accounts, read your journal or save tasks. Don’t type secrets into chat.
 
 Chat uses the last eight messages (up to 1,000 characters each), your selected routine, any preview, training preferences and recent activity. The conversation stays in memory. **New chat**, switching dates or switching AI off clears the thread and pending previews. Chat has no live web access. Verify important advice independently.
 

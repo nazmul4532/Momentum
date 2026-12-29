@@ -3,7 +3,7 @@
 function coachDestinations() {
   const options = new Map();
   const controls = document.querySelectorAll(
-    'nav .nav, #userMenu [data-view], #userMenu [data-personal], #profileButton, #tools [aria-haspopup="dialog"]:not(#userButton), #deviceActions [aria-haspopup="dialog"], #content [data-buddy]',
+    'nav .nav, #userMenu [data-view], #userMenu [data-personal], #profileButton, #tools [aria-haspopup="dialog"]:not(#userButton), #deviceActions [aria-haspopup="dialog"]',
   );
   for (const button of controls) {
     if (
@@ -13,20 +13,15 @@ function coachDestinations() {
       button.hasAttribute("data-act")
     )
       continue;
-    const cat = button.hasAttribute("data-buddy");
-    const label = cat
-      ? "Training buddy"
-      : button.textContent.trim().replace(/\s+/g, " ");
-    const location = cat
-      ? "Tap your cat"
-      : button.closest("#userMenu")
-        ? "Top-right initial"
-        : button.closest("nav")
-          ? "Main navigation"
-          : "Tools";
-    const description = cat
-      ? "Customize buddy to change fur, eyes, name and scarf. Pet your cat or view XP and badges."
-      : button.getAttribute("aria-description") || "";
+    const label =
+      button.dataset.coachLabel ||
+      button.textContent.trim().replace(/\s+/g, " ");
+    const location = button.closest("#userMenu")
+      ? "Top-right initial"
+      : button.closest("nav")
+        ? "Main navigation"
+        : "Tools";
+    const description = button.getAttribute("aria-description") || "";
     if (!label || options.has(label)) continue;
     const path = location + " → " + label;
     options.set(label, { path, description, open: () => button.click() });
@@ -38,14 +33,35 @@ function coachDestinations() {
       });
     }
   }
+  if (typeof openBuddy === "function")
+    options.set("Training buddy", {
+      path: "Today → Tap your cat",
+      description:
+        "Your fitness cat is " +
+        catLook(state.profile).cat +
+        ". Customize buddy → Coat (" +
+        catOptions.coat.join(", ") +
+        "), Pattern (" +
+        catOptions.markings.join(", ") +
+        "), fur, eyes, scarf, name → Save buddy.",
+      help:
+        catLook(state.profile).cat +
+        " is your fitness cat. In Customize buddy, choose a coat and pattern, then Save buddy. Presets include " +
+        catPresets
+          .map((c) => c.cat + " (" + c.coat + " " + c.markings + ")")
+          .join(", ") +
+        ".",
+      open: openBuddy,
+    });
   return options;
 }
 
 function coachMenu(options) {
-  return [...options].map(([label, { path, description }]) => ({
+  return [...options].map(([label, { path, description, help }]) => ({
     label,
     path,
-    description,
+    description: description.slice(0, 180),
+    help,
   }));
 }
 // Compute personal facts from this account. Card data never supplies counts or IDs.
@@ -101,11 +117,9 @@ function companionGuides(terms) {
 function lookupCard(text) {
   const q = text.trim().replace(/[?.!]+$/, "");
   if (
-    /\b(badge|badges|achievements?|xp)\b/i.test(q) &&
-    /\b(my|next|earned|unlock|closest|easiest|show|near|progress|i)\b/i.test(
+    /^(?:(?:show (?:me )?)?my (?:badges|achievements|xp)|which badge (?:is closest|can i unlock next)|how much xp do i have)$/i.test(
       q,
-    ) &&
-    !/\b(why|explain|design|make|create|write|job|school|work badge)\b/i.test(q)
+    )
   )
     return { kind: "badges", items: [] };
   if (
@@ -138,9 +152,15 @@ function localCardMessage(card) {
   }
   if (kind === "badges")
     return {
-      text: facts.next.length
-        ? "Here are the badges you’re closest to."
-        : "You've earned every badge!",
+      text:
+        "Your account has " +
+        facts.xp +
+        " XP · Level " +
+        facts.level +
+        ". " +
+        (facts.next.length
+          ? "Here are the badges you’re closest to."
+          : "You've earned every badge!"),
       followups: ["Show my progress"],
     };
   if (kind === "flashcards")

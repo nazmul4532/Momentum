@@ -111,7 +111,7 @@
             hidden
             class="nav"
             data-view="admin"
-            aria-description="Family access. Manage users, approve Google signup requests after matching their reference, invite or disable members"
+            aria-description="Family access. Pending requests: compare the signup reference with the one the applicant sees before Approve. Invite with a code or disable members."
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -124,13 +124,20 @@
         <div id="tools" class="tools">
           <button
             id="musicShortcut"
+            data-coach-label="Music"
+            aria-description="Mute or pause music without silencing the timer chime. Play Paw Power or local tracks."
             class="tool"
             data-sound="music"
             aria-haspopup="dialog"
           >
             ♫ Music
           </button>
-          <button class="tool" id="syncLabel" aria-haspopup="dialog">
+          <button
+            class="tool"
+            id="syncLabel"
+            aria-description="Enable or stop phone access to the host PC over Tailscale."
+            aria-haspopup="dialog"
+          >
             Phone access</button
           ><button id="power" class="tool" aria-pressed="false">AI off</button
           ><button class="tool" id="theme">Dark mode</button
@@ -186,7 +193,7 @@
                 <button id="installApp" hidden>Install Momentum</button>
                 <button
                   data-view="settings"
-                  aria-description="Customize for equipment, theme and sound. Workout goals, local AI model and data exports."
+                  aria-description="Customize for workout preferences, equipment, focus, theme, separate music and timer chime volume. Workout goals, local AI model and data exports."
                 >
                   Profile &amp; settings
                 </button>

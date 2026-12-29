@@ -200,7 +200,7 @@ function wantsWorkout(text, pending = false) {
     .toLowerCase()
     .replace(/^(?:please |(?:can|could|would|will) you (?:please )?)/, "");
   if (
-    /\b(?:checklists?|quiz|flashcards?|badges?|achievements?|progress|guides?|illustrations?|advice|tips|learn|understand|buy|shopping|explain|meal|meals|recipe|study|vacation|trip|budget|presentation|interview|meeting|homework|sleep routine|morning routine|evening routine|skincare|work schedule)\b/.test(
+    /\b(?:preferences?|settings?|checklists?|quiz|flashcards?|badges?|achievements?|progress|guides?|illustrations?|advice|tips|learn|understand|buy|shopping|explain|meal|meals|recipe|study|vacation|trip|budget|presentation|interview|meeting|homework|sleep routine|morning routine|evening routine|skincare|work schedule)\b/.test(
       t,
     )
   )
@@ -291,17 +291,17 @@ async function askCompanion(text) {
         : "")
     ).slice(0, 1000),
   }));
-  const context = JSON.stringify({
+  const general = {
     companion: coachPreferences(),
     selectedDate: selected,
-    facts,
     routine: routineText(getDay().plan),
     preview: proposal
       ? routineText(proposal)
       : currentSchedule()?.rows.map((r) => [r.date, routineText(r.plan)]),
     style: styleText(state.profile),
     recent: coachingMemory().recent,
-  }).slice(0, 3000);
+  };
+  const context = JSON.stringify(general).slice(0, 3000);
   field.value = "";
   messages.push({ role: "user", text, chat: true });
   busy = true;
@@ -320,6 +320,33 @@ async function askCompanion(text) {
       }),
     });
     const answer = await response.json();
+    if (
+      response.ok &&
+      interactive &&
+      answer.workout === true &&
+      token === requestVersion
+    ) {
+      messages.pop();
+      busy = false;
+      field.value = text;
+      paintCoach();
+      return sendCoach(text, null, true);
+    }
+    if (
+      response.ok &&
+      interactive &&
+      token === requestVersion &&
+      ["progress", "badges"].includes(answer.lookup)
+    ) {
+      const card = { kind: answer.lookup, items: [], facts };
+      messages.push({
+        role: "assistant",
+        chat: true,
+        card,
+        ...localCardMessage(card),
+      });
+      return;
+    }
     if (!response.ok || !answer.reply) throw Error();
     if (token === requestVersion) {
       const card =
@@ -356,7 +383,7 @@ async function askCompanion(text) {
   }
 }
 
-async function sendCoach(t, feedback = null) {
+async function sendCoach(t, feedback = null, routed = false) {
   t = t.trim();
   if (!t || busy) return;
   if (typeof window !== "undefined") stopVoice();
@@ -370,6 +397,7 @@ async function sendCoach(t, feedback = null) {
     );
   if (
     !feedback &&
+    !routed &&
     (mode === "chat" ||
       (mode !== "plan" &&
         !exact &&

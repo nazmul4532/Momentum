@@ -145,6 +145,8 @@ assert.equal(run('lookupCard("Show me how to do wall push-ups").kind'),"guides")
 assert.equal(run('companionGuides(["wall push-ups"])[0]'),"wall");
 assert.equal(run('lookupCard("Which badge can I unlock next?").kind'),"badges");
 assert.equal(run('lookupCard("Plan a camping trip")'),null);
+assert.equal(run('lookupCard("Can I see what badges my sister earned?")'), null);
+assert.equal(run('wantsWorkout("I want to change my workout preferences")'), false);
 assert.match(run('localCardMessage({kind:"progress",facts:{last7days:{minutes:0},previous7days:{minutes:0}}}).text'),/same/);
 assert.equal(run('toolContent({kind:"unknown",items:[]},0)'),"");
 assert.match(run('toolContent({kind:"checklist",items:["<tag>"]},0)'),/&lt;tag&gt;/);
