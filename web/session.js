@@ -205,7 +205,6 @@ function showStage(next, auto = true) {
         : bonus
           ? "Finish"
           : "Check in";
-  const load = active ? coachingMemory().kgPerDumbbell[x.id] : 0;
   const doseLabel = !active
     ? duration(limit)
     : x.minutes
@@ -233,7 +232,7 @@ function showStage(next, auto = true) {
  <h2 id="moveName" tabindex="-1">${esc(title)}</h2><b class="set-label">${doseLabel}</b>
  ${rest ? catArt(progressFor()) : demoGuide(active ? x.id : "marchup", active ? x.tempo : "normal")}
  <p>${esc(instruction)}</p>
- ${load ? `<small>Last time · ${load} kg per dumbbell</small>` : ""}
+ ${active ? loadField(x, index, sessionDate) : ""}
  <strong id="clock"></strong>
  ${limit ? `<progress aria-label="Elapsed time" id="timeBar" max="${limit}" value="0"></progress>` : ""}
  <small id="clockStatus" role="status">${limit ? (rest ? "Rest longer if needed." : "Countdown · Keep this page open.") : "Count your reps. Confirm when you finish."}</small>

@@ -10,11 +10,23 @@ function timeLabel(d) {
     String(Math.floor(ms / 1000) % 60).padStart(2, "0")
   );
 }
+function loadField(x, i, day = selected) {
+  const c = catalog[x.id];
+  if (!c.equipment?.startsWith("Dumbbell")) return "";
+  let last;
+  for (const date of Object.keys(state.days).filter(k => k < day && k <= today()).sort().reverse()) {
+    last = state.days[date].plan.find(m => m.id === x.id && m.done && Number(m.kg) > 0);
+    if (last) break;
+  }
+  const unit = c.equipment === "Dumbbells" ? "kg each" : "kg";
+  return `<div class="loadField"><label><input aria-label="Weight per dumbbell in kg for ${esc(c.name)}" data-kg="${i}" data-day="${esc(day)}" type="number" inputmode="decimal" min="0" max="200" step="0.1" placeholder="Add" value="${esc(x.kg)}">${unit}</label>
+    ${last ? `<button type="button" class="link reuseLoad" data-last="${Number(last.kg)}" aria-label="Use previous weight of ${Number(last.kg)} kg">Last ${Number(last.kg)} ↺</button>` : ""}
+  </div>`;
+}
 function exerciseRow(x, i) {
   const name = esc(catalog[x.id].name);
   const tempo =
     x.tempo === "slow" ? " · Slow" : x.tempo === "pause" ? " · Pause" : "";
-  const weighted = catalog[x.id].group.includes("Dumbbell");
   return `<div class="exercise ${x.done ? "done" : ""}">
  <button class="check" aria-label="${x.done ? "Mark incomplete" : "Complete"} ${name}" aria-pressed="${x.done}" data-act="toggle" data-i="${i}">${x.done ? "✓" : ""}</button>
  <button class="thumb" data-guide="${x.id}" data-tempo="${x.tempo || "normal"}" aria-label="Guide for ${name}">${pose(x.id, 1)}<span>Guide ↗</span></button>
@@ -22,7 +34,7 @@ function exerciseRow(x, i) {
  <strong>${dose(x)}${tempo}</strong>
  ${x.logged ? `<small>${duration(x.logged)} tracked</small>` : ""}
  <p>${esc(cues[x.id][0])}</p></div>
- ${weighted ? `<label class="loadField"><input aria-label="Weight per dumbbell in kg for ${name}" data-kg="${i}" type="number" inputmode="decimal" min="0" max="200" step="0.5" value="${esc(x.kg)}">kg each</label>` : ""}
+ ${loadField(x, i)}
  </div>`;
 }
 function renderToday() {

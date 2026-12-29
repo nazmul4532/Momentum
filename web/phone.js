@@ -1,5 +1,6 @@
 "use strict";
 let revision = identity.revision,
+  writingState = false,
   dirty = false,
   syncing = null,
   conflicted = false;
@@ -20,6 +21,7 @@ async function syncJournal() {
   try {
     do {
       const push = dirty;
+      writingState = push;
       dirty = false;
       let result;
       try {
@@ -30,6 +32,8 @@ async function syncJournal() {
       } catch (err) {
         dirty ||= push;
         throw err;
+      } finally {
+        writingState = false;
       }
       if (!push && result.state) {
         if (
@@ -78,6 +82,7 @@ setInterval(() => {
 window.addEventListener("beforeunload", (e) => {
   if (
     dirty ||
+    writingState ||
     conflicted ||
     (typeof noteDrafts !== "undefined" && noteDrafts.size)
   ) {

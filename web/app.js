@@ -3,6 +3,7 @@ const $ = (s) => document.querySelector(s);
 // Keep drafts in this signed-in tab only. Saving a note is explicit.
 const noteDrafts = new Map();
 document.addEventListener("input", (e) => {
+  if (e.target.dataset?.kg !== undefined) return recordLoad(e.target);
   if (e.target.id !== "note") return;
   if (e.target.value === getDay().note) noteDrafts.delete(selected);
   else noteDrafts.set(selected, e.target.value);
@@ -234,6 +235,12 @@ function exportData() {
   notify("Backup exported");
 }
 document.addEventListener("click", async (e) => {
+  const reuse = e.target.closest(".reuseLoad");
+  if (reuse) {
+    const input = reuse.parentElement.querySelector("input");
+    input.value = reuse.dataset.last;
+    return recordLoad(input);
+  }
   let nav = e.target.closest("[data-view]");
   if (nav) {
     if (
@@ -434,6 +441,18 @@ $("#editorForm").onsubmit = (e) => {
   e.preventDefault();
   saveEdited();
 };
+function recordLoad(t) {
+  if (t.validity.badInput) return;
+  if (t.validity.rangeOverflow || t.validity.rangeUnderflow) {
+    notify("Enter a weight from 0 to 200 kg.");
+    return;
+  }
+  const day = t.dataset.day, i = +t.dataset.kg;
+  const value = t.value === "" ? "" : clampDecimal(t.value, 0, 200);
+  if (getDay(day).plan[i].kg === value) return;
+  writeDay(day).plan[i].kg = value;
+  persist();
+}
 document.addEventListener("change", async (e) => {
   let t = e.target;
   if (t.dataset.task !== undefined) {
@@ -449,9 +468,8 @@ document.addEventListener("change", async (e) => {
     persist();
   }
   if (t.dataset.kg !== undefined) {
-    let x = writeDay().plan[+t.dataset.kg];
-    x.kg = t.value === "" ? "" : clampDecimal(t.value, 0, 200);
-    persist();
+    const x = getDay(t.dataset.day).plan[+t.dataset.kg];
+    t.value = x.kg;
   }
   if (t.id === "mode") {
     switchAI(t.value);
