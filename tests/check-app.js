@@ -501,3 +501,17 @@ run(`(()=>{
  state=old;
 })()`);
 console.log("PASS: history, permission gates, dates, multi-report follow-ups and escaped charts");
+run(`(()=>{
+ const day="2026-12-27",keys=(p,d)=>pendingReminders(p,day,d).map(([k])=>k).join();
+ const p=normalizePersonal({remind:"18:00",topics:["check","training","habit","recap","other"],tracks:[{name:"Read",hits:{}}]});
+ if(p.chatContext||p.privacyReviewed||p.weightReports)throw Error("Unexpected disclosure by default");
+ const d={plan:[item("wall",1,6)]};
+ if(keys(p,d)!=="check,training,habit,recap")throw Error("Missing daily reminders");
+ p.energy[day]="High";d.plan[0].done=true;p.tracks[0].hits[day]=true;
+ if(keys(p,d)!=="recap")throw Error("Reminder for completed task");
+ p.history=false;
+ if(keys(p,d))throw Error("Report access ignored");
+ if(keys(normalizePersonal({remind:"18:00"}),d)!=="check")throw Error("Legacy reminder changed");
+ if(normalizePersonal({privacyReviewed:true,chatContext:true}).chatContext!==true)throw Error("Opt-in not restored");
+})()`);
+console.log("PASS: privacy defaults, legacy check-ins, reminder topics and Sunday recap");

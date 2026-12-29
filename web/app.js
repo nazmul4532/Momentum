@@ -219,6 +219,7 @@ function render() {
       admin: () => (ownerPC ? adminPage() : ""),
     }[view]();
   if (view === "admin" && ownerPC) bindAdmin();
+  if (typeof identity !== "undefined" && !document.hidden) reminderTick();
   if ($("#coachPanel").open) paintCoach();
 }
 function exportData() {

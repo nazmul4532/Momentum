@@ -368,12 +368,14 @@ async function askCompanion(text) {
       .filter((x) => x.done)
       .map((x) => catalog[x.id].name),
     style: styleText(state.profile),
-    energyToday: reportAccess().energy
-      ? state.personal?.energy?.[today()]
-      : undefined,
-    goals: reportAccess().habits
-      ? state.personal?.tracks?.map((g) => g.name).slice(0, 5)
-      : undefined,
+    energyToday:
+      state.personal?.chatContext && reportAccess().energy
+        ? state.personal?.energy?.[today()]
+        : undefined,
+    goals:
+      state.personal?.chatContext && reportAccess().habits
+        ? state.personal?.tracks?.map((g) => g.name).slice(0, 5)
+        : undefined,
     effort: memory.lastRatings,
     completedDaysIn28: memory.completedDays,
     recent: memory.recent.slice(0, 2).map((r) => ({

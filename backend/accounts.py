@@ -132,7 +132,20 @@ def minimal_journal(state):
                         },
                     }
                 )
-        for flag in ("history", "weightReports", "habitReports", "energyReports"):
+        if isinstance(data.get("topics"), list):
+            personal["topics"] = [
+                key
+                for key in ("check", "training", "habit", "recap")
+                if key in data["topics"][:4]
+            ]
+        for flag in (
+            "privacyReviewed",
+            "chatContext",
+            "history",
+            "weightReports",
+            "habitReports",
+            "energyReports",
+        ):
             if type(data.get(flag)) is bool:
                 personal[flag] = data[flag]
         result["personal"] = personal

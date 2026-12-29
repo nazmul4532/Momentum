@@ -499,16 +499,14 @@ function makeReport(kinds, range, ids = [], question = "") {
               : "reps / set";
           const key = [x.id, unit, x.tempo || "normal"].join(":");
           if (!byMove.has(key)) byMove.set(key, []);
-          byMove
-            .get(key)
-            .push({
-              date,
-              id: x.id,
-              unit,
-              value: x.minutes || x.reps,
-              load: Number(x.kg) || 0,
-              tempo: x.tempo || "normal",
-            });
+          byMove.get(key).push({
+            date,
+            id: x.id,
+            unit,
+            value: x.minutes || x.reps,
+            load: Number(x.kg) || 0,
+            tempo: x.tempo || "normal",
+          });
         }
       for (const list of byMove.values()) {
         const first = list[0],
@@ -611,15 +609,23 @@ function reportPreferences(p) {
     [
       ["history", "Long-term workout reports"],
       ["weightReports", "Body weight reports"],
-      ["habitReports", "Habits and goal names"],
+      ["habitReports", "Habit reports"],
       ["energyReports", "Energy check-ins"],
+      [
+        "chatContext",
+        "Share enabled goal names and today’s energy with local AI",
+      ],
     ]
       .map(
         ([key, label]) =>
           '<label class="inlineChoice"><input type="checkbox" data-permission="' +
           key +
           '" ' +
-          ((key === "weightReports" ? p[key] === true : p[key] !== false)
+          ((
+            ["weightReports", "chatContext"].includes(key)
+              ? p[key] === true
+              : p[key] !== false
+          )
             ? "checked"
             : "") +
           ">" +

@@ -51,6 +51,8 @@ if (location.search === "?studio")
   document.title = "Momentum · Training studio";
 function leave() {
   sessionStorage.removeItem(sessionKey);
+  for (const key of ["momentumNotify", "momentumDismiss", "momentumNotified"])
+    sessionStorage.removeItem(key);
   loginToken = "";
   location.replace(location.pathname + location.search);
 }
@@ -194,6 +196,7 @@ async function boot() {
     }
   }
   if (!storageError && !state.profile.setup) openProfile(true);
+  welcomePrivacy();
 }
 window.addEventListener("pageshow", (e) => {
   if (e.persisted) location.reload();
