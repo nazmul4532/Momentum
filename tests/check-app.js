@@ -158,6 +158,8 @@ assert.match(
   document.querySelector("#coachStream").innerHTML,
   /Offline workout coach/,
 );
+assert.match(run("renderCoach()"),/data-prompt="Show my progress"/);
+assert.match(run("renderCoach()"),/data-prompt="Show wall push-ups"/);
 run("proposal=[item('walk',1,0,10)];setDate('2026-12-29')");
 assert.equal(run("proposal"), null);
 console.log(

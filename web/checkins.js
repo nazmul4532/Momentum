@@ -98,7 +98,7 @@ function coachingMemory(end = selected) {
 }
 function memoryPanel() {
   const memory = coachingMemory();
-  return `<section class="card memory"><h2>Coach memory</h2><p>Last 28 days through ${formatted(selected > today() ? today() : selected, { day: "numeric", month: "short" })}</p>
+  return `<section class="card memory"><h2>Training history</h2><p>28 days through ${formatted(selected > today() ? today() : selected, { day: "numeric", month: "short" })}</p>
  <strong>${memory.completedDays} workouts completed</strong>
  <p>${memory.lastRatings.length ? "Recent effort · " + memory.lastRatings.join(" · ") : "Rate a session on Today to personalize your next week."}</p>
  ${memory.preference ? `<p>Training preference · ${esc(memory.preference)}</p>` : ""}
@@ -110,7 +110,7 @@ function memoryPanel() {
        `<div class="history-row"><span>${catalog[id].name}</span><b>${kg} kg</b></div>`,
    )
    .join("")}
- <p>Your local model sees recent activity and dumbbell loads. Journal notes and body weight stay out of its prompt.</p></section>`;
+ <p>Coach sees recent activity and dumbbell loads. Journal entries and body weight stay private.</p></section>`;
 }
 document.addEventListener("change", (e) => {
   if (e.target.form?.id === "weightLog" && e.target.name === "day")

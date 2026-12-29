@@ -268,7 +268,7 @@ async function askCompanion(text) {
     hint.hidden = false;
     hint.textContent =
       state.profile.mode === "ai"
-        ? "Choose a model in Settings to chat."
+        ? "Select a local model to chat."
         : "Turn on local AI to chat. Your draft is ready.";
     $("#coachStream").scrollTop = 0;
     return;
