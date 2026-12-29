@@ -1,132 +1,3 @@
-﻿#diary {
-  width: min(880px, 96vw);
-  max-height: 94dvh;
-  background: var(--panel);
-  padding: clamp(14px, 3vw, 30px);
-}
-#diary .modal-head {
-  margin-bottom: 18px;
-}
-#diary h2 {
-  font-size: 28px;
-  letter-spacing: -1px;
-  margin: 4px 0;
-}
-.pageDates,
-.pageActions,
-.pageInfo,
-.idea {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.pageDates {
-  margin-bottom: 22px;
-}
-.pageDates input,
-.pageDates button,
-#pageList button {
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  background: var(--panel);
-  color: var(--ink);
-  font: inherit;
-  min-height: 42px;
-  padding: 6px 12px;
-  min-width: 0;
-}
-.pageDates input {
-  font-size: 15px;
-}
-.pageDates button:hover,
-#pageList button:hover,
-#pageList button[aria-pressed="true"] {
-  background: var(--pale);
-  color: var(--green);
-}
-.paperGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 205px;
-  gap: 22px;
-}
-.paperGrid h3 {
-  font-size: 17px;
-  margin: 0 0 10px;
-}
-.paperGrid aside {
-  padding-left: 18px;
-  border-left: 1px solid var(--line);
-}
-#pageList {
-  max-height: 37dvh;
-  overflow: auto;
-}
-#pageList button {
-  width: 100%;
-  margin-bottom: 5px;
-  font-size: 13px;
-  text-align: left;
-}
-#pageCount {
-  color: var(--green);
-  font-size: 13px;
-}
-.idea {
-  background: var(--pale);
-  color: var(--green);
-  border-radius: 13px;
-  padding: 6px 13px;
-  justify-content: space-between;
-  font-size: 14px;
-  line-height: 1.4;
-}
-#pageIdea {
-  font-size: 21px;
-  min-width: 34px;
-}
-#pageText {
-  box-sizing: border-box;
-  margin-top: 12px;
-  padding: 12px 14px;
-  width: 100%;
-  height: clamp(190px, 34dvh, 400px);
-  resize: vertical;
-  background: repeating-linear-gradient(
-      transparent 0 29px,
-      var(--line) 29px 30px
-    )
-    0 12px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  font:
-    17px/30px Georgia,
-    serif;
-  color: var(--ink);
-}
-.pageInfo,
-.paperGrid aside p {
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.55;
-  margin: 10px 0;
-}
-.pageInfo {
-  justify-content: space-between;
-}
-#wordCount {
-  white-space: nowrap;
-}
-.pageActions {
-  flex-wrap: wrap;
-  gap: 12px;
-}
-#removePage {
-  margin-left: auto;
-  color: #c54758;
-}
-[data-theme="dark"] #removePage {
-  color: #ffabb7;
-}
 @media (max-width: 900px) {
   .sidebar nav .nav {
     flex: 1;
@@ -135,44 +6,98 @@
     font-size: clamp(10px, 3vw, 12px);
   }
 }
-@media (max-width: 660px) {
-  .paperGrid {
-    grid-template-columns: minmax(0, 1fr);
+
+/* The entry is the only scrolling region during normal reading. */
+dialog#diary[open] {
+  --room:min(100dvh,var(--available,100dvh));
+  background:var(--panel);
+  width:min(1020px,97vw);
+  height:min(96dvh,var(--room));
+  max-height:var(--room);
+  max-width:100vw;
+  padding:0 clamp(12px,2vw,26px) 10px;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:auto minmax(120px,1fr) auto auto;
+  gap:6px 16px;
+  overscroll-behavior:contain;
+  overflow:auto;
+}
+#diary [hidden] {display:none}
+#diary .modal-head, #diary .pageDates, .pageInfo, .pageActions {
+  display:flex;align-items:center;gap:8px;margin:0;
+}
+#diary .modal-head {border:0; padding:4px 0;gap:8px}
+#diary > .modal-head {grid-column:2;grid-row:1;position:static}
+#diary > .modal-head h2 {position:absolute;left:clamp(12px,2vw,26px)}
+#diary .modal-head h2 {font-size:1.2rem;letter-spacing:-.02em;margin-right:auto}
+#diary .pageDates {grid-row:1;grid-column:1;padding-left:94px}
+#diary button,#diary input,#diary select {min-height:44px;margin:0}
+#diary .pageDates :is(button,input),#pageVersions,#pageList button {
+  border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);
+  font:inherit;padding:5px 10px;min-width:0;
+}
+#pageHeading,.pageInfo,#savedDays p {color:var(--muted);font-size:.85rem}
+#pageHeading {margin-left:6px}
+#diary .pageDates button:hover,#pageList button:hover,#pageList button[aria-pressed=true] {
+  background:var(--pale);color:var(--green);
+}
+#pageText,#pagePreview {
+  min-height:0;min-width:0;width:100%;margin:0;overflow:auto;resize:none;
+  border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);
+  padding:clamp(12px,2vw,24px) clamp(14px,4vw,52px);
+  font:clamp(17px,1.35vw,20px)/1.65 Georgia,serif;
+  white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-gutter:stable;
+}
+#diary #pageText {grid-column:1/-1;grid-row:2;height:100%;max-height:none}
+#pageText:read-only {cursor:text}
+#pageText:not(:read-only) {border-color:var(--green)}
+.pageInfo {grid-column:1;grid-row:3;flex-wrap:wrap}
+#wordCount {white-space:nowrap}
+.pageActions {grid-column:2;grid-row:3;justify-content:flex-end;flex-wrap:wrap}
+#pageConflict {grid-column:1/-1;margin:0}
+#diary dialog {width:min(440px,94vw);max-height:calc(var(--room) - 12px);padding:0 16px 14px;background:var(--panel);overflow:auto}
+#diary dialog .modal-head {position:sticky;top:0;justify-content:space-between}
+#diary #pageHistory[open] {
+  width:min(910px,96vw);height:90dvh;display:flex;flex-direction:column;gap:8px;
+}
+#pagePreview {flex:1 1 auto;min-height:80px}
+#pageVersions,#pageRestore {flex-shrink:0}
+#pageList button,#draftOptions>.link {display:block;width:100%;margin:4px 0;text-align:left}
+#diary #removePage {color:#bd3646}
+[data-theme="dark"] #diary #removePage {color:#ffabb7}
+@media(max-width:925px){#pageHeading{display:none}}
+@media(max-width:740px){
+  dialog#diary[open] {
+    width:100vw;height:var(--room);border-radius:0;border:0;gap:3px;
+    padding:0 10px max(6px,env(safe-area-inset-bottom));
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto auto minmax(110px,1fr) auto auto auto;
   }
-  .paperGrid aside {
-    padding: 14px 0 0;
-    border-left: none;
-    border-top: 1px solid var(--line);
-  }
-  .pageDates {
-    gap: 4px;
-  }
-  .pageDates button {
-    padding: 5px 10px;
-    font-size: 13px;
-  }
-  .pageDates input {
-    flex: 1;
-    padding: 4px;
-  }
-  .pageActions button {
-    font-size: 12px;
-  }
-  .pageActions {
-    gap: 7px;
-  }
-  #diary .modal-head {
-    margin-bottom: 10px;
-  }
+  #diary > .modal-head {grid-column:1;padding:0}
+  #diary > .modal-head h2 {position:static}
+  #diary .pageDates {grid-row:2;padding:0 0 4px;gap:4px}
+  #diary .pageDates input {flex:1;width:0;padding:4px;font-size:16px}
+  #diary #pageText {grid-row:3;scrollbar-gutter:auto}
+  .pageInfo {grid-row:4;justify-content:space-between;font-size:.8rem}
+  .pageActions {grid-row:5;grid-column:1;gap:4px}
+  .pageActions .link {padding-inline:6px}
+  .pageActions .primary {margin-left:auto}
+}
+@media(max-height:500px){
+  dialog#diary[open] {gap:2px;padding-bottom:2px}
+  #diary .modal-head {padding-block:0}
 }
 
-#diary [hidden] {display:none}
-#diary .paperGrid section {min-width:0}
-#pageText:read-only {background:var(--panel);cursor:text}
-.journalTools {display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px}
-.journalTools button,.pageActions button,#pageHistory summary {min-height:44px}
-#pageHistory {flex:1;min-width:145px}
-#pageHistory[open] {flex-basis:100%;padding:10px 14px;border-radius:14px;background:var(--pale)}
-#pageHistory summary {cursor:pointer;color:var(--green);font-weight:600;padding:12px 4px}
-#pageVersions {width:100%;min-height:44px;padding:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;font:inherit}
-#pagePreview {white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;max-height:30dvh;font:17px/1.6 Georgia,serif;color:var(--ink)}
+#diary .pageDates :is(#pagePrev,#pageNext) {min-width:44px;font-size:1.35rem}
+#diary > .modal-head {justify-content:flex-end}
+#diary #pageArchive {font-size:.9rem}
+#wordCount {margin-left:6px}
+@media(max-width:360px) {
+  #diary .pageDates button {padding-inline:5px}
+  #diary .pageDates input {font-size:16px;padding-inline:1px}
+  #diary .pageActions .link {font-size:.82rem}
+}
+@media(max-height:370px) and (max-width:740px) {
+  #diary:focus-within:has(#pageText:focus) .pageDates {display:none}
+}

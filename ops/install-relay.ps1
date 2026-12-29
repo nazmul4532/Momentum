@@ -2,6 +2,7 @@ $ErrorActionPreference='Stop'
 $dir=Join-Path $env:LOCALAPPDATA 'MomentumRelay'
 $exe=Join-Path $dir 'MomentumRelay.exe'
 if (!(Test-Path -LiteralPath "$dir\relay.dpapi")) {throw 'Pair the relay first'}
+if (!(Test-Path -LiteralPath "$dir\signer.dpapi")) {throw 'Enroll the host signing key first'}
 $name='Momentum - GPU relay'
 $identity=[System.Security.Principal.WindowsIdentity]::GetCurrent().Name
 $action=New-ScheduledTaskAction -Execute $exe -WorkingDirectory $dir

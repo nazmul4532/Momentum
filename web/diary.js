@@ -25,7 +25,7 @@
     baseline = original;
     checkpoint = true;
     editing = true;
-    el("pageHistory").open = false;
+    el("pageHistory").close();
   }
   function showVersions() {
     const picker = el("pageVersions");
@@ -44,10 +44,12 @@
       (body ? body.split(/\s+/u).length : 0) + " words";
     const pending = loading || !!writing;
     entry().readOnly = !editing;
-    el("pageInspiration").hidden = !editing;
+    el("pageIdea").hidden = !editing || !!body;
+    el("pageOptions").hidden = !editing || (!version && !changed());
     el("pageEdit").hidden = editing || !version;
     el("pageEdit").disabled = pending;
-    el("pageHistory").hidden = editing || !revisions.length;
+    el("showHistory").hidden = editing || !revisions.length;
+    el("pageArchive").disabled = loading;
     el("pageRestore").disabled = pending;
     el("removePage").hidden = !version || !editing;
     el("removePage").disabled = pending || conflict;
@@ -130,7 +132,7 @@
       version = page.version;
       original = page.body;
       revisions = page.history || [];
-      el("pageHistory").open = false;
+      el("pageHistory").close();
       showVersions();
       editing = !version;
       baseline = original;
@@ -175,22 +177,56 @@
     conflict = loading = false;
     days = null;
     prompt = parseDate(day).getDate() % prompts.length;
-    dialog.innerHTML = `<div class="modal-head"><div><div class="eyebrow">Only you · ${esc(profileLabel())}</div><h2 id="diaryTitle">My journal</h2></div><button class="close" id="pageClose" aria-label="Close journal">×</button></div>
-   <div class="pageDates"><button id="pagePrev" aria-label="Previous journal day">‹</button><input id="pageDate" type="date" aria-label="Journal date"><button id="pageNext" aria-label="Next journal day">›</button><button id="pageToday">Today</button></div>
-   <div class="paperGrid"><section><h3 id="pageHeading">Opening…</h3>
-   <div class="journalTools"><button type="button" class="primary" id="pageEdit" hidden>Edit entry</button>
-   <details id="pageHistory" hidden><summary>Version history</summary>
-     <select id="pageVersions" aria-label="Previous journal versions"></select>
-     <pre id="pagePreview" tabindex="0" aria-label="Previous entry preview"></pre>
-     <button type="button" id="pageRestore" class="secondary">Restore this version</button>
-   </details></div>
-   <div class="idea" id="pageInspiration"><span id="pagePrompt">${prompts[prompt]}</span><button class="link" id="pageIdea" aria-label="Try another prompt">↻</button></div>
-   <textarea autocomplete="off" spellcheck="false" autocorrect="off" maxlength="20000" id="pageText" aria-label="Private journal entry" placeholder="Dear journal…" disabled></textarea>
-   <div class="pageInfo"><span id="pageStatus" role="status"></span><span id="wordCount"></span></div>
-   <p id="pageConflict" hidden>Copy your draft before discarding it to load the version on the PC.</p>
-   <div class="pageActions"><button class="primary" id="pageSave">Done</button><button class="link" id="undoPage" hidden>Undo edits</button><button class="link" id="discardPage">Discard draft</button><button class="link" id="removePage">Delete entry</button></div></section>
-   <aside><h3>Saved days <span id="pageCount"></span></h3><div id="pageList"></div><p>Autosaved to your account on the PC. Entries stay out of AI prompts and fitness exports.</p></aside></div>`;
+    dialog.innerHTML = `<div class="modal-head"><h2 id="diaryTitle">Journal</h2>
+    <button id="pageArchive" class="link">Saved days <span id="pageCount"></span></button>
+    <button id="pageClose" class="close" aria-label="Close journal">×</button></div>
+    <div class="pageDates"><button id="pagePrev" aria-label="Previous journal day">‹</button>
+      <input id="pageDate" type="date" aria-label="Journal date">
+      <button id="pageNext" aria-label="Next journal day">›</button><button id="pageToday">Today</button>
+      <span id="pageHeading"></span>
+    </div>
+    <textarea autocomplete="off" spellcheck="false" autocorrect="off" maxlength="20000" id="pageText" aria-label="Private journal entry" placeholder="${prompts[prompt]}" disabled></textarea>
+    <div class="pageInfo"><span id="pageStatus" role="status"></span><span id="wordCount"></span></div>
+    <p id="pageConflict" hidden>Copy your draft before discarding it to load the version on the PC.</p>
+    <div class="pageActions">
+      <button class="link" id="showHistory" hidden>Version history</button>
+      <button class="link" id="pageIdea" hidden>Another prompt</button>
+      <button class="link" id="pageOptions" hidden>Options</button>
+      <button class="primary" id="pageEdit" hidden>Edit entry</button>
+      <button class="primary" id="pageSave" hidden>Done</button>
+    </div>
+    <dialog id="savedDays" aria-label="Saved days">
+      <div class="modal-head"><h2>Saved days</h2><button class="close" aria-label="Close saved days">×</button></div>
+      <div id="pageList"></div><p>Autosaved to your account on the PC. Entries stay out of AI prompts and fitness exports.</p>
+    </dialog>
+    <dialog id="pageHistory" aria-label="Version history">
+      <div class="modal-head"><h2>Version history</h2><button class="close" aria-label="Close history">×</button></div>
+      <select id="pageVersions" aria-label="Previous journal versions"></select>
+      <pre id="pagePreview" tabindex="0" aria-label="Previous entry preview"></pre>
+      <button id="pageRestore" class="secondary">Restore this version</button>
+    </dialog>
+    <dialog id="draftOptions" aria-label="Entry options">
+      <div class="modal-head"><h2>Entry options</h2><button class="close" aria-label="Close options">×</button></div>
+      <button class="link" id="undoPage" hidden>Undo edits</button>
+      <button class="link" id="discardPage">Discard draft</button>
+      <button class="link" id="removePage">Delete entry</button>
+    </dialog>`;
+    for(const [button,id] of [["pageArchive","savedDays"],["showHistory","pageHistory"],["pageOptions","draftOptions"]]){
+      const sheet=el(id);
+      el(button).onclick=()=>sheet.showModal();
+      sheet.querySelector(".close").onclick=()=>sheet.close();
+      sheet.oncancel=e=>e.stopPropagation();
+      sheet.onclose=e=>e.stopPropagation();
+    }
     dialog.showModal();
+    // Android keyboards shrink the visual viewport even when dvh stays fixed.
+    const viewport = window.visualViewport;
+    const fit = () => {
+      dialog.style.setProperty("--available", (viewport?.height || innerHeight) + "px");
+    };
+    fit();
+    viewport?.addEventListener("resize", fit);
+    dialog.addEventListener("close", () => viewport?.removeEventListener("resize", fit), {once:true});
     el("pageClose").onclick = close;
     el("pageEdit").onclick = () => {
       beginEdit();
@@ -217,6 +253,7 @@
     el("undoPage").onclick = () => {
       if (writing || loading || conflict || !baseline ||
           !confirm("Return to the text you started with? Unsaved typing will be discarded.")) return;
+      el("draftOptions").close();
       clearTimeout(timer);
       entry().value = baseline;
       checkpoint = true;
@@ -235,10 +272,10 @@
     el("pageNext").onclick = () => loadPage(shift(day, 1));
     el("pageToday").onclick = () => loadPage(today());
     el("pageList").onclick = (e) => {
-      if (e.target.dataset.page) loadPage(e.target.dataset.page);
+      if (e.target.dataset.page) { el("savedDays").close(); loadPage(e.target.dataset.page); }
     };
     el("pageIdea").onclick = () =>
-      (el("pagePrompt").textContent = prompts[++prompt % prompts.length]);
+      (entry().placeholder = prompts[++prompt % prompts.length]);
     entry().oninput = () => {
       if (!editing) return;
       clearTimeout(timer);
@@ -260,6 +297,7 @@
         !confirm("Discard your unsaved writing and reload this day?")
       )
         return;
+      el("draftOptions").close();
       clearTimeout(timer);
       if (writing) await writing;
       loadPage(day, true);
@@ -272,6 +310,7 @@
         !confirm("Delete this entry, all its saved versions and any draft? This cannot be undone.")
       )
         return;
+      el("draftOptions").close();
       clearTimeout(timer);
       loading = true;
       entry().disabled = true;

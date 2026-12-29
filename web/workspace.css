@@ -104,8 +104,8 @@ main {
   position: fixed;
   inset: auto 18px 18px auto;
   margin: 0;
-  width: min(460px, 96vw);
-  height: min(740px, 94dvh);
+  width: min(520px, 96vw);
+  height: min(860px, 94dvh);
   max-height: 96dvh;
   max-width: 100vw;
   overflow: hidden;
@@ -125,7 +125,7 @@ main {
   backdrop-filter: none;
 }
 #coachPanel header {
-  padding: 14px 16px;
+  padding: 6px 14px;
   border-bottom: 1px solid var(--line);
 }
 #coachPanel header div {
@@ -1033,7 +1033,7 @@ dialog > .modal-head, #editorForm > .modal-head {
   top: 0;
   z-index: 4;
   background: var(--panel);
-  padding-block: 10px;
+  padding-block: 5px;
   border-bottom: 1px solid var(--line);
 }
 dialog .modal-head > :first-child {min-width:0;overflow-wrap:anywhere}
@@ -1071,7 +1071,7 @@ dialog .close:hover {background:var(--pale);color:var(--ink)}
 :is(#session,#editor,#catStudio,#planner,#ripple) {scroll-padding-bottom:90px;padding-bottom:0}
 #planner:not(:has([data-saveweek])), #session, #ripple {padding-bottom:12px}
 #coachPanel .voiceRow {max-height:18dvh;overflow-y:auto}
-#coachPanel .cloudHint {max-height:12dvh;overflow-y:auto}
+#coachPanel .cloudHint {max-height:24dvh;overflow-y:auto}
 @media(min-width:901px) and (min-height:560px) {
   main > .top {
     position:sticky;
@@ -1095,7 +1095,7 @@ dialog .close:hover {background:var(--pale);color:var(--ink)}
   #habitBoard header .habitLine:last-child {display:none}
   #coachPanel header,#chatForm {padding:4px 10px}
   #coachPanel textarea {height:44px;min-height:44px}
-  #coachPanel .cloudHint {padding-block:0;max-height:10dvh}
+  #coachPanel .cloudHint {padding-block:0;max-height:22dvh}
   #preferencesForm :is(header,footer), #privacyWelcome :is(header,footer) {padding-block:5px}
   #session .step-actions, #editor .modal-actions, #catStudio .catActions, #weekResult .step-actions, #ripple footer {padding-block:4px}
 }
@@ -1135,4 +1135,40 @@ button, .nav {line-height:1.25}
   :is(main, dialog, #gate) :is(input, select, textarea):not(:where(#pageText, [type=checkbox], [type=radio])) {
     font-size:max(1rem, 16px);
   }
+}
+
+/* Keep commands reachable without crowding out the current task. */
+#coachPanel #chatForm {padding:6px 10px max(8px,env(safe-area-inset-bottom));gap:6px}
+#coachPanel #chatForm textarea {padding:8px;line-height:1.3;min-height:44px}
+#coachPanel .voiceRow {gap:6px;padding-inline:10px}
+#coachPanel .voiceRow button {min-height:44px;padding-inline:2px}
+#coachPanel #coachStream {padding:8px 12px}
+#coachPanel .cloudHint summary {display:list-item;cursor:pointer;font-weight:650;color:var(--green);padding-block:6px}
+#coachPanel .cloudHint p {margin:0 0 5px;line-height:1.4}
+#habitBoard header {padding-block:6px}
+#habitBoard .habitLine {gap:6px}
+#library header {padding-block:3px 6px}
+#library .modal-head {margin:0}
+#library .facets {margin-top:6px}
+#session .step-actions,#editor .modal-actions,#catStudio .catActions,#weekResult .step-actions,#ripple footer {padding-block:5px}
+#session .modal-head,#guide .modal-head,#personalPanel .modal-head {margin-block:0 6px}
+@media(min-width:1050px){
+  main .layout.daily {grid-template-columns:minmax(0,1.9fr) minmax(320px,1fr)}
+  main > .top {padding-block:5px;margin-bottom:8px}
+  main .hero {min-height:132px;padding-block:12px}
+  main .hero-actions {margin-top:8px}
+}
+@media(max-width:900px){
+  main .hero {min-height:0;padding-block:11px}
+  main .hero-actions {margin-top:8px}
+  main .week {margin-bottom:8px}
+  main .top {margin-bottom:6px}
+  #content .card:not(.journey) {padding:12px}
+  #content .card-head {margin-bottom:6px}
+  #coachPanel[open] {height:97dvh;max-height:97dvh}
+}
+@media(max-height:550px){
+  #coachPanel[open] {height:100dvh;max-height:100dvh;bottom:0}
+  #coachPanel header, #coachPanel #chatForm {padding-block:2px}
+  #coachPanel #chatForm textarea {height:44px}
 }
