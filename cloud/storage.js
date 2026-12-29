@@ -233,8 +233,24 @@ function validBuddy(value) {
 function validBuddies(profile) {
   if (!profile || typeof profile !== "object" || Array.isArray(profile))
     return false;
+  for (const [key, max] of Object.entries({name:50,firstName:40,lastName:40,nickname:18})) {
+    if (!(key in profile)) continue;
+    const v = profile[key];
+    if (typeof v !== "string" || v.length > max || /[\p{Cc}\p{Cs}\p{Bidi_Control}\u200b\u2028\u2029\ufeff]/u.test(v))
+      return false;
+  }
   if ("cat" in profile && !validBuddy(profile.cat)) return false;
   if (!("myCats" in profile)) return true;
   return Array.isArray(profile.myCats) && profile.myCats.length <= 8 &&
     profile.myCats.every((entry) => validBuddy(entry?.cat));
+}
+
+// Short-lived Google hints are bound to a single sign-in and never stored in D1.
+export async function nameHints(env, token, value, write) {
+  const key = await crypto.subtle.importKey("raw", Uint8Array.from(atob(env.DATA_KEY),
+    c => c.charCodeAt(0)), "AES-GCM", false, ["encrypt","decrypt"]);
+  const scope = "profile/" + token;
+  if (write) return btoa(String.fromCharCode(...await seal(key, scope, JSON.stringify(value))));
+  const data = Uint8Array.from(atob(value), c => c.charCodeAt(0));
+  return encodeURIComponent(await open(key, scope, {data}));
 }

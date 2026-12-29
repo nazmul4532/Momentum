@@ -111,6 +111,9 @@ test("signed synthetic Google token checks issuer, audience, age, nonce and subj
     await verifyIdentity(await token({}), "test", "once", keys.publicKey),
     await digest("google:id"),
   );
+  const hints = {};
+  await verifyIdentity(await token({given_name:"A",family_name:"B"}), "test", "once", keys.publicKey, hints);
+  assert.deepEqual(hints,{firstName:"A",lastName:"B"});
   for (const diff of [
     { aud: "other" },
     { iss: "wrong" },
@@ -353,6 +356,8 @@ test("encrypted saves, revision conflicts, diary isolation, disable and erasure"
     revision: 0,
     state: { version: 1, profile: { name: "private test name", cat: "O'Miso & <Kit>" }, days: {} },
   };
+  for (const profile of [{firstName:"X".repeat(41)},{lastName:123},{nickname:"x".repeat(19)}])
+    assert.equal((await save(a, first, {...fitness,state:{...fitness.state,profile}})).status,400);
   const daily = {
     kind: "diary",
     op: "write",

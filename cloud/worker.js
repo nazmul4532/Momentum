@@ -1,7 +1,8 @@
-import { store } from "./storage.js";
+import { store, nameHints } from "./storage.js";
 import { random, digest, loginUrl, exchange } from "./google.js";
 import { page, adminPage } from "./pages.js";
 
+const hintCookie = "__Host-momentum-profile";
 const session = "__Host-momentum",
   flow = "__Host-neko-login";
 const cookie = (name, value, seconds) =>
@@ -188,13 +189,16 @@ async function beta(req, env, url, identify) {
     );
     if (!(await env.LOGIN_LIMIT.limit({ key })).success) return limited();
     if (path === "/beta/login" && req.method === "POST") {
-      const state = random(),
+      const form = await readForm(req);
+      if (form instanceof Response) return form;
+      const profile = form.get("profile") === "yes";
+      const state = (profile ? "P" : "N") + random().slice(1),
         verifier = random(),
         nonce = random();
       await env.DB.prepare("INSERT INTO flows(id,expires) VALUES(?,?)")
         .bind(await digest(state + "." + verifier + "." + nonce), now() + 300)
         .run();
-      return redirect(loginUrl(env, state, nonce, await digest(verifier)), [
+      return redirect(loginUrl(env, state, nonce, await digest(verifier), profile), [
         cookie(flow, verifier + "." + nonce, 300),
       ]);
     }
@@ -222,9 +226,10 @@ async function beta(req, env, url, identify) {
       .bind(await digest(state + "." + verifier + "." + nonce), now())
       .first();
     if (!consumed) return failed();
+    const hints = state.startsWith("P") ? {} : undefined;
     let subject;
     try {
-      subject = await identify(env, code, verifier, nonce);
+      subject = await identify(env, code, verifier, nonce, hints);
     } catch (error) {
       const stage = {
         ERR_JWKS_TIMEOUT: "K1",
@@ -260,7 +265,10 @@ async function beta(req, env, url, identify) {
         page(false, false, "Access disabled. Contact the administrator."),
         [cookie(flow, "", 0)],
       );
-    return redirect("/", [cookie(flow, "", 0), cookie(session, token, 28800)]);
+    const cookies = [cookie(flow, "", 0), cookie(session, token, 28800)];
+    if (env.DATA_KEY && (hints?.firstName || hints?.lastName))
+      cookies.push(cookie(hintCookie, await nameHints(env, token, hints, true), 120));
+    return redirect("/", cookies);
   }
   const user = await currentUser(req, env);
   const admin = !!user && user.subject === env.ADMIN_SUBJECT;
@@ -457,7 +465,16 @@ export function makeWorker(identify = exchange) {
           const headers = new Headers(asset.headers);
           for (const key of ["ETag", "Content-Length", "Content-Encoding"])
             headers.delete(key);
+          let hints = "";
+          const pending = readCookie(req, hintCookie);
+          if (pending) {
+            headers.append("Set-Cookie", cookie(hintCookie, "", 0));
+            try {
+              hints = await nameHints(env, readCookie(req, session), pending, false);
+            } catch { /* Ignore stale hints from a different login. */ }
+          }
           const html = (await asset.text())
+            .replace("__HINTS__", hints)
             .replace("__CODE__", member.code)
             .replace(
               "__ADMIN__",

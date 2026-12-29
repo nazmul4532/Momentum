@@ -17,7 +17,7 @@ export function page(
   <body><main><img src="/buddy.svg" alt=""><strong>Momentum · Home fitness</strong><h1>Welcome back</h1>
   <p>Sign in or create your account to start training.</p>
   ${notice ? '<p role="alert">' + escapeText(notice) + "</p>" : ""}
-  <form method="post" action="/beta/login"><button class="primary">Continue with Google</button></form>
+  <form method="post" action="/beta/login"><label style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><input type="checkbox" name="profile" value="yes">Suggest my name from Google</label><button class="primary">Continue with Google</button></form>
   <small>Choose cloud sync or train in this tab. Your Personal data stays on your PC.</small></main></body></html>`;
   const form = enabled
     ? `<h1>Ask a question</h1><p>Get a short explanation or a workout idea.</p>

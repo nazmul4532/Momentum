@@ -3,9 +3,11 @@
 const accountCode = document.body.dataset.member;
 const identity = {
   name: "You",
+  suggestions: JSON.parse(decodeURIComponent(document.body.dataset.hints || "{}")),
   state: null,
   expires: Number(document.body.dataset.until),
 };
+delete document.body.dataset.hints;
 const ownerPC = false,
   phone = false,
   loginToken = accountCode;

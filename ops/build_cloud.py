@@ -30,7 +30,7 @@ html = html[:html.index('<link rel="stylesheet"')] + """
 """ + "\n".join(head).replace('href="buddy.svg"', 'href="/buddy.svg"') + """
 <script defer src="/momentum.js"></script>
 """ + html[html.index("</head>"):]
-html = html.replace('class="locked"', 'class="locked" data-member="__CODE__" data-coach="__AI__" data-admin="__ADMIN__" data-until="__UNTIL__"')
+html = html.replace('class="locked"', 'class="locked" data-member="__CODE__" data-hints="__HINTS__" data-coach="__AI__" data-admin="__ADMIN__" data-until="__UNTIL__"')
 html = html.replace("Reload PC version","Reload cloud version").replace("Local & private","Momentum Cloud").replace("Saved on PC","Loading…")
 html = html.replace('<div id="content">','<p id="cloudNotice" class="cloudNotice" hidden>Tab only · Reloading clears progress. <button class="link" id="enableCloud">Sync my progress</button></p><div id="content">')
 html = html.replace("Account &amp; security","Cloud account").replace("local AI","cloud AI")

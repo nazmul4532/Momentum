@@ -12,13 +12,13 @@ export const digest = async (value) =>
     ),
   );
 
-export function loginUrl(env, state, nonce, challenge) {
+export function loginUrl(env, state, nonce, challenge, profile = false) {
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   url.search = new URLSearchParams({
     client_id: env.GOOGLE_CLIENT_ID,
     redirect_uri: env.ORIGIN + "/beta/callback",
     response_type: "code",
-    scope: "openid",
+    scope: profile ? "openid profile" : "openid",
     nonce,
     state,
     code_challenge: challenge,
@@ -28,7 +28,7 @@ export function loginUrl(env, state, nonce, challenge) {
   return url.href;
 }
 
-export async function verifyIdentity(token, client, nonce, resolver = keys) {
+export async function verifyIdentity(token, client, nonce, resolver = keys, suggestions) {
   const { payload } = await jwtVerify(token, resolver, {
     algorithms: ["RS256"],
     audience: client,
@@ -46,10 +46,17 @@ export async function verifyIdentity(token, client, nonce, resolver = keys) {
     (payload.azp !== undefined && payload.azp !== client)
   )
     throw Error("Invalid identity");
+  if (suggestions) {
+    for (const [key, claim] of [["firstName", "given_name"], ["lastName", "family_name"]]) {
+      const value = payload[claim];
+      if (typeof value === "string" && !value.includes("@") && value.length <= 40)
+        suggestions[key] = value.trim();
+    }
+  }
   return digest("google:" + payload.sub);
 }
 
-export async function exchange(env, code, verifier, nonce) {
+export async function exchange(env, code, verifier, nonce, suggestions) {
   const res = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     redirect: "manual",
@@ -75,5 +82,5 @@ export async function exchange(env, code, verifier, nonce) {
           : "G4",
     );
   if (!result.id_token) throw Error("G5");
-  return verifyIdentity(result.id_token, env.GOOGLE_CLIENT_ID, nonce);
+  return verifyIdentity(result.id_token, env.GOOGLE_CLIENT_ID, nonce, keys, suggestions);
 }
