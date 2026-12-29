@@ -52,7 +52,8 @@ export async function verifyIdentity(token, client, nonce, resolver = keys) {
 export async function exchange(env, code, verifier, nonce) {
   const res = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
-    redirect: "error",
+    redirect: "manual",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
     signal: AbortSignal.timeout(10000),
     body: new URLSearchParams({
       code,
@@ -61,12 +62,18 @@ export async function exchange(env, code, verifier, nonce) {
       client_secret: env.GOOGLE_CLIENT_SECRET,
       grant_type: "authorization_code",
       redirect_uri: env.ORIGIN + "/beta/callback",
-    }),
+    }).toString(),
   });
-  if (!res.ok) throw Error("Sign-in failed");
-  return verifyIdentity(
-    (await res.json()).id_token,
-    env.GOOGLE_CLIENT_ID,
-    nonce,
-  );
+  if (res.status >= 300 && res.status < 400) throw Error("G4");
+  const result = await res.json();
+  if (!res.ok)
+    throw Error(
+      result.error === "invalid_client"
+        ? "G2"
+        : result.error === "invalid_grant"
+          ? "G3"
+          : "G4",
+    );
+  if (!result.id_token) throw Error("G5");
+  return verifyIdentity(result.id_token, env.GOOGLE_CLIENT_ID, nonce);
 }
