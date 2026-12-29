@@ -55,3 +55,6 @@ MomentumRecovery/
 Keys/
 /Recovery/
 /RESTORE.txt
+
+!/tests/package.json
+!/tests/package-lock.json
