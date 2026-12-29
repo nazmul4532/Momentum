@@ -52,4 +52,34 @@ async function chooseStorage() {
     document.getElementById("tabOnly").onclick = () => resolve(false);
   });
 }
+async function enableStorage() {
+  if (synced || !confirm("Save workouts, weight, settings and saved journal entries to your cloud account? Momentum encrypts these records before storage.")) return;
+  const panel = el("accountPanel");
+  panel.textContent = "Saving progress…";
+  panel.oncancel = e => e.preventDefault();
+  panel.showModal();
+  try {
+    if (!(await flush())) return;
+    const initial = await storeData("journal");
+    if (initial.state) throw Error("Another device has saved progress. Export this tab before reloading.");
+    for (const [day, body] of tabPages) {
+      const page = await storeData("diary", { day });
+      if (page.body === body) continue;
+      if (page.version) throw Error("A different entry exists for " + day + ". Copy your entry before reloading.");
+      await storeData("diary", { day, body, version: "", op: "write" });
+    }
+    const saved = await storeData("journal", { revision: 0, state });
+    revision = saved.revision;
+    synced = true;
+    tabPages.clear();
+    el("cloudNotice").hidden = true;
+    saveStatus("Synced");
+    notify("Progress synced");
+  } catch (error) {
+    notify(error.message || "Keep this tab open and retry.");
+  } finally {
+    panel.oncancel = null;
+    panel.close();
+  }
+}
 await chooseStorage();

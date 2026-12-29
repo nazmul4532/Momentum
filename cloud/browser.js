@@ -210,6 +210,7 @@ async function api(path, opts = {}) {
 function installCloudUI() {
   el("syncLabel").hidden = true;
   el("cloudNotice").hidden = synced;
+  el("enableCloud").onclick = enableStorage;
   el("prompt").maxLength = 480;
   el("prompt").placeholder = "Ask Neko · 480 characters";
   setTimeout(
