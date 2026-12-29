@@ -56,7 +56,9 @@ In **Coach**, choose a date and ask for an adjustment, for example “I only hav
 
 ### Daily check-in, goals and reminders
 
-Choose **Habits** in the main navigation or on **Today**. The first three habits appear on Today for one-tap check-offs. Select Low, Steady or High energy. Add a habit with an optional target number of days. Tap its name to log today or select a weekday to change the last seven days. These records sync with your account and stay out of AI prompts.
+Open **Habits** to see each habit’s weekly checkmarks, total days and current and best streaks. Use the arrows to move between weeks. Tap a date to mark it done or undo it. Future dates are locked. Choose **Edit** to rename a habit or change its target without losing checkmarks. Deleting a habit removes its history.
+
+On **Today**, the first three habits have quick checkboxes. **Daily check-in** lets you log energy, write in your private journal, check off habits or add a new one. **View all habits** opens the calendar. Checkmarks stay out of automatic AI prompts. You can choose whether to share goal names in companion preferences.
 
 Choose **Reminders** to set one local time for any combination of energy check-ins, unfinished workouts, unchecked habits and a Sunday recap. Open **Customize reminder topics** to adjust individual items. Completed items drop out. The recap requires long-term workout reports. **Dismiss today** hides the group for this tab for the day. Disable reminders anytime from the same screen.
 

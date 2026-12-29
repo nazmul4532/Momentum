@@ -36,6 +36,7 @@ const assets = [
   "sound",
   "music",
   "profile",
+  "habits",
   "personal",
   "training",
   "views",

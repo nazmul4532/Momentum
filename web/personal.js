@@ -52,11 +52,11 @@ function dailyLink() {
     tracks = p?.tracks || [];
   const done = tracks.filter(t => t.hits[day]).length;
   return `<section class="dailyShortcuts" aria-label="Daily check-in">
-    <button class="checkLink" data-personal="goals"><b>Habits</b><span>${tracks.length ? done + "/" + tracks.length + " done" : "Add a habit"} · ${p?.energy[day] || "Check in"}</span></button>
+    <button class="checkLink" data-personal="goals"><b>Daily check-in</b><span>${tracks.length ? done + "/" + tracks.length + " done" : "Add a habit"} · ${p?.energy[day] || "Check in"}</span></button>
     <button class="checkLink" data-write-today><b>Journal</b><span>Write privately</span></button>
     ${tracks.length ? `<div class="quickHabits">${tracks.slice(0, 3).map((t,i) =>
       `<button data-quick-hit="${i}" data-day="${day}" aria-pressed="${!!t.hits[day]}"><span>${esc(t.name)}</span></button>`).join("")}
-      ${tracks.length > 3 ? '<button class="link" data-personal="goals">View all</button>' : ""}</div>` : ""}
+      ${tracks.length > 3 ? '<button class="link" data-habits>View all</button>' : ""}</div>` : ""}
   </section>`;
 }
 function toggleHabit(track, day) {
@@ -66,16 +66,10 @@ function toggleHabit(track, day) {
 function trackingPanel(p) {
   const day = today();
   return `<h3>Energy today</h3><div class="personalLinks">${energies.map((s) => `<button class="secondary" data-energy="${s}" aria-pressed="${p.energy[day] === s}">${s}</button>`).join("")}</div>
- <h3>Habits & goals</h3>${p.tracks
-   .map((t, i) => {
-     const count = Object.keys(t.hits).length;
-     const weekly = Array.from({ length: 7 }, (_, n) => shift(day, n - 6));
-     return `<div class="track"><div><button class="secondary" data-hit="${i}" aria-pressed="${!!t.hits[day]}">${t.hits[day] ? "✓ " : ""}${esc(t.name)}</button><button class="link" data-drop="${i}" aria-label="Delete ${esc(t.name)}">Delete</button></div>
- ${t.target ? `<progress value="${count}" max="${t.target}"></progress><small>${count}/${t.target} days ${count >= t.target ? "· Goal reached!" : ""}</small>` : `<small>Last 7 days · ${weekly.filter((k) => t.hits[k]).length}/7</small>`}
- <div class="weekHits">${weekly.map((k) => `<button aria-pressed="${!!t.hits[k]}" data-hit="${i}" data-on="${k}" aria-label="${formatted(k)}">${formatted(k, { weekday: "narrow" })}</button>`).join("")}</div></div>`;
-   })
-   .join("")}
- ${p.tracks.length < 16 ? `<form id="newTrack"><label>New habit or goal<input required maxlength="64" name="title" placeholder="Read for 10 minutes"></label><label>Target days<input type="number" min="1" max="365" name="target" placeholder="Blank for ongoing habits"></label><button class="primary">Add tracker</button></form>` : ""}<small>Tap a habit for today or a day to edit. Daily checkmarks stay out of AI prompts.</small>`;
+ <button class="checkLink" data-write-today><b>Journal</b><span>Write privately</span></button>
+ <div class="habitLine"><h3>Habits</h3><button class="link" data-habits>View all habits →</button></div>
+ <div class="quickHabits">${p.tracks.map((t,i)=>`<button class="secondary" data-hit="${i}" aria-pressed="${!!t.hits[day]}">${t.hits[day]?"✓ ":""}${esc(t.name)}</button>`).join("")}</div>
+ ${p.tracks.length<16?`<form id="newTrack"><label>Quick add<input required maxlength="64" name="title" placeholder="Read for 10 minutes"></label><button class="primary">Add habit</button></form>`:""}`;
 }
 function buddyPanel(p) {
   return `${reportPreferences(p)}<label>${buddyName()} · Personality<select id="companionTone">${tones.map((t) => `<option ${p.tone === t ? "selected" : ""}>${t}</option>`).join("")}</select></label>
@@ -187,7 +181,7 @@ function openPersonal(page) {
     d = el("personalPanel");
   d.dataset.page = page;
   d.innerHTML = `<div class="modal-head"><h2 id="personalTitle">My Momentum</h2><button class="close" data-close aria-label="Close">×</button></div><div class="personalLinks">${Object.entries(
-    { goals: "Habits", buddy: buddyName(), reminders: "Reminders" },
+    { goals: "Check-in", buddy: buddyName(), reminders: "Reminders" },
   )
     .map(
       ([id, title]) =>
@@ -438,6 +432,7 @@ function speakIfRequested() {
     readReply();
 }
 function setupPersonal() {
+  setupHabits();
   const d = el("personalPanel");
   document.addEventListener("click", (e) => {
     const b = e.target.closest("button");
@@ -480,7 +475,7 @@ function setupPersonal() {
     )
       p.tracks.push({
         name: data.get("title").trim(),
-        target: Number(data.get("target")),
+        target: 0,
         hits: {},
       });
     else if (
@@ -535,19 +530,14 @@ function setupPersonal() {
     const b = e.target.closest("button");
     if (!b) return;
     const p = state.personal,
-      { energy, hit, on, drop, forget } = b.dataset;
+      { energy, hit, forget } = b.dataset;
     if (energy) {
       if (p.energy[today()] === energy) delete p.energy[today()];
       else p.energy[today()] = energy;
       el("checkNudge").hidden = true;
     } else if (hit !== undefined) {
-      toggleHabit(p.tracks[hit], on || today());
+      toggleHabit(p.tracks[hit], today());
     } else if (
-      drop !== undefined &&
-      confirm("Delete this tracker and all its checkmarks?")
-    )
-      p.tracks.splice(+drop, 1);
-    else if (
       forget !== undefined &&
       confirm("Forget this memory and clear the chat and previews?")
     ) {
@@ -624,6 +614,7 @@ function setupPersonal() {
       }
       return;
     }
+    if (key === "habit") return el("openHabits").click();
     openPersonal("goals");
   };
   document.addEventListener("close", reminderTick, true);
