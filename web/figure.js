@@ -1,4 +1,7 @@
 "use strict";
+function ankleAngle(amount) {
+  return 0.54 - 1.94 * amount;
+}
 // Draw the same pose at thumbnail or full-screen size. Far limbs are drawn
 // before the torso. No external images or model-provided SVG are executed.
 function pose(id, phase, points, inset = "") {
@@ -6,7 +9,7 @@ function pose(id, phase, points, inset = "") {
     const elbow = 34 + 6 * phase,
       wrist = 14 + 7 * phase;
     const back = `M59 46L${elbow} ${72 - 6 * phase}L${wrist} ${52 - 8 * phase}M97 46L${156 - elbow} ${72 - 6 * phase}L${156 - wrist} ${52 - 8 * phase}`;
-    return `<svg class="pose" viewBox="0 0 156 124" aria-hidden="true"><rect x="38" y="4" width="80" height="117" rx="12" fill="#dcdaf9"/>
+    return `<svg class="pose" viewBox="-2 -4 ${inset ? 268 : 160} 132" aria-hidden="true">${inset}<rect x="38" y="4" width="80" height="117" rx="12" fill="#dcdaf9"/>
   <path d="M70 83L63 117M86 83L93 117" stroke="#272e54" stroke-linecap="round" stroke-width="13"/>
   <path d="${back}" fill="none" stroke="#de875c" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
   <path d="M55 40Q78 32 101 40L92 84H64Z" fill="#6655dc"/><circle cx="78" cy="24" r="13" fill="#22294d"/>
@@ -123,7 +126,7 @@ function pose(id, phase, points, inset = "") {
     if (id === "heel") dy = -6 * Math.max(0, (p - 75) / 39);
     if (id === "toetap") dy = 8 * Math.min(1, Math.max(0, (q - 78) / 30));
     if (id === "ankle" && !far) {
-      const angle = 0.54 - 1.94 * phase;
+      const angle = ankleAngle(phase);
       dx = 11 * Math.cos(angle);
       dy = 11 * Math.sin(angle);
     }
