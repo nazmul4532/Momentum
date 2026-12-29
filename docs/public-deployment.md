@@ -2,7 +2,7 @@
 
 [Personal edition](../README.md) · [Development](development.md) · [Security](../SECURITY.md)
 
-Status — closed Cloudflare staging. The family service is private. The owner chose the NazLab Workers subdomain. The Worker, isolated D1 schema and Google client secrets are staged. Public and preview URLs, scheduled jobs and AI are disabled.
+[Momentum Cloud beta](https://momentum.nazlab.workers.dev/) is live. The Worker uses a dedicated D1 database and Google client, Gemma 4 for chat and hourly cleanup. Preview URLs are off. The family service stays private. The cloud dashboard shares the Personal interface, but workout progress and preferences last only in the current tab. Export from Profile before reloading. Private journals remain exclusive to Personal.
 
 ## Two release tracks
 
@@ -41,15 +41,15 @@ Require explicit owner approval before deployment. Verify that a browser cannot 
 
 ## Milestones tracked separately from the general roadmap
 
-Ten of eleven milestones have local implementations. The [beta Worker and setup guide](https://github.com/nazmul4532/Momentum/tree/public-staging/cloud) live on public-staging. Google and AI tests used simulated providers. Live sign-in, inference and launch are pending.
+The limited beta is live. The [beta Worker and setup guide](https://github.com/nazmul4532/Momentum/tree/public-staging/cloud) live on public-staging. Google login succeeded on the hosted site. A separate synthetic prompt returned a complete answer from the live Cloudflare Gemma 4 binding.
 
 | Priority | Completed | Remaining |
 | --- | --- | --- |
 | P0 | Read-only analytics, lifetime workout and exercise history, weight and habit trends, report permissions | None |
 | P1 | On-demand evidence-based insights, dynamic report selection, in-chat charts | None |
-| P2 | Separate builds, isolated Google sign-in and rate limits, optional cloud AI with daily quotas | Verify with live providers before inviting testers |
-| P3 | Local guest prototype tested and closed Worker staged | Limited public beta after approval |
+| P2 | Separate builds, isolated Google sign-in and rate limits, optional cloud AI with daily quotas | Monitor free usage and account isolation |
+| P3 | Hosted beta with shared dashboard and Google sign-in | Review cloud persistence separately |
 
 The P1 observations are recalculated for each report. No inferred personality dossier is stored. Guest staging commit eebc7cb reuses the 120 movement definitions, poses and cat artwork. It adds a separate memory-only trainer and three quick sessions. The five-file static bundle has no account APIs or AI connections. Verify the inventory and browser behavior after changes. The local static configuration disables provider preview and public routes. It has not been tested on a hosted platform.
 
-The optional Worker wraps the guest build. On the hosted test build, Google sign-in automatically creates a cloud account without invitations or approval. The cloud admin can disable, restore or delete accounts. Personal family approvals remain separate. Local static previews still work offline without sign-in. It does not sync workouts. AI defaults off and has no connection to the Personal GPU. The local Admin switch controls Personal only.
+The live Worker serves a separate seven-file build assembled from shared browser modules. Google sign-in creates a cloud account without invitations or approval. The cloud admin can disable, restore or delete accounts. Personal family approvals remain separate. Only the typed question goes to Cloudflare AI. Workout previews use the built-in planner. The public app has no connection to the Personal GPU. The local Admin switch controls Personal only.
