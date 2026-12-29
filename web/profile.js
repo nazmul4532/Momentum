@@ -177,7 +177,7 @@ function profileCard() {
     <div class="profileIdentity">
       <button class="profilePet" data-buddy aria-label="Visit ${buddyName()}"><img src="${catImage(p,true)}" alt=""></button>
       <div class="profileIntro">
-        <h2>${esc(p.name || "My profile")}</h2>
+        <h2>${esc([p.firstName, p.lastName].filter(Boolean).join(" ") || p.nickname || p.name || "My profile")}</h2>
         <div class="profileTags">${[gear,focus,p.restSeconds+"s rest",style.quiet?"No jumping":""].filter(Boolean).map(s=>`<span>${esc(s)}</span>`).join("")}</div>
       </div>
       <button type="button" class="secondary" id="customize" data-act="customize" aria-label="Edit profile">
@@ -190,6 +190,33 @@ function profileCard() {
       ${action("reminders","M6 10a6 6 0 0 1 12 0c0 4 2 5 2 7H4c0-2 2-3 2-7ZM10 20q2 2 4 0M12 2v2","Reminders",time?"Daily at "+time:"Off")}
     </div>
   </section>`;
+}
+function cleanProfileText(value, limit) {
+  return typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200b\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g, "")
+    .trim().slice(0, limit).replace(/[\uD800-\uDBFF]$/, "") : "";
+}
+function profileNames(p) {
+  return {
+    firstName: cleanProfileText(p.firstName, 40),
+    lastName: cleanProfileText(p.lastName, 40),
+    nickname: cleanProfileText(p.nickname, 18),
+  };
+}
+function profileNameFields(p) {
+  const names = profileNames(p);
+  const legacy = !names.firstName && !names.lastName && !names.nickname &&
+    p.name && p.name !== "You" && p.name !== identity.name ? p.name : "";
+  const hints = identity.suggestions || {};
+  const field = (key, title, type, limit) =>
+    '<label class="profileNameField">' + title + '<input name="' + key + '" autocomplete="' + type +
+    '" maxlength="' + limit + '" dir="auto" value="' + esc(names[key] || "") +
+    '" placeholder="' + esc(key === "nickname" ? "Up to 18 characters" : "Optional") + '"></label>';
+  return '<fieldset class="profileNames"><legend>Your name</legend>' +
+    (legacy ? '<small>Current display name · ' + esc(legacy) + '</small>' : "") +
+    (hints.firstName || hints.lastName ? '<button type="button" class="link" data-fill-name>Fill from Google</button>' : "") +
+    '<div>' + field("firstName","First name","given-name",40) + field("lastName","Last name","family-name",40) +
+    '</div>' + field("nickname","Nickname","nickname",18) +
+    '<small>We show your nickname or first name in the menu. Your sign-in stays the same.</small></fieldset>';
 }
 function openProfile(first = false, inventory = null) {
   const box = el("customProfile"),
@@ -204,7 +231,7 @@ function openProfile(first = false, inventory = null) {
     `<label class="soundRow">${title}<output>${p[name]}%</output><input type="range" min="0" max="100" name="${name}" value="${p[name]}"></label>`;
   box.innerHTML = `<form id="preferencesForm"><header><div><small>${first ? "WELCOME TO MOMENTUM" : "MY PROFILE"}</small><h2 id="profileTitle">${first ? "How do you like to train?" : "Edit profile"}</h2></div><button type="button" class="close" aria-label="Close" data-cancel>×</button></header>
  <div class="profileBody">
- ${first || inventory !== null ? "" : `<label class="profileNameField">Display name<input id="profileName" name="displayName" maxlength="50" value="${esc(p.name)}" required></label>`}
+ ${inventory === null ? profileNameFields(p) : ""}
  <p>${first ? "Choose any that apply." : "New plans only. Saved workouts won’t change."}</p>
  ${multi("equipment", "Available equipment", equipmentOptions, p.equipment)}
  <label id="rackField">Dumbbells · kg per hand
@@ -265,7 +292,7 @@ function openProfile(first = false, inventory = null) {
   }
   form.oninput = (event) => {
     const { name, value, checked } = event.target;
-    if (name === "dumbbellKg" || name === "displayName") event.target.setCustomValidity("");
+    if (name === "dumbbellKg") event.target.setCustomValidity("");
     let message = "";
     if (name === "focuses") {
       if (checked && value === "Balanced variety") {
@@ -297,6 +324,13 @@ function openProfile(first = false, inventory = null) {
     update(message);
   };
   form.onclick = (e) => {
+    if (e.target.hasAttribute("data-fill-name")) {
+      const hints = profileNames(identity.suggestions);
+      for (const key of ["firstName", "lastName"])
+        if (hints[key]) fields[key].value = hints[key];
+      fields.firstName.focus();
+      return;
+    }
     if (e.target.hasAttribute("data-cancel")) box.close();
     if (e.target.hasAttribute("data-preview")) {
       workoutAudio.unlock();
@@ -321,13 +355,11 @@ function openProfile(first = false, inventory = null) {
       fields.dumbbellKg.setCustomValidity("Enter up to 32 sizes in kg (0.1 to 200), separated by commas. Use at most one decimal place.");
       return fields.dumbbellKg.reportValidity();
     }
-    if (fields.displayName) {
-      const name = fields.displayName.value.trim();
-      if (!name) {
-        fields.displayName.setCustomValidity("Enter a display name.");
-        return fields.displayName.reportValidity();
-      }
-      state.profile.name = name;
+    if (fields.nickname) {
+      const names = profileNames(Object.fromEntries(new FormData(form)));
+      if (Object.values(names).some(Boolean) || p.firstName || p.lastName || p.nickname)
+        state.profile.name = "";
+      Object.assign(state.profile, names);
     }
     if (first && fields.initialKg?.value) {
       state.weights ??= {};

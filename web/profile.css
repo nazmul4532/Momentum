@@ -390,7 +390,7 @@
 [data-theme=dark] [data-personal=buddy] .profileGlyph{background:#393361;color:#c5b7ff}
 [data-theme=dark] [data-personal=reminders] .profileGlyph{background:#493344;color:#ffbb89}
 .profileNameField{display:grid;gap:7px;font-weight:650;margin:0 0 14px}
-#profileName{border:1px solid var(--line);border-radius:12px;min-width:0;width:100%;padding:12px;font:inherit;font-weight:400;background:var(--panel);color:var(--ink)}
+.profileNames input{border:1px solid var(--line);border-radius:12px;min-width:0;width:100%;padding:12px;font:inherit;font-weight:400;background:var(--panel);color:var(--ink)}
 @container (max-width:760px){
  .profileActions{grid-template-columns:1fr}
  .profileActions button {padding:12px 16px;min-height:64px}
@@ -407,3 +407,12 @@
  .profileTags{grid-row:2;grid-column:1/-1}
  .profileTags span{font-size:11px;padding:5px 7px}
 }
+
+.profileNames {min-inline-size:0}
+.profileNames > div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.profileNames small {display:block;overflow-wrap:anywhere;color:var(--muted)}
+.profileNames .link {display:block;margin-bottom:8px}
+.profileNames label, .profileIntro {min-width:0}
+#menuName, #userName, .profileHub h2 {unicode-bidi:plaintext}
+#diary .eyebrow, #accountPanel b, #familyList b, .profileNames {overflow-wrap:anywhere}
+@media(max-width:400px){.profileNames > div{grid-template-columns:1fr;gap:0}}

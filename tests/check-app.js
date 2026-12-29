@@ -870,3 +870,8 @@ assert.match(fs.readFileSync(path.join(__dirname,"../web/index.html"),"utf8"), /
 assert.equal(run('coachText({role:"assistant",text:"First \\u2014 second"})'), "First · second");
 assert.equal(run('coachText({role:"user",text:"First \\u2014 second"})'), "First \u2014 second");
 assert.equal(run('coachPunctuation("10\\u201320 seconds")'), "10 to 20 seconds");
+
+assert.equal(run('profileNames({firstName:"  Ada ",lastName:"Roy",nickname:"A"}).firstName'),"Ada");
+assert.equal(run('profileNames({nickname:"N".repeat(30)}).nickname.length'),18);
+assert.equal(run('profileNames({lastName:"R"+String.fromCharCode(8238)+"oy"}).lastName'),"Roy");
+assert.equal(run('normalizeState({version:1,profile:{firstName:"Ada",lastName:"Roy",nickname:"A"},days:{}}).profile.nickname'),"A");
