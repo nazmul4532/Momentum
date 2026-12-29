@@ -165,3 +165,14 @@
     margin-bottom: 10px;
   }
 }
+
+#diary [hidden] {display:none}
+#diary .paperGrid section {min-width:0}
+#pageText:read-only {background:var(--panel);cursor:text}
+.journalTools {display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px}
+.journalTools button,.pageActions button,#pageHistory summary {min-height:44px}
+#pageHistory {flex:1;min-width:145px}
+#pageHistory[open] {flex-basis:100%;padding:10px 14px;border-radius:14px;background:var(--pale)}
+#pageHistory summary {cursor:pointer;color:var(--green);font-weight:600;padding:12px 4px}
+#pageVersions {width:100%;min-height:44px;padding:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;font:inherit}
+#pagePreview {white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;max-height:30dvh;font:17px/1.6 Georgia,serif;color:var(--ink)}

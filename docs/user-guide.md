@@ -122,7 +122,11 @@ Choose **Profile → Workout companion → Refresh models** and select the downl
 
 Choose **Journal** on Today, the sidebar or bottom navigation to open today’s page. Write freely or tap the circular arrow for another optional prompt. Use the date selector or Saved days to revisit entries. Each account has one entry per day, up to 20,000 characters. Saving starts after a short pause. Wait for **Saved on PC** before closing the browser or changing devices. Reopen a day to see changes from another device. If an edit conflicts, copy your draft somewhere private before discarding it and reopening the saved page.
 
-Personal writing is stored separately from workout notes in the host’s SQLite database, with Windows protection on the Windows host. Your coach, workout planner, XP system, fitness exports and fitness resets do not receive this writing. Delete individual entries inside Journal. There is no undo. Fitness exports cannot restore these entries. Protect the Windows login and sign out of Momentum on shared devices.
+Saved days open in reading mode. Select **Edit entry** to write, then **Done** to return to reading mode. Autosave continues while you type. Use your keyboard’s Undo for individual changes or **Undo edits** to return to the text at the start of the edit. On a fresh page, Undo edits returns to the first autosave.
+
+**Version history** appears in reading mode when earlier versions exist. Preview a version and confirm **Restore this version**. Momentum keeps the five previous edits per day. Restoring also saves the version you replaced. History begins with edits made after this update. In Cloud tab-only mode it lasts only for the tab session unless you enable sync.
+
+Personal writing is stored separately from workout notes in the host’s SQLite database, with Windows protection on the Windows host. Your coach, workout planner, XP system, fitness exports and fitness resets do not receive this writing. Deleting an entry in Edit mode also removes its saved versions from the live journal. Deletion cannot be undone in the app. Older backups may retain previous records. Fitness exports cannot restore these entries. Protect the Windows login and sign out of Momentum on shared devices.
 
 ## Training notes
 
