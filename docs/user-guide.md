@@ -58,7 +58,7 @@ Open **Coach → Preferences** and choose Warm, Playful, Direct or Calm. **Use s
 
 ### Conversation
 
-For everyday advice, open **Coach → Turn on local AI**. Ask about anything from cooking to a tricky conversation. **Auto** recognizes common English workout requests. Choose **Chat** for answers only or **Workout** to explicitly request a preview. You can ask follow-up questions while reviewing a preview. Only applying a preview changes your workout.
+For everyday advice, open **Coach → Turn on local AI**. Ask about anything from cooking to a tricky conversation. **Auto** lets you talk through a problem before deciding what to do. Try “I keep stopping after three days” and explain what happened last time. You can ask what would make a workout easier without applying a change. When you want a preview, ask for a specific day or use **Workout**. The quick workout buttons always request a preview. Choose **Chat** for answers only or **Workout** to explicitly request a preview. You can ask follow-up questions while reviewing a preview. Only applying a preview changes your workout.
 
 With local AI in **Auto**, ask where to find a feature. Coach can suggest a shortcut from your current menu. Tap it to open the screen. For example, on the owner’s PC, ask “Where can I allow users?” and tap **Open Admin**. Check the signup reference with your family member before approving.
 
@@ -68,7 +68,7 @@ With local AI enabled, try “Make a packing checklist for a weekend trip” or 
 
 Momentum calculates XP, badge and activity cards locally for the signed-in account. Coach cannot look up another member’s records. Family members can ask the owner to review a signup or issue an invitation. Only the owner on the host PC gets the Admin shortcut. Coach can only propose predefined card types. It cannot run commands, open arbitrary links, access other accounts, read your journal or save tasks. Don’t type secrets into chat.
 
-Chat uses the last eight messages (up to 1,000 characters each), your selected routine, any preview, training preferences and recent activity. The conversation stays in memory. **New chat**, switching dates or switching AI off clears the thread and pending previews. Chat has no live web access. Verify important advice independently.
+Coach uses the last eight messages (up to 1,000 characters each), selected routine, completed movements, recent effort and activity, training preferences, goal names and today’s energy check-in when available. Longer context such as previews may be omitted to fit the local model. The conversation stays in memory. **New chat**, switching dates or switching AI off clears the thread and pending previews. Chat has no live web access. Verify important advice independently.
 
 The offline coach works immediately. For conversational coaching, install [Ollama](https://ollama.com/download) and download a local model in PowerShell.
 

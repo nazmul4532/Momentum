@@ -327,7 +327,7 @@ document.addEventListener("click", async (e) => {
     }
     if (a === "prompt") {
       $("#coachMode").value = "auto";
-      sendCoach(b.dataset.prompt);
+      sendCoach(b.dataset.prompt, null, b.hasAttribute("data-plan-request"));
     }
     if (a === "replan") previewReplan();
     if (a === "apply" && proposal && coachDay === selected) {
