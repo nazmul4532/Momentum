@@ -31,7 +31,7 @@ Fitness writes start on change. Cloud also checks on returning to the tab and ab
 
 Cloudflare receives the question and can receive recent questions, the last AI reply, companion name, training preferences and enabled context. Journal entries and weight logs stay out of automatic prompts. Text typed into chat goes with the request.
 
-Momentum caps AI attempts at five per account and 50 across the site per UTC day. Provider failures after reservation count. Cloudflare has separate [Worker](https://developers.cloudflare.com/workers/platform/limits/), [D1](https://developers.cloudflare.com/d1/platform/limits/) and [AI](https://developers.cloudflare.com/workers-ai/platform/pricing/) limits. App caps do not guarantee zero cost. The built-in planner works during AI outages. Worker or database outages can prevent sign-in, loading and saving.
+Momentum caps AI attempts at 40 per account and 250 across the site per UTC day. Provider failures after reservation count. Cloudflare has separate [Worker](https://developers.cloudflare.com/workers/platform/limits/), [D1](https://developers.cloudflare.com/d1/platform/limits/) and [AI](https://developers.cloudflare.com/workers-ai/platform/pricing/) limits. App caps do not guarantee zero cost. The built-in planner works during AI outages. Worker or database outages can prevent sign-in, loading and saving.
 
 ## Recovery
 

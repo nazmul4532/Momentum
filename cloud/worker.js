@@ -330,10 +330,10 @@ async function beta(req, env, url, identify) {
   const slot = await env.DB.prepare(
     `INSERT INTO budgets(day,subject,used)
  SELECT ?,?,1 WHERE (SELECT COALESCE(SUM(used),0) FROM budgets WHERE day=?)
- + COALESCE((SELECT used FROM retired_usage WHERE day=?),0)<50
+ + COALESCE((SELECT used FROM retired_usage WHERE day=?),0)<250
  AND EXISTS(SELECT 1 FROM accounts JOIN sessions USING(subject)
  WHERE subject=? AND code=? AND disabled=0 AND id=? AND expires>?)
- ON CONFLICT(day,subject) DO UPDATE SET used=used+1 WHERE used<5 RETURNING used`,
+ ON CONFLICT(day,subject) DO UPDATE SET used=used+1 WHERE used<40 RETURNING used`,
   )
     .bind(
       day,

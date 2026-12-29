@@ -196,17 +196,17 @@ test("disabled bindings, payload constraints, provider outages, escaped text and
 test("concurrent per-account and global caps, no reset on re-login", async () => {
   const { login, ask, env, db } = harness();
   const id = await login("a");
-  const attempts = await Promise.all(Array.from({ length: 7 }, () => ask(id)));
-  assert.equal(attempts.filter((r) => r.status === 200).length, 5);
+  const attempts = await Promise.all(Array.from({ length: 42 }, () => ask(id)));
+  assert.equal(attempts.filter((r) => r.status === 200).length, 40);
   assert.equal((await ask(await login("a"))).status, 429);
   const all = await Promise.all(
     Array.from({ length: 12 }, (_, n) => login("user" + n)),
   );
   const responses = await Promise.all(
-    all.flatMap((v) => Array.from({ length: 5 }, () => ask(v))),
+    all.flatMap((v) => Array.from({ length: 20 }, () => ask(v))),
   );
-  assert.equal(responses.filter((r) => r.status === 200).length, 45);
-  assert.equal(db.prepare("SELECT SUM(used) n FROM budgets").get().n, 50);
+  assert.equal(responses.filter((r) => r.status === 200).length, 210);
+  assert.equal(db.prepare("SELECT SUM(used) n FROM budgets").get().n, 250);
   env.ASK_LIMIT = { limit: async () => ({ success: false }) };
   assert.equal((await ask(id)).status, 429);
 });

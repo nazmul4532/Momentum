@@ -216,7 +216,7 @@ async function api(path, opts = {}) {
       unavailable: true,
       error:
         r.status === 429
-          ? "Daily AI limit reached. Try later or use Workout mode."
+          ? "AI limit reached. Wait a minute or use the built-in planner. Daily limits reset at midnight UTC."
           : "Chat is temporarily unavailable. Workouts still work.",
     },
     { status: r.status },
@@ -234,7 +234,7 @@ function installCloudUI() {
   const info = document.createElement("small");
   info.className = "cloudHint";
   info.textContent =
-    "Gemma 4 · 5/day. Cloudflare receives your request, recent questions and the last AI reply, buddy name, preferences and enabled memories.";
+    "Gemma 4 · 40/day. Cloudflare receives your request, recent questions and the last AI reply, buddy name, preferences and enabled memories.";
   el("chatForm").before(info);
   if (document.body.dataset.admin === "yes") {
     const admin = el("adminTab");
