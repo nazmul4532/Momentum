@@ -1,5 +1,8 @@
 """Momentum Cloud GPU relay. No inbound server, external tools or content logging."""
 import asyncio
+import base64
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec, utils
 import http.client
 import ssl
 import certifi
@@ -154,6 +157,18 @@ async def serve(ws):
         await stop()
 
 
+def signed_headers(token, method="GET", path="/relay"):
+    private = win32crypt.CryptUnprotectData((ROOT / "signer.dpapi").read_bytes(),
+                                           b"momentum-host-v2", None, None, 1)[1]
+    signer = serialization.load_der_private_key(private, password=None)
+    stamp = str(time.time_ns() // 1_000_000)
+    message = f"Momentum-v2\n{method}\nhttps://momentum.nazlab.workers.dev{path}\n{stamp}"
+    der = signer.sign(message.encode(), ec.ECDSA(hashes.SHA256()))
+    raw = b"".join(i.to_bytes(32, "big") for i in utils.decode_dss_signature(der))
+    return {"Authorization": "Bearer " + token, "X-Host-Time": stamp,
+            "X-Host-Signature": base64.b64encode(raw).decode("ascii")}
+
+
 async def main():
     token = win32crypt.CryptUnprotectData((ROOT / "relay.dpapi").read_bytes(),
                                          b"momentum-relay-v1",None,None,1)[1].decode("ascii")
@@ -164,7 +179,7 @@ async def main():
     while True:
         try:
             async with DirectConnection(ENDPOINT, ssl=tls, proxy=None, compression=None, max_size=32768,
-                    additional_headers={"Authorization":"Bearer " + token},
+                    additional_headers=signed_headers(token),
                     open_timeout=10, close_timeout=2, ping_interval=25, ping_timeout=12) as ws:
                 delay = 2
                 await serve(ws)
