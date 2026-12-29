@@ -50,7 +50,10 @@ In **Coach**, choose a date and ask for an adjustment, for example “I only hav
 
 Choose **Today → Daily check-in** or open your avatar menu. Select Low, Steady or High energy. Add a habit with an optional target number of days. Tap its name to log today or select a weekday to change the last seven days. These records sync with your account and stay out of AI prompts.
 
-Open **Reminders**, set a time and choose **Enable reminder**. The app checks the device’s clock while you are signed in. Completing an energy check-in suppresses that day’s nudge. **Allow notifications here** requests browser permission for this signed-in session. Mobile browsers can suspend background timers. To get alerts with Momentum closed, download the recurring calendar file and [import it on a computer](https://support.google.com/calendar/answer/37118?hl=en) into a calendar synced to your phone. Check that event notifications are enabled. Manage or delete that event separately if you change your reminder. The file contains the time and generic check-in title only.
+Choose **Reminders** to set one local time for any combination of energy check-ins, unfinished workouts, unchecked habits and a Sunday recap. Completed items drop out. The recap requires long-term workout reports. **Dismiss today** hides the group for this tab for the day. Disable reminders anytime from the same screen.
+
+**Allow browser alerts** is optional and separate. It requests permission on this device for the signed-in session. Alerts only appear when the app is in the background and use generic wording. Keep the tab or installed app open. Browser sleep may delay reminders. **Download calendar reminder** provides an independent daily calendar event that also runs with Momentum closed. It cannot check completion. Manage imported events in your calendar.
+
 
 ### Memory and voice
 
@@ -70,7 +73,7 @@ With local AI enabled, try “Make a packing checklist for a weekend trip” or 
 
 Momentum calculates XP, badge and activity cards locally for the signed-in account. Coach cannot look up another member’s records. Family members can ask the owner to review a signup or issue an invitation. Only the owner on the host PC gets the Admin shortcut. Coach can only propose predefined card types. It cannot run commands, open arbitrary links, access other accounts, read your journal or save tasks. Don’t type secrets into chat.
 
-Coach uses the last eight messages (up to 1,000 characters each), selected routine, completed movements, recent effort and activity, training preferences, goal names and today’s energy check-in when available. Longer context such as previews may be omitted to fit the local model. The conversation stays in memory. **New chat**, switching dates or switching AI off clears the thread and pending previews. Chat has no live web access. Verify important advice independently.
+Coach uses the last eight messages (up to 1,000 characters each), selected routine, completed movements, recent effort and activity, and training preferences. Goal names and today’s energy require a separate local AI chat opt-in and their corresponding report permissions. Longer context such as previews may be omitted to fit the local model. The conversation stays in memory. **New chat**, switching dates or switching AI off clears the thread and pending previews. Chat has no live web access. Verify important advice independently.
 
 The offline coach works immediately. For conversational coaching, install [Ollama](https://ollama.com/download) and download a local model in PowerShell.
 
@@ -120,6 +123,10 @@ Ask “Which exercises did I finish today?” followed by “How many chair squa
 Use full exercise names for precise requests. Coach checks recognized names and validates calendar slots before offering a schedule. If a request conflicts with available equipment, review your preferences or ask for another variation. Free-form advice can still be inaccurate.
 
 Open **Profile → Workout companion → Coach diagnostics** for the last 50 AI requests in this tab. It shows median and latest times, failed requests and a count of blocked suggestions since opening or clearing the tab. A reply may need multiple requests. Local calculations need none. The owner on the host PC also sees worker CPU and sampled RAM when available. These can include simultaneous family use. Reloading or clearing diagnostics removes the measurements. The panel keeps no conversation text.
+
+## One-time privacy choices
+
+After initial training setup or on your next sign-in, choose whether to show weight reports, personalize AI chat with goal names and today’s energy, or open reminder setup. All three start unchecked for new accounts. **Keep current settings** or Escape records your decision without enabling anything. Choices sync per account after a successful save. Review them in **Coach → Preferences** or **Reminders**. Weight measurements and diary entries stay out of automatic AI prompts. Anything you type directly in chat may be processed by the local model.
 
 ## Personal reports
 
