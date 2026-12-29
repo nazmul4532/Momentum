@@ -7,7 +7,7 @@ import win32api, win32con, win32gui, win32job, win32process
 from backend import server
 
 URL = "http://127.0.0.1:8765"
-TITLE = "Momentum · Training studio"
+TITLE = "Momentum"
 LOCAL = Path(os.environ["LOCALAPPDATA"])
 OLLAMA = str(
     next(
@@ -28,8 +28,11 @@ def app_window():
     found = []
 
     def visit(hwnd, _):
-        if win32gui.IsWindowVisible(hwnd) and win32gui.GetWindowText(hwnd).startswith(
-            TITLE
+        # Browser tabs include a browser suffix. Only target the standalone window.
+        if (
+            win32gui.IsWindowVisible(hwnd)
+            and win32gui.GetClassName(hwnd) == "Chrome_WidgetWin_1"
+            and win32gui.GetWindowText(hwnd) == TITLE
         ):
             found.append(hwnd)
 

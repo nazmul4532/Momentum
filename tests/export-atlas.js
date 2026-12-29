@@ -35,7 +35,6 @@
             catalog[a].pattern.localeCompare(catalog[b].pattern) ||
             catalog[a].name.localeCompare(catalog[b].name),
         );
-        document.title = "Momentum · Exercise atlas";
         document.body.innerHTML = Array.from(
           { length: Math.ceil(ids.length / 4) },
           (_, i) =>
