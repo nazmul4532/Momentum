@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; img-src 'self'; style-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" href="buddy.svg" />
+    <title>Momentum · Train with Neko</title>
+    <link rel="stylesheet" href="guest.css" />
+    <script defer src="library.js"></script>
+    <script defer src="guest.js"></script>
+  </head>
+  <body>
+    <header>
+      <img width="48" height="48" alt="" src="buddy.svg" /><strong
+        >Momentum</strong
+      ><span>Guest preview</span>
+    </header>
+    <main>
+      <div id="choose">
+        <h1>Move with Neko</h1>
+        <p>Pick a quick session or explore the exercise library.</p>
+        <div class="routines"></div>
+        <label for="search" id="library">Exercise library</label>
+        <input
+          id="search"
+          type="search"
+          placeholder="Search movements or muscles"
+          maxlength="80"
+        />
+        <div id="filters" role="group" aria-label="Equipment"></div>
+        <p id="count" role="status"></p>
+        <div id="results"></div>
+        <button id="more" hidden>Show more</button>
+      </div>
+      <section id="session" hidden></section>
+    </main>
+    <footer>
+      This preview runs in memory. Reload to reset. No sign-in, tracking or
+      cloud sync.
+    </footer>
+  </body>
+</html>

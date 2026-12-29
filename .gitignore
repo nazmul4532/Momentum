@@ -58,3 +58,6 @@ Keys/
 
 /guest-build/
 !/guest-inventory.json
+
+!/wrangler.staging.jsonc
+.wrangler/

@@ -1,10 +1,16 @@
-# Momentum public staging
+# Momentum guest preview
 
-**Local planning branch. No public build is approved.** The inherited Windows application still targets the Personal environment. Do not run its launcher, installer, backup utilities or desktop server in this checkout. Do not serve the web directory. The repository contains shared source, including private-edition code. A guest build will need its own entry point.
+Local public-staging branch. The guest build is separate from Personal and has no account store, AI endpoint, background sync or private network connection. All workout state resets on reload. Use the preview only on this machine.
 
-Read [the beta plan](docs/public-deployment.md) first. The origin is a local repository. To bring in a tested shared change, fetch the Personal main branch with `git fetch origin main`, inspect the commit and use `git cherry-pick -x <commit>`. Run tests against temporary data. Stage changes locally on public-staging.
+For a quick inspection open the generated guest-build/index.html in Chrome. The static-only wrangler.staging.jsonc configuration points to guest-build with public and preview routes disabled. It has no bindings to databases, credentials or workers. It has not been deployed.
 
-Run `python ops/check_guest.py --self-test` to test the file guard. A normal `python ops/check_guest.py` must fail until a dedicated flat guest-build directory exists and every file has an individually reviewed SHA-256 entry in guest-inventory.json. Review source, runtime network requests, data handling, headers and licenses independently. The guard checks file identity only. It cannot establish that a file is safe. There is no upload step.
+1. From this checkout run `python ops/build_guest.py` and `python ops/check_guest.py`.
+2. Run `python ops/preview_guest.py`. Open [the local demo](http://127.0.0.1:8799/) and stop it with Ctrl+C.
+3. Test all three sessions, timer controls, the equipment filters and search. Confirm browser storage stays empty and all requests are restricted to the five guest files on loopback.
+
+The shared illustration library comes from reviewed Personal sources. To bring over a tested change, run `git fetch origin main` and inspect the diff before `git cherry-pick -x <commit>`. Review the resulting files individually before updating the SHA-256 inventory. Run `python ops/check_guest.py --self-test`. An inventory match only checks file identity. It cannot establish safety or release approval.
+
+Never serve the repository root, run the inherited Windows launcher from this checkout or publish the Personal backend. No upload or deployment is configured. Review [the public deployment plan](docs/public-deployment.md) before any release.
 
 ---
 
@@ -18,7 +24,7 @@ A Windows fitness companion with guided workouts, habits, goals, a private journ
 
 ## Find a guide
 
-This checkout is Momentum Personal. See [Coach reports and the owner pause switch](docs/user-guide.md#personal-reports) or the [public beta plan](docs/public-deployment.md).
+The notes below describe the inherited Personal sources. See [Coach reports and the owner pause switch](docs/user-guide.md#personal-reports) or the [public beta plan](docs/public-deployment.md).
 
 | I want to… | Start here |
 | --- | --- |
