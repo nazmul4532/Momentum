@@ -50,7 +50,18 @@ function dailyLink() {
   const p = state.personal,
     day = today(),
     tracks = p?.tracks || [];
-  return `<button class="checkLink" data-personal="goals"><b>Daily check-in</b><span>${p?.energy[day] || "How’s your energy?"}${tracks.length ? " · " + tracks.filter((t) => t.hits[day]).length + "/" + tracks.length : ""} →</span></button>`;
+  const done = tracks.filter(t => t.hits[day]).length;
+  return `<section class="dailyShortcuts" aria-label="Daily check-in">
+    <button class="checkLink" data-personal="goals"><b>Habits</b><span>${tracks.length ? done + "/" + tracks.length + " done" : "Add a habit"} · ${p?.energy[day] || "Check in"}</span></button>
+    <button class="checkLink" data-write-today><b>Journal</b><span>Write privately</span></button>
+    ${tracks.length ? `<div class="quickHabits">${tracks.slice(0, 3).map((t,i) =>
+      `<button data-quick-hit="${i}" data-day="${day}" aria-pressed="${!!t.hits[day]}"><span>${esc(t.name)}</span></button>`).join("")}
+      ${tracks.length > 3 ? '<button class="link" data-personal="goals">View all</button>' : ""}</div>` : ""}
+  </section>`;
+}
+function toggleHabit(track, day) {
+  if (track.hits[day]) delete track.hits[day];
+  else track.hits[day] = true;
 }
 function trackingPanel(p) {
   const day = today();
@@ -176,7 +187,7 @@ function openPersonal(page) {
     d = el("personalPanel");
   d.dataset.page = page;
   d.innerHTML = `<div class="modal-head"><h2 id="personalTitle">My Momentum</h2><button class="close" data-close aria-label="Close">×</button></div><div class="personalLinks">${Object.entries(
-    { goals: "Check-in", buddy: "Coach", reminders: "Reminders" },
+    { goals: "Habits", buddy: "Coach", reminders: "Reminders" },
   )
     .map(
       ([id, title]) =>
@@ -431,6 +442,17 @@ function setupPersonal() {
   document.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
+    if (b.hasAttribute("data-write-today")) return el("openDiary").click();
+    if (b.dataset.quickHit !== undefined) {
+      const i = +b.dataset.quickHit;
+      const track = state.personal?.tracks[i];
+      if (!track || b.dataset.day !== today()) return render();
+      toggleHabit(track, today());
+      persist();
+      render();
+      document.querySelector(`[data-quick-hit="${i}"]`)?.focus({preventScroll:true});
+      return;
+    }
     if (b.dataset.personal) {
       openPersonal(b.dataset.personal);
       return;
@@ -519,10 +541,7 @@ function setupPersonal() {
       else p.energy[today()] = energy;
       el("checkNudge").hidden = true;
     } else if (hit !== undefined) {
-      const h = p.tracks[hit].hits,
-        k = on || today();
-      if (h[k]) delete h[k];
-      else h[k] = true;
+      toggleHabit(p.tracks[hit], on || today());
     } else if (
       drop !== undefined &&
       confirm("Delete this tracker and all its checkmarks?")

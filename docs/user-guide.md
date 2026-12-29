@@ -4,7 +4,7 @@
 
 ## Find your way around
 
-Use **Today**, **Exercises**, **Progress** and **Journal** in the desktop sidebar or bottom navigation on your phone. Tap **Today** again to return from a different date to today. **Calendar** sits beside the date. **Begin workout** and **Plan my week** stay on the training card.
+Use **Today**, **Exercises**, **Habits**, **Progress** and **Journal** in the desktop sidebar or bottom navigation on your phone. Tap **Today** again to return from a different date to today. **Calendar** sits beside the date. **Begin workout** and **Plan my week** stay on the training card.
 
 Music and the AI switch are in the desktop sidebar and the top bar on phones. Open your initial at the top right for **Profile & settings**, **Account & security** or **Sign out**. On compact screens this menu also contains the theme switch and any available host controls. Phone access is managed on the owner’s PC.
 
@@ -48,7 +48,7 @@ In **Coach**, choose a date and ask for an adjustment, for example “I only hav
 
 ### Daily check-in, goals and reminders
 
-Choose **Today → Daily check-in** or open your avatar menu. Select Low, Steady or High energy. Add a habit with an optional target number of days. Tap its name to log today or select a weekday to change the last seven days. These records sync with your account and stay out of AI prompts.
+Choose **Habits** in the main navigation or on **Today**. The first three habits appear on Today for one-tap check-offs. Select Low, Steady or High energy. Add a habit with an optional target number of days. Tap its name to log today or select a weekday to change the last seven days. These records sync with your account and stay out of AI prompts.
 
 Choose **Reminders** to set one local time for any combination of energy check-ins, unfinished workouts, unchecked habits and a Sunday recap. Open **Customize reminder topics** to adjust individual items. Completed items drop out. The recap requires long-term workout reports. **Dismiss today** hides the group for this tab for the day. Disable reminders anytime from the same screen.
 
@@ -108,7 +108,7 @@ Choose **Profile → Workout companion → Refresh models** and select the downl
 
 ## Private daily journal
 
-Choose **Journal** on the sidebar or bottom navigation to open today’s page. Write freely or tap the circular arrow for another optional prompt. Use the date selector or Saved days to revisit entries. Each account has one entry per day, up to 20,000 characters. Saving starts after a short pause. Wait for **Saved on PC** before closing the browser or changing devices. Reopen a day to see changes from another device. If an edit conflicts, copy your draft somewhere private before discarding it and reopening the saved page.
+Choose **Journal** on Today, the sidebar or bottom navigation to open today’s page. Write freely or tap the circular arrow for another optional prompt. Use the date selector or Saved days to revisit entries. Each account has one entry per day, up to 20,000 characters. Saving starts after a short pause. Wait for **Saved on PC** before closing the browser or changing devices. Reopen a day to see changes from another device. If an edit conflicts, copy your draft somewhere private before discarding it and reopening the saved page.
 
 Personal writing is stored separately from workout notes in the host’s SQLite database, with Windows protection on the Windows host. Your coach, workout planner, XP system, fitness exports and fitness resets do not receive this writing. Delete individual entries inside Journal. There is no undo. Fitness exports cannot restore these entries. Protect the Windows login and sign out of Momentum on shared devices.
 
