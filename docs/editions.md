@@ -11,8 +11,8 @@
 | Sign-in | Local password, optional Google and phone pairing | Google, automatic registration, eight-hour session |
 | Administration | Owner manages family access, phones and managed local AI | Separately configured admin can disable, restore access or delete accounts |
 | Saved progress | SQLite on the host PC | Optional encrypted records in Cloudflare D1 |
-| Coach | Local Ollama when enabled, owner pause switch | Workers AI with Gemma 4 and daily limits, no PC or GPU connection |
-| Recovery | Up to three managed encrypted snapshots on normal desktop exit | D1 Time Travel, no automatic independent Cloud archive |
+| Coach | Local Ollama when enabled, owner pause switch | Workers AI with Gemma 4 and daily limits, optional [GPU fallback](public-deployment.md#gpu-fallback) |
+| Recovery | Up to three managed encrypted snapshots on normal desktop exit | D1 Time Travel, [daily encrypted snapshots](recovery.md#cloud-archives) |
 | Source | [main](https://github.com/nazmul4532/Momentum/tree/main) | [public-staging](https://github.com/nazmul4532/Momentum/tree/public-staging) |
 
 Both share the workout player, illustrated library, planner, music, companion, badges, weight and habit tracking, journal and workout notes. The built-in planner works without AI. Phone installation does not change where the data lives.

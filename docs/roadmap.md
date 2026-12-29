@@ -1,43 +1,20 @@
-# Momentum to-do list
+# Momentum reliability roadmap
 
-[Home](../README.md) · [First sign-in](getting-started.md) · [Backup checks](backups.md)
+[Home](../README.md) · [Operations](public-deployment.md) · [Restore drills](recovery.md)
 
-The version numbers below are proposed milestones. The first two sections are the priority for the next development cycle.
+## Implemented
 
-## v1.1 · Protect saved work
+* Daily encrypted Cloud snapshots, offline restore checks and separate Personal exit backups.
+* Dependency checks, native library verification at packaging and regression tests for account isolation.
+* Admin GPU controls, usage and latency readings, optional outbound Windows inference and failure handling.
+* Interrupted workout checkpoints. Resume from the last saved stage. Time away is excluded. Unsaved seconds can be lost.
+* Chrome checks for responsive dialogs, reloads and Cloud account boundaries using synthetic data.
+* GitHub Actions on both branches. A version tag starting with v triggers Windows packaging and a draft release after checks. Publishing and Cloud deployment remain separate.
+* Coaching clarification for ambiguous choices. A rep increase needs two comparable easy sessions, a recent result within 14 days and a matching planned load.
 
-- [ ] Recover an interrupted workout after a crash. Restore the current set and remaining time, exclude time away, and prevent duplicate XP.
-- [ ] Show the last verified backup separately from the last attempted check. Warn the owner about a pending copy or a failed backup.
-- [ ] Add an undo window for deleted journal entries and accidentally completed exercises. Require confirmation for permanent resets.
-- [ ] Introduce versioned database migrations. Test upgrades and rollback against synthetic family records.
-- [ ] Support individual account recovery, including private journal entries, without replacing another member’s data.
-- [ ] Run automated tests on Windows in GitHub Actions. Add dependency alerts, CodeQL checks and a monthly security review.
-- [ ] Add mobile and desktop layout tests for sign-in, planning, the workout timer and recovery notices.
-- [ ] Add diagnostic logs that exclude credentials, journal text, weight records and coaching prompts.
-- [ ] Publish versioned builds with a changelog, checksums and a tested recovery kit.
-- [ ] Evaluate optional two-factor authentication and a second independent backup destination.
+## Next validation
 
-## v1.2 · Personalize the coach
-
-- [ ] Record available equipment, dumbbell weights and movements to exclude. Enforce exclusions in offline and AI plans.
-- [ ] Offer a short readiness check for time, energy and soreness. Let the user skip it.
-- [ ] Let users rate individual exercises and request easier alternatives during a session.
-- [ ] Use previous sets, reps, load and effort to suggest gradual progression. Preview changes before applying them.
-- [ ] Add coaching tone preferences and test that each family member’s context stays separate.
-
-## v1.3 · Make training easier on a phone
-
-- [ ] Build a full-screen workout view with large timers, illustrations and one-handed controls.
-- [ ] Add optional spoken instructions and countdowns with independent volume controls.
-- [ ] Test home-screen installation over private HTTPS on Android, then iOS.
-- [ ] Add accent colors, an OLED theme and configurable dashboard cards. Check contrast and reduced motion.
-
-## v1.4 · Grow with your cat
-
-- [ ] Add appearance choices, personality options, growth stages and new animations.
-- [ ] Add weekly challenges and milestone celebrations that respect planned recovery days.
-
-## v1.5 · Review progress
-
-- [ ] Add personal records, strength trends, a consistency calendar and active time versus rest time.
-- [ ] Offer optional weight trends, monthly summaries and weekly coaching reflections.
+1. Rehearse Cloud cutover in a fresh staging environment, including post-snapshot deletions and key replacement. Add offsite recovery and alerts for missed backups.
+2. Evaluate a dedicated isolated GPU host. Test revoked credentials and host sleep during active requests.
+3. Exercise the tagged release process, code signing and rollback. Keep native checks mandatory.
+4. Test real Android backgrounding and installation, and expand natural conversation evaluations using local inference.
