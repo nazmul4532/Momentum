@@ -102,7 +102,7 @@ Choose **Profile → Workout companion → Refresh models** and select the downl
 - **Profile → Edit profile** stores your display name, equipment, favorite focus, jumping preference, System/Light/Dark appearance, music and chime volumes, rest duration, reduced motion and screen wake preference with your account. On first sign-in you can set training preferences or skip. Existing accounts see this once after upgrading. Cancel discards previews. Set either volume to zero to silence it.
 
 - **Tap the cat** or the XP bar to visit your buddy. Tap the portrait to pet them. Select **Customize buddy** to preview Neko (black), Leo (white), Mikus (grey tabby) or Lasagna (orange tabby). Change the name, coat, pattern, fur, eyes and scarf, then choose **Save buddy**. Your account can keep eight custom designs under **My cats**. Use the same name to update a design. To remove one, select it, tap **Remove**, choose your next buddy and save. Your active cat appears on Today and during workout rests. The shared launcher and sign-in screen always show Neko. Existing buddy names are preserved.
-- **Progress stays with your account.** One finished workout day earns 25 XP and a recovery check-in earns 10 XP. A level takes 100 XP. Evolutions appear at levels 2, 4 and 7. The 24 badges and XP follow your records, including existing days. Future entries only count on their date. Changing a record can change the awards.
+- **Progress stays with your account.** One finished workout day earns 25 XP and a recovery check-in earns 10 XP. A level takes 100 XP. Evolutions appear at levels 2, 4 and 7. The 72 badges and XP follow your records, including existing days. Future entries only count on their date. Changing a record can change the awards.
 
 - **Weight** saves one optional body weight in kg per day. Switch between 7, 30 or 90 days and all time. Change compares the first and last entries in that range. Each seven-day average uses recorded days up to that date, including days before the selected window. Tap the chart or use arrow keys to explore points. Choose **Edit** or **Remove** in All entries. Turn off **Show Weight tab** in Profile & settings to hide the tracker without deleting data. Companion report access is separate.
 
@@ -161,3 +161,11 @@ On the owner PC, open **Admin → Local AI → Pause AI**. This stops the manage
 ### Automatic offline mode
 
 Three consecutive worker availability failures or confirmed CPU-only model completions switch the Windows host and connected sessions to offline tools for five minutes. Invalid user input and busy responses do not trigger this. After the wait, one incoming AI request can test recovery. A failed test starts another wait. No polling loads the model. Manual owner pause always wins. The cooldown lives in memory and does not change your saved model or preferences. Cached tabs learn about availability on their next successful sync or AI response. CPU-only detection depends on Ollama reporting zero VRAM for the requested model.
+
+### Weekly streak and tier badges
+
+Open your companion or **Progress** to see the last six weeks, current streak and personal best. Finish one workout per week to keep the streak going. A week in progress stays open. A full missed week ends the current streak while your best stays on record. Changing your week start regroups your existing logs.
+
+Open **View all 72 badges** and tap a challenge to compare Bronze, Silver, Gold and Prism. There are 12 challenges and 24 individual milestones. Your existing workout history counts. Weight changes never earn badges.
+
+On **Today**, choose **Weight** to log a weigh-in or see your trend. If hidden, turn on **Show Weight tab** under Profile. The first weigh-in during setup is optional. Use the music note to open the player and the speaker to mute music independently of workout cues.

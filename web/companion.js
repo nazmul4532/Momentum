@@ -6,6 +6,23 @@ const stages = [
   [4, "Twilight explorer", "Lilac"],
   [7, "Summit guardian", "Aurora"],
 ];
+// An unfinished current week stays open until the next week begins.
+function weekChain(workouts, through, start) {
+  const current = weekKeys(through, start)[0];
+  const weeks = new Set(workouts.map(k => weekKeys(k, start)[0]));
+  let previous, run = 0, best = 0;
+  for (const k of weeks) {
+    run = previous && shift(previous, 7) === k ? run + 1 : 1;
+    best = Math.max(best, run);
+    previous = k;
+  }
+  const recent = Array.from({length: 6}, (_, i) => {
+    const day = shift(current, 7 * (i - 5));
+    return {day, done: weeks.has(day)};
+  });
+  return {recent, best, weeks: weeks.size, current: previous && previous >= shift(current, -7) ? run : 0};
+}
+const ranks = ["Bronze", "Silver", "Gold", "Prism"];
 function progressFor(data = state, through = today()) {
   const dates = Object.keys(data.days)
     .filter((k) => k <= through)
@@ -13,7 +30,8 @@ function progressFor(data = state, through = today()) {
   const workouts = dates.filter((k) => isSession(data.days[k]));
   const recovery = dates.filter((k) => data.days[k].recovery).length;
   const strength = workouts.filter((k) => strengthSession(data.days[k])).length;
-  const weeks = new Set(workouts.map((k) => weekKeys(k)[0])).size;
+  const chain = weekChain(workouts, through, data.personal?.weekStart || "Monday");
+  const weeks = chain.weeks;
   const modes = new Set(
     workouts.flatMap((k) => data.days[k].plan.map((x) => x.id)),
   );
@@ -74,7 +92,30 @@ function progressFor(data = state, through = today()) {
     ["10h", "Time traveler", "Log 600 active minutes", active, 600],
     ["12", "Solar orbit", "Train in 12 different months", months, 12],
   ];
+  const count = (match) => workouts.filter(k => data.days[k].plan.some(x => match(catalog[x.id]))).length;
+  const pattern = name => count(c => c.pattern === name);
+  const feedback = workouts.filter(k => data.days[k].effort).length;
+  const series = [
+    ["Ember trail", "consecutive workout weeks", chain.best, [2,4,12,52]],
+    ["Paw prints", "finished exercise entries", workouts.reduce((n,k) => n + data.days[k].plan.length,0), [10,50,250,1000]],
+    ["Cloud runner", "workouts with cardio", pattern("Cardio"), [3,12,40,100]],
+    ["Steady paws", "workouts with core exercises", pattern("Core"), [3,10,30,75]],
+    ["Spring loaded", "squat or lunge days", pattern("Squat & lunge"), [3,10,30,75]],
+    ["Velvet stretch", "workouts with mobility moves", pattern("Mobility"), [2,8,25,60]],
+    ["Iron whiskers", "dumbbell workout days", count(c => c.equipment?.startsWith("Dumbbell")), [3,12,40,100]],
+    ["Free spirit", "workouts with bodyweight moves", count(c => c.equipment === "Bodyweight"), [3,12,40,100]],
+    ["Pounce", "push exercise days", pattern("Push"), [3,10,30,75]],
+    ["Reel it in", "pull exercise days", pattern("Pull"), [3,10,30,75]],
+    ["Cat whisperer", "workout effort ratings", feedback, [1,5,20,50]],
+    ["Star chart", "different exercises completed", modes.size, [10,20,40,60]],
+  ];
+  series.forEach(([name, unit, value, goals], family) =>
+    goals.forEach((goal, tier) => awards.push([
+      "", name + " · " + ranks[tier], goal + " " + unit, value, goal, family, tier
+    ])),
+  );
   return {
+    chain,
     xp,
     level,
     stage,
@@ -103,6 +144,40 @@ function journey() {
   return `<button data-buddy class="journey card"><span class="level-gem">${p.level}</span>
  <span class="level-track"><b>${stages[p.stage][1]}</b><span class="bar"><i style="width:${p.xp % 100}%"></i></span>
  <small>${p.xp} XP · ${100 - (p.xp % 100)} to level ${p.level + 1}</small></span><span class="trophy">★ ${p.earned}/${p.awards.length} <span>badges</span> ›</span></button>`;
+}
+function tierMedal(family, tier) {
+  const [rim, base, shade] = [
+    ["#ffcf94","#b9592c","#803322"], ["#e7f6ff","#587eaf","#304c80"],
+    ["#fff7a1","#ef9822","#9b4310"], ["#8effe2","#8752ea","#4924a4"],
+  ][tier];
+  const art = [
+    "M11 2C13 8 5 8 5 14a7 7 0 0 0 14 0c0-3-1-5-3-7l-1 5Z M9 20q-1-3 3-6 4 3 3 6",
+    "M6 15q6-11 12 0t-6 4q-10 2-6-4 M4 9v1M9 5v1M15 5v1M20 9v1",
+    "M2 12h5l3-8 4 16 3-8h5",
+    "M12 2 21 6v6q0 6-9 10Q3 18 3 12V6Z M8 12l3 3 5-6",
+    "M3 19 11 4l4 7 2-3 5 11Z M8 10l3 2 3-2",
+    "M12 20Q0 19 2 8q8 1 10 12Q14 9 22 8q2 11-10 12 M7 9l5-7 5 7",
+    "M3 9v6m3-9v12m0-6h12m0-6v12m3-9v6",
+    "M3 19Q3 5 21 4q-1 14-18 15Zm0 0 11-9",
+    "M4 18l8-8 8 8M4 10l8-8 8 8",
+    "M5 4h14M12 4v12a4 4 0 0 1-8 0v-3l3 2M9 8h6",
+    "M3 4h18v13H9l-5 4v-4H3ZM7 9h10M7 13h6",
+    "M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1Z",
+  ][family];
+  return `<svg class="medal" viewBox="0 0 64 72" aria-hidden="true">
+    <path fill="${shade}" d="M15 36 6 69l14-5 7 7 5-22 6 22 7-7 13 5-9-33"/>
+    <path fill="${base}" stroke="${rim}" stroke-width="2" d="M32 2 55 12 62 35 48 56 32 62 16 56 2 35 9 12Z"/>
+    <path fill="${rim}" opacity=".7" d="M32 2 9 12 2 35 18 20 55 12Z"/>
+    <circle cx="32" cy="31" r="21" fill="${shade}" stroke="${rim}" stroke-width="2"/>
+    <path transform="translate(17 15) scale(1.25)" stroke="white" fill="none" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" d="${art}"/>
+    ${Array.from({length:tier+1},(_,j)=>`<circle cx="${32+7*j-tier*3.5}" cy="54" r="2.7" fill="${rim}" stroke="${shade}"/>`).join("")}
+  </svg>`;
+}
+function streakMeter({ chain }) {
+  const active = chain.recent.at(-1).done;
+  return `<div class="streakMeter"><div><b>${chain.current ? chain.current + "-week streak" : "Weekly streak"}</b><small>Best · ${chain.best}</small></div>
+    <div class="weekDots">${chain.recent.map(({day,done}) => `<span class="${done?"lit":""}" role="img" aria-label="Week of ${day} · ${done?"completed":"open"}" title="Week of ${day}"></span>`).join("")}</div>
+    <small>${active?"This week counts. Enjoy your rest days!":chain.current?"Finish a workout this week to keep it going.":"One completed workout a week starts your streak."}</small></div>`;
 }
 function medal(i, icon) {
   const palette = [
@@ -133,34 +208,36 @@ function badgeShelf(p, compact = false) {
         Number(a.won) - Number(b.won) ||
         (a.won ? a.i - b.i : b.fraction - a.fraction),
     );
-  const cards = sorted.map(
-    ({ a: [icon, title, goal, value, total], won, i }) =>
-      `<article class="award ${won ? "won" : ""}">${medal(i, icon)}<div><b>${title}</b><small>${goal}</small><progress max="${total}" value="${Math.min(value, total)}" aria-label="${title}"></progress><small>${won ? "✓ Earned" : value + " / " + total}</small></div></article>`,
-  );
+  const card = ({ a: [icon, title, goal, value, total, family, tier], won, i }) =>
+      `<article class="award ${won ? "won" : ""}">${tier === undefined ? medal(i, icon) : tierMedal(family, tier)}<div><b>${title}</b><small>${goal}</small><progress max="${total}" value="${Math.min(value, total)}" aria-label="${title}"></progress><small>${won ? "✓ Earned" : value + " / " + total}</small></div></article>`;
+  const meter = streakMeter(p);
   if (compact)
-    return (
-      '<div class="awards">' +
-      cards.slice(0, 2).join("") +
-      '</div><button class="link collection" data-buddy>View all ' +
-      cards.length +
-      " badges →</button>"
-    );
-  const remaining = sorted.filter((x) => !x.won).length;
-  return (
-    "<p>Breaks are welcome. Your best weeks and months always count.</p>" +
-    (p.earned
-      ? "<details open><summary>Earned · " +
-        p.earned +
-        '</summary><div class="awards">' +
-        cards.slice(remaining).join("") +
-        "</div></details>"
-      : "") +
-    (remaining
-      ? '<h3>Up next</h3><div class="awards">' +
-        cards.slice(0, remaining).join("") +
-        "</div>"
-      : "")
-  );
+    return meter + '<div class="awards">' + sorted.slice(0,2).map(card).join("") +
+      '</div><button class="link collection" data-buddy>View all ' + sorted.length + " badges →</button>";
+  const groups = new Map();
+  const classic = [];
+  for (const entry of sorted) {
+    const family = entry.a[5];
+    if (family === undefined) classic.push(entry);
+    else {
+      if (!groups.has(family)) groups.set(family, []);
+      groups.get(family).push(entry);
+    }
+  }
+  const series = [...groups.values()].map(items => {
+    const next = items.find(x => !x.won) || items.at(-1);
+    const count = items.filter(x => x.won).length;
+    const tiers = items.sort((a,b) => a.i-b.i).map(card).join("");
+    const [, title, , value, target, family, tier] = next.a;
+    return `<details class="badgeSeries"><summary>
+      ${tierMedal(family, tier)}
+      <span><b>${title.split(" · ")[0]}</b><small>${count}/4 earned · ${count === 4 ? "Complete" : ranks[tier] + " " + value + "/" + target}</small></span>
+    </summary>${tiers}</details>`;
+  });
+  const earned = classic.filter(x=>x.won);
+  return meter + '<h3>Tier challenges</h3><div class="awards">' + series.join("") +
+    '</div><h3>Milestones · ' + earned.length + '/' + classic.length + '</h3><div class="awards">' +
+    [...earned, ...classic.filter(x=>!x.won)].map(card).join("") + "</div>";
 }
 function buddyMessage() {
   const d = getDay();

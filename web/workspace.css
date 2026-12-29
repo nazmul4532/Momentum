@@ -991,3 +991,31 @@ body .visuallyHidden {
 #privacyTitle, .privacyBody .toggleRow span, .changeWorkout {
   overflow-wrap: anywhere;
 }
+
+.sidebar #audioDock {background:#ffffff0d;color:#f4f3ff;box-shadow:inset 0 0 0 1px #ffffff35}
+.sidebar #audioDock #muteShortcut::after {border-color:#ffffff38}
+.sidebar #audioDock button:is(:hover,.isPlaying,[aria-pressed=true]) {background:#ffffff20;color:#a7f3e6}
+.streakMeter {padding:13px 0;margin:6px 0;border-block:1px solid var(--line)}
+.streakMeter > div {display:flex;align-items:center;justify-content:space-between;gap:5px}
+.streakMeter small,.badgeSeries small {color:var(--muted);font-size:12px;display:block;line-height:1.5}
+.streakMeter b::before {content:"🔥";margin-right:6px}
+.weekDots {margin:10px 0 7px}
+.weekDots span {height:8px;flex:1;border-radius:9px;background:var(--track)}
+.weekDots .lit {background:linear-gradient(110deg,#ef7046,#ffbf44)}
+.weekDots span:last-child {outline:1px solid var(--muted);outline-offset:1px}
+.badgeSeries {min-width:0;align-self:start;border-radius:16px;border:1px solid var(--line);background:var(--panel)}
+.badgeSeries summary {display:flex;align-items:center;gap:9px;padding:11px;list-style:none;cursor:pointer;border-radius:15px}
+.badgeSeries summary::-webkit-details-marker {display:none}
+.badgeSeries summary::after {content:"⌄";margin-left:auto;color:var(--muted)}
+.badgeSeries[open] summary::after {transform:rotate(180deg)}
+.badgeSeries summary:is(:hover,:focus-visible),.badgeSeries[open] summary {background:var(--pale)}
+.badgeSeries summary svg {width:48px;flex:none}
+.badgeSeries .award {margin:7px}
+.badgeSeries[open] {grid-column:1 / -1}
+@media(min-width:650px){
+  .badgeSeries[open] .award {display:inline-flex;vertical-align:top;width:calc(50% - 16px)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .badgeSeries[open] .award {animation:badgeReveal .24s ease-out}
+  @keyframes badgeReveal {from {opacity:0;transform:translateY(-4px)}}
+}
