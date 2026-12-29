@@ -32,3 +32,16 @@ Keep this disconnected by default. A public GPU service would consume home elect
 ## Launch decision
 
 Require explicit owner approval before deployment. Verify that a browser cannot reach private services, account A cannot read or change account B, unauthenticated visitors receive no personal data, static files contain no secrets, and timeouts, account deletion, backup restores, resource limits and rollback all work. Test mobile Chrome and desktop keyboard navigation. If any launch prerequisite requires a card, keep that feature disabled.
+
+## Milestones tracked separately from the general roadmap
+
+Eight of eleven milestones have local implementations. A public service has not been provisioned.
+
+| Priority | Completed | Remaining |
+| --- | --- | --- |
+| P0 | Read-only analytics, lifetime workout and exercise history, weight and habit trends, report permissions | None |
+| P1 | On-demand evidence-based insights, dynamic report selection, in-chat charts | None |
+| P2 | Separate Personal and static guest build configurations | Public account and abuse controls, cloud AI with quotas |
+| P3 | Local guest prototype tested | Limited public beta |
+
+The P1 observations are recalculated for each report. No inferred personality dossier is stored. Guest staging commit eebc7cb reuses the 120 movement definitions, poses and cat artwork. It adds a separate memory-only trainer and three quick sessions. The five-file static bundle has no account APIs or AI connections. Verify the inventory and browser behavior after changes. The local static configuration disables provider preview and public routes. It has not been tested on a hosted platform.

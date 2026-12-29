@@ -8,6 +8,15 @@ function normalizePersonal(p = {}) {
       Object.entries(obj || {}).filter(([k, v]) => validDate(k) && test(v)),
     );
   return {
+    privacyReviewed: p?.privacyReviewed === true,
+    chatContext: p?.chatContext === true,
+    topics:
+      Array.isArray(p?.topics) &&
+      p.topics.some((k) => ["check", "habit", "training", "recap"].includes(k))
+        ? ["check", "training", "habit", "recap"].filter((k) =>
+            p.topics.includes(k),
+          )
+        : ["check"],
     history: p?.history !== false,
     weightReports: p?.weightReports === true,
     habitReports: p?.habitReports !== false,
@@ -66,11 +75,101 @@ ${p.notes.map((text, i) => `<div class="memoryRow"><span>${esc(text)}</span><but
 ${p.enabled && p.notes.length < 12 ? `<form id="newMemory"><label>New memory · ${p.notes.length}/12<textarea name="memory" maxlength="160" required placeholder="I prefer short explanations with examples."></textarea></label><button class="primary">Save memory</button></form>` : ""}
 <small>Forgetting or disabling memory clears chat and previews. Older backups may retain notes.</small>`;
 }
+// Only explicit choices are saved. Closing the welcome step keeps existing settings.
+function welcomePrivacy() {
+  if (storageError || state.personal?.privacyReviewed) return;
+  const active = document.querySelector("dialog[open]");
+  if (active) {
+    active.addEventListener("close", welcomePrivacy, { once: true });
+    return;
+  }
+  const p = (state.personal ??= normalizePersonal());
+  const d = el("privacyWelcome");
+  d.innerHTML = `<form>
+    <header><small>YOUR PRIVACY</small><h2 id="privacyTitle">What can Neko use?</h2></header>
+    <div class="privacyBody">
+    <p>Reports are calculated on your device. Your weight and journal entries stay out of automatic AI prompts.</p>
+    <label class="toggleRow"><span><b>Personalize Neko</b><small>Show weight trends locally and let local AI chat use enabled goal names and today’s energy.</small></span><input type="checkbox" name="personalize" ${p.weightReports && p.chatContext ? "checked" : ""}></label>
+    <details class="privacyDetails"><summary>Choose separately</summary>
+    <label class="toggleRow"><span>Local weight reports</span><input type="checkbox" name="weightReports" ${p.weightReports ? "checked" : ""}></label>
+    <label class="toggleRow"><span>Goals and energy in local AI chat</span><input type="checkbox" name="chatContext" ${p.chatContext ? "checked" : ""}></label></details>
+    <label class="toggleRow"><span><b>Daily reminder</b><small>Group check-ins, workouts, habits and a Sunday recap. Customize in Reminders.</small></span><input type="checkbox" name="daily" ${p.remind ? "checked" : ""}></label>
+    <label id="welcomeTime" ${p.remind ? "" : "hidden"}>Local time <input type="time" name="time" required value="${p.remind || "19:00"}"></label>
+    <p>Coach already uses recent training. Review these choices anytime in Coach → Preferences.</p>
+    </div>
+    <footer><button type="button" class="secondary" id="privacySkip">Keep current settings</button><button class="primary">Save choices</button></footer></form>`;
+  const form = d.querySelector("form");
+  const fields = form.elements;
+  const update = () => {
+    fields.personalize.checked =
+      fields.chatContext.checked && fields.weightReports.checked;
+    fields.personalize.indeterminate =
+      fields.chatContext.checked !== fields.weightReports.checked;
+    el("welcomeTime").hidden = fields.time.disabled = !fields.daily.checked;
+  };
+  update();
+  form.onchange = (e) => {
+    if (e.target === fields.personalize)
+      fields.weightReports.checked = fields.chatContext.checked =
+        fields.personalize.checked;
+    update();
+  };
+  function finish(save) {
+    if (!d.open) return;
+    if (save) {
+      p.weightReports = form.elements.weightReports.checked;
+      p.chatContext = fields.chatContext.checked;
+      if (fields.daily.checked && !p.remind)
+        p.topics = reminderTopics.map(([key]) => key);
+      p.remind = fields.daily.checked ? fields.time.value : "";
+      if (!p.remind) sessionStorage.removeItem("momentumNotify");
+    }
+    p.privacyReviewed = true;
+
+    d.close();
+    persist();
+
+    flush().then((ok) => {
+      if (!ok)
+        notify("Privacy choices haven’t synced. Reconnect to save them.");
+    });
+  }
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    finish(true);
+  };
+  el("privacySkip").onclick = () => finish(false);
+  d.oncancel = (e) => {
+    e.preventDefault();
+    finish(false);
+  };
+  d.showModal();
+}
+const reminderTopics = [
+  ["check", "Daily check-in"],
+  ["training", "Unfinished workout"],
+  ["habit", "Unchecked habits"],
+  ["recap", "Sunday training recap"],
+];
 function reminderPanel(p) {
-  return `<form id="newReminder"><label>Daily check-in time<input name="time" type="time" value="${p.remind || "19:00"}" required></label><button class="primary">${p.remind ? "Update reminder" : "Enable reminder"}</button></form>
-<p>One daily reminder while signed in. Checking in skips it. Background alerts may be delayed.</p>
-${p.remind ? `<button id="notifyHere" class="secondary">Allow notifications here</button><button id="scheduleFile" class="secondary">Download calendar reminder</button><small>Import for alerts when your PC is off. Edit or cancel the event in your calendar.</small><button id="stopReminder" class="link">Turn off app reminder</button>` : ""}
-<p id="reminderStatus" role="status"></p>`;
+  const systemOn =
+    sessionStorage.getItem("momentumNotify") === String(identity.expires) &&
+    window.Notification?.permission === "granted";
+  return `<form id="newReminder">
+ <details class="reportPrefs"><summary>Customize reminder topics</summary>
+ ${reminderTopics.map(([key, label]) => `<label class="inlineChoice"><input type="checkbox" name="topic" value="${key}" ${!p.remind || p.topics.includes(key) ? "checked" : ""}>${label}</label>`).join("")}</details>
+ <label>Local time<input name="time" type="time" value="${p.remind || "19:00"}" required></label>
+ <button class="primary">${p.remind ? "Save reminders" : "Enable reminders"}</button></form>
+ <small>Only pending items appear. Keep Momentum open and signed in. Background alerts may be delayed.</small>
+ ${
+   p.remind
+     ? `<button id="notifyHere" class="secondary">${systemOn ? "Mute browser alerts" : "Allow browser alerts"}</button>
+ <button id="scheduleFile" class="secondary">Download calendar reminder</button>
+ <small>Browser alerts are for this session. Calendar events repeat daily, even after you check in. Manage them in your calendar.</small>
+ <button id="stopReminder" class="link">Turn off reminders</button>`
+     : ""
+ }
+ <p id="reminderStatus" role="status"></p>`;
 }
 function openPersonal(page) {
   const p = (state.personal ??= normalizePersonal()),
@@ -130,50 +229,109 @@ function calendarFile(time) {
       "00",
     "DURATION:PT5M",
     "RRULE:FREQ=DAILY",
-    "SUMMARY:Momentum check-in",
+    "SUMMARY:Momentum reminder",
     "BEGIN:VALARM",
     "TRIGGER:PT0M",
     "ACTION:DISPLAY",
-    "DESCRIPTION:Momentum check-in",
+    "DESCRIPTION:Momentum reminder",
     "END:VALARM",
     "END:VEVENT",
     "END:VCALENDAR",
     "",
   ].join("\r\n");
 }
-let reminded = "",
-  listen = null;
+let listen = null;
+function pendingReminders(p, day, d) {
+  const tasks = [];
+  if (p.topics.includes("check") && !p.energy[day])
+    tasks.push(["check", "Check in"]);
+  if (
+    p.topics.includes("training") &&
+    d.plan.length &&
+    !d.recovery &&
+    !isSession(d)
+  )
+    tasks.push(["training", "Today’s workout"]);
+  if (
+    p.topics.includes("habit") &&
+    p.tracks.some(
+      (t) =>
+        !t.hits[day] && (!t.target || Object.keys(t.hits).length < t.target),
+    )
+  )
+    tasks.push(["habit", "Review habits"]);
+  if (p.topics.includes("recap") && p.history && parseDate(day).getDay() === 0)
+    tasks.push(["recap", "Weekly recap"]);
+  return tasks;
+}
+function dismissNudge() {
+  el("checkNudge").hidden = true;
+  sessionStorage.setItem("momentumDismiss", identity.expires + "-" + today());
+}
 function reminderTick() {
-  const p = state.personal,
-    day = today();
+  const day = today(),
+    p = state.personal,
+    box = el("checkNudge");
   if (
     !p?.remind ||
-    p.energy[day] ||
-    new Date().toTimeString().slice(0, 5) < p.remind ||
-    reminded === day ||
     typeof identity === "undefined" ||
     !loginToken ||
-    Date.now() >= identity.expires * 1000
+    Date.now() >= identity.expires * 1000 ||
+    new Date().toTimeString().slice(0, 5) < p.remind
+  ) {
+    box.hidden = true;
+    return;
+  }
+  const id = identity.expires + "-" + day;
+  const tasks = pendingReminders(p, day, getDay(day));
+  if (!tasks.length || sessionStorage.getItem("momentumDismiss") === id) {
+    box.hidden = true;
+    return;
+  }
+  if (document.querySelector("dialog[open]")) return;
+  const markup =
+    tasks
+      .map(
+        ([k, label]) =>
+          `<button class="secondary" data-nudge="${k}">${label}</button>`,
+      )
+      .join("") +
+    '<button class="link" data-nudge="dismiss">Dismiss today</button>';
+  if (box.dataset.digest !== markup) {
+    box.dataset.digest = markup;
+    box.innerHTML = markup;
+  }
+  box.hidden = false;
+  if (
+    !document.hidden ||
+    sessionStorage.getItem("momentumNotified") === id ||
+    window.Notification?.permission !== "granted" ||
+    !navigator.serviceWorker ||
+    sessionStorage.getItem("momentumNotify") !== String(identity.expires)
   )
     return;
-  const allowed =
-    window.Notification?.permission === "granted" &&
-    sessionStorage.getItem("momentumNotify") === String(identity.expires);
-  if (document.hidden && !allowed) return;
-  reminded = day;
-  el("checkNudge").hidden = false;
-  if (allowed && navigator.serviceWorker)
-    navigator.serviceWorker.ready
-      .then((r) =>
-        r.showNotification("Momentum", {
-          body: "Ready for today’s check-in?",
-          tag: "momentum-day",
-          icon: "/app192.png",
-        }),
+  sessionStorage.setItem("momentumNotified", id);
+  navigator.serviceWorker.ready
+    .then((r) => {
+      if (
+        !document.hidden ||
+        !loginToken ||
+        identity.expires * 1000 <= Date.now() ||
+        sessionStorage.getItem("momentumNotify") !== String(identity.expires) ||
+        !state.personal?.remind ||
+        today() !== day ||
+        box.hidden
       )
-      .catch(() => {
-        reminded = "";
+        return;
+      return r.showNotification("Momentum", {
+        body: "Your daily reminder is ready.",
+        tag: "momentum-day",
+        icon: "/app192.png",
       });
+    })
+    .catch(() => {
+      sessionStorage.removeItem("momentumNotify");
+    });
 }
 function stopVoice() {
   const r = listen;
@@ -311,8 +469,15 @@ function setupPersonal() {
     )
       p.notes.push(data.get("memory").trim());
     else if (form.id === "newReminder") {
+      const topics = data.getAll("topic");
+      if (!topics.length) {
+        form.querySelector("details").open = true;
+        el("reminderStatus").textContent = "Choose at least one reminder.";
+        return;
+      }
+      p.topics = topics;
       p.remind = data.get("time");
-      reminded = "";
+      sessionStorage.removeItem("momentumDismiss");
       el("checkNudge").hidden = true;
     } else return;
     savePersonal(d.dataset.page);
@@ -320,9 +485,13 @@ function setupPersonal() {
   d.onchange = (e) => {
     const p = state.personal;
     if (
-      ["history", "weightReports", "habitReports", "energyReports"].includes(
-        e.target.dataset.permission,
-      )
+      [
+        "history",
+        "weightReports",
+        "habitReports",
+        "energyReports",
+        "chatContext",
+      ].includes(e.target.dataset.permission)
     ) {
       p[e.target.dataset.permission] = e.target.checked;
       clearCompanion();
@@ -379,6 +548,13 @@ function setupPersonal() {
       setTimeout(() => URL.revokeObjectURL(a.href), 30000);
       return;
     } else if (b.id === "notifyHere") {
+      if (
+        sessionStorage.getItem("momentumNotify") === String(identity.expires)
+      ) {
+        sessionStorage.removeItem("momentumNotify");
+        openPersonal("reminders");
+        return;
+      }
       const status = el("reminderStatus");
       try {
         if (
@@ -388,6 +564,7 @@ function setupPersonal() {
         )
           throw Error();
         sessionStorage.setItem("momentumNotify", String(identity.expires));
+        b.textContent = "Mute browser alerts";
         status.textContent = "Enabled for this signed-in session.";
       } catch {
         status.textContent =
@@ -397,6 +574,40 @@ function setupPersonal() {
     } else return;
     savePersonal(d.dataset.page);
   };
+  el("checkNudge").onclick = (e) => {
+    const key = e.target.dataset.nudge;
+    if (!key) return;
+    if (key === "dismiss") {
+      dismissNudge();
+      return;
+    }
+    if (key === "training") {
+      setDate(today());
+      navigate("today");
+      return;
+    }
+    if (key === "recap") {
+      if (!busy && reportAccess().history) {
+        messages.push(
+          {
+            role: "user",
+            chat: true,
+            privateReport: true,
+            text: "Weekly recap",
+          },
+          {
+            role: "assistant",
+            chat: true,
+            ...makeReport(["training"], [shift(today(), -6), today()]),
+          },
+        );
+        navigate("coach");
+      }
+      return;
+    }
+    openPersonal("goals");
+  };
+  document.addEventListener("close", reminderTick, true);
   el("dictate").onclick = dictate;
   el("readReply").onclick = readReply;
   el("coachPanel").addEventListener("close", () => {
@@ -406,7 +617,7 @@ function setupPersonal() {
   window.speechSynthesis?.getVoices();
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) stopVoice();
-    else reminderTick();
+    reminderTick();
   });
   setInterval(reminderTick, 30000);
   setTimeout(reminderTick, 1500);

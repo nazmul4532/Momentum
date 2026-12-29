@@ -51,6 +51,8 @@ if (location.search === "?studio")
   document.title = "Momentum · Training studio";
 function leave() {
   sessionStorage.removeItem(sessionKey);
+  for (const key of ["momentumNotify", "momentumDismiss", "momentumNotified"])
+    sessionStorage.removeItem(key);
   loginToken = "";
   location.replace(location.pathname + location.search);
 }
@@ -62,6 +64,8 @@ async function api(path, options = {}) {
   let response;
   try {
     response = await fetch(path, { ...options, headers, cache: "no-store" });
+    if (typeof syncAIAvailability === "function" && typeof busy !== "undefined")
+      syncAIAvailability(response.headers.get("X-Momentum-AI"));
     if (response.status === 401 && loginToken) leave();
     return response;
   } finally {
@@ -194,6 +198,7 @@ async function boot() {
     }
   }
   if (!storageError && !state.profile.setup) openProfile(true);
+  welcomePrivacy();
 }
 window.addEventListener("pageshow", (e) => {
   if (e.persisted) location.reload();

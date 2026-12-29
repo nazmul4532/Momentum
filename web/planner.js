@@ -155,7 +155,7 @@ function weekPanel() {
 function openPlanner() {
   const dialog = el("planner");
 
-  const ai = state.profile.mode === "ai" && state.profile.model;
+  const ai = !aiBlock() && state.profile.mode === "ai" && state.profile.model;
   dialog.innerHTML = `<div class="modal-head"><h2>Plan my week</h2><button class="close" aria-label="Close" data-close>×</button></div>
  <form id="planOptions" class="setting">
  <label>Week starting<select name="start">${[0, 7]
@@ -209,7 +209,7 @@ async function generateWeek(e) {
   if (["Freehand only", "No jumping"].includes(memory.preference))
     memory.preference = "";
   const keys = weekKeys(start);
-  const ai = state.profile.mode === "ai" && state.profile.model;
+  const ai = !aiBlock() && state.profile.mode === "ai" && state.profile.model;
   const output = el("weekResult");
   const version = requestVersion;
   planning = true;

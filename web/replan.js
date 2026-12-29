@@ -75,7 +75,7 @@ async function previewReplan() {
       head +
       `<p role="status" class="pendingLine">Reviewing ${formatted(week[0])} – ${formatted(week[6])}…</p><p>Checking recovery days and preserving saved workouts.</p>`;
     let choices = null;
-    if (state.profile.mode === "ai" && state.profile.model) {
+    if (!aiBlock() && state.profile.mode === "ai" && state.profile.model) {
       try {
         const recent = week.map((k) => ({
           date: k,

@@ -228,9 +228,12 @@ function bindAdmin() {
     const paused = info.paused;
     toggle.disabled = false;
     toggle.textContent = paused ? "Resume AI" : "Pause AI";
-    label.textContent = paused
-      ? "Paused for everyone until resumed. Offline tools still work."
-      : "Pausing stops active AI requests and releases Momentum’s worker for everyone.";
+    label.textContent =
+      !paused && info.retryAfter
+        ? aiBlock()
+        : paused
+          ? "Paused for everyone until resumed. Offline tools still work."
+          : "Pausing stops active AI requests and releases Momentum’s worker for everyone.";
     toggle.onclick = async () => {
       if (
         !paused &&

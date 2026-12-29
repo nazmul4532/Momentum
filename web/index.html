@@ -45,6 +45,7 @@
       Another device saved first. Your changes are unsaved.
       <button>Export copy</button><button>Reload PC version</button>
     </div>
+    <dialog id="privacyWelcome" aria-labelledby="privacyTitle"></dialog>
     <dialog id="personalPanel" aria-labelledby="personalTitle"></dialog>
     <dialog id="diary" aria-labelledby="diaryTitle"></dialog>
     <dialog id="accountPanel" aria-label="Your account"></dialog>
@@ -210,9 +211,7 @@
             </div>
           </div>
         </header>
-        <button id="checkNudge" class="primary" data-personal="goals" hidden>
-          Time for a daily check-in →
-        </button>
+        <div id="checkNudge" role="region" aria-label="Today’s reminders" hidden></div>
         <div id="content"></div>
       </main>
       <button

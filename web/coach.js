@@ -150,6 +150,16 @@ function offlineAnswer(t) {
         "Only increase when you have recovered well and can finish with good technique. Try a small increase in weight or one extra set on just one exercise, using Edit routine. The offline coach won’t increase intensity automatically.",
       plan: null,
     };
+  if (
+    directPlanRequest(t) &&
+    !/(only|exactly|exclude|without|avoid|except|injury)/i.test(t)
+  ) {
+    const style = trainingStyle();
+    return {
+      reply: "Offline workout preview. Review the exercises before applying.",
+      plan: styleRoutine(buildRoutine("freehand", 15), style, 15),
+    };
+  }
   return {
     reply:
       "Offline mode understands a few common adjustments: a shorter session, easier workout, walking, cycling, bodyweight only or a rest day. Enable local AI in Profile for more flexible conversation.",
@@ -322,14 +332,15 @@ async function askCompanion(text) {
     if (typeof window !== "undefined") speakIfRequested();
     return;
   }
-  if (state.profile.mode !== "ai" || !state.profile.model) {
+  if (aiBlock() || state.profile.mode !== "ai" || !state.profile.model) {
     field.value = text;
     const hint = $("#chatHint");
     hint.hidden = false;
     hint.textContent =
-      state.profile.mode === "ai"
+      aiBlock() ||
+      (state.profile.mode === "ai"
         ? "Select a local model to chat."
-        : "Turn on local AI to chat. Your draft is ready.";
+        : "Turn on local AI to chat. Your draft is ready.");
     $("#coachStream").scrollTop = 0;
     return;
   }
@@ -368,12 +379,14 @@ async function askCompanion(text) {
       .filter((x) => x.done)
       .map((x) => catalog[x.id].name),
     style: styleText(state.profile),
-    energyToday: reportAccess().energy
-      ? state.personal?.energy?.[today()]
-      : undefined,
-    goals: reportAccess().habits
-      ? state.personal?.tracks?.map((g) => g.name).slice(0, 5)
-      : undefined,
+    energyToday:
+      state.personal?.chatContext && reportAccess().energy
+        ? state.personal?.energy?.[today()]
+        : undefined,
+    goals:
+      state.personal?.chatContext && reportAccess().habits
+        ? state.personal?.tracks?.map((g) => g.name).slice(0, 5)
+        : undefined,
     effort: memory.lastRatings,
     completedDaysIn28: memory.completedDays,
     recent: memory.recent.slice(0, 2).map((r) => ({
@@ -435,8 +448,15 @@ async function askCompanion(text) {
         return;
       }
     }
-    if (answer.paused && token === requestVersion) {
-      messages.push({ role: "assistant", text: answer.error, chat: true });
+    if (
+      (answer.paused || answer.unavailable || (!response.ok && aiBlock())) &&
+      token === requestVersion
+    ) {
+      messages.push({
+        role: "assistant",
+        text: aiBlock() || answer.error,
+        chat: true,
+      });
       return;
     }
     if (!response.ok || !answer.reply) throw Error();
@@ -497,7 +517,7 @@ async function sendCoach(t, feedback = null, routed = false) {
       (mode !== "plan" &&
         (discussionOnly(t) ||
           (!exact &&
-            (state.profile.mode === "ai"
+            (state.profile.mode === "ai" && !aiBlock()
               ? !directPlanRequest(t)
               : !wantsWorkout(t, !!(proposal || currentSchedule())))))))
   )
@@ -556,6 +576,7 @@ async function sendCoach(t, feedback = null, routed = false) {
       followUp && !explicit ? prior : null,
     );
   if (
+    !!aiBlock() ||
     state.profile.mode === "offline" ||
     exact ||
     (feedback && !state.profile.model)
@@ -782,7 +803,9 @@ async function sendCoach(t, feedback = null, routed = false) {
     } else if (token === requestVersion)
       messages.push({
         role: "assistant",
-        text: e.message + " You can switch to offline mode in Profile.",
+        text:
+          aiBlock() ||
+          e.message + " You can switch to offline mode in Profile.",
       });
   } finally {
     if (token === requestVersion) {
