@@ -8,26 +8,27 @@ const identity = {
 };
 const ownerPC = false,
   phone = false,
-  loginToken = "";
+  loginToken = accountCode;
 const cloudAI = document.body.dataset.coach === "yes";
-const flush = async () => true;
-function queueSync() {
-  el("saveStatus").textContent = "This tab only · Export to keep";
-}
 function profileDialog() {
   const box = el("accountPanel");
   box.innerHTML =
     '<div class="modal-head"><h2>Cloud account</h2><button data-close class="close" aria-label="Close">×</button></div>' +
     "<p>Account code <strong>" +
     esc(accountCode) +
-    "</strong></p><p>Workouts and settings reset when you reload. Export a copy from Profile to keep them.</p>" +
+    "</strong></p>" +
+    (synced
+      ? "<p>Cloud sync on · " + esc(el("saveStatus").textContent) + "</p>"
+      : "<p>Tab only · Export before reloading.</p>") +
     "<p>Google sign-in · Your Personal account is separate.</p>";
   box.showModal();
 }
 function leave() {
   location.replace("/beta");
 }
-async function account(action) {
+async function account(action, data) {
+  if (action === "diary" || action === "journal")
+    return memberRecord(action, data);
   if (action !== "logout") throw Error("Unavailable in the cloud beta.");
   const r = await fetch("/beta/logout", {
     method: "POST",
@@ -42,21 +43,95 @@ async function api(path, opts = {}) {
       connected: cloudAI,
       models: cloudAI ? ["Gemma 4"] : [],
     });
-  if (path !== "/api/chat")
-    return Response.json(
-      { error: "Use the built-in planner." },
-      { status: 503 },
-    );
-  const question = JSON.parse(opts.body).prompt;
+  const kind = {
+    "/api/chat": "chat",
+    "/api/week": "week",
+    "/api/coach": "routine",
+  }[path];
+  if (!kind)
+    return Response.json({ error: "Unavailable on Cloud." }, { status: 404 });
+  const input = JSON.parse(opts.body);
+  const context = kind === "routine" ? JSON.parse(input.prompt) : input;
+  const question =
+    kind === "week"
+      ? String(input.preference || "Balanced variety").slice(0, 480)
+      : kind === "routine"
+        ? context.request
+        : input.prompt;
   if (!question || question.length > 480)
     return Response.json(
       { unavailable: true, error: "Use up to 480 characters." },
       { status: 400 },
     );
+  const options = [
+    ...Object.keys(blocks),
+    "walk",
+    "bike",
+    "lowimpact",
+    "stroll",
+    "rest",
+    "mobility",
+  ];
+  const count = kind === "week" ? input.slots?.length || 7 : 1;
+  const style =
+    kind === "chat"
+      ? trainingStyle()
+      : context.memory?.trainingStyle ||
+        context.workoutMemory?.trainingStyle ||
+        trainingStyle();
+  const details = {
+    style: styleText(style),
+    minutes: context.minutes || state.profile.goal,
+  };
+  if (kind === "chat") {
+    details.tone = state.personal?.tone || "Warm";
+    if (state.personal?.enabled)
+      details.memories = state.personal.notes
+        .slice(0, 12)
+        .map((n) => n.slice(0, 100));
+    if (state.personal?.chatContext) {
+      const approved = JSON.parse(input.context);
+      details.goals = approved.goals;
+      details.energy = approved.energyToday;
+    }
+    details.previous = input.history
+      .filter((m) => m.role === "user")
+      .slice(-2)
+      .map((m) => m.text.slice(0, 140));
+  } else {
+    details.count = count;
+    details.options = options;
+    details.strengthDays = input.strength;
+    details.slots = input.slots?.map((s) => s.kind);
+    if (kind === "week" && !details.slots) {
+      const n = clamp(input.strength, 1, 3);
+      details.slots = [
+        "strength",
+        "cardio",
+        n === 3 ? "strength" : "recovery",
+        "cardio",
+        n >= 2 ? "strength" : "cardio",
+        "recovery",
+        "rest",
+      ];
+    }
+    details.easeOff = !!(context.memory || context.workoutMemory)?.scaleBack;
+  }
+  let body = new URLSearchParams({
+    question,
+    kind,
+    details: JSON.stringify(details),
+  });
+  if (body.toString().length > 5900) {
+    delete details.memories;
+    delete details.previous;
+    body.set("details", JSON.stringify(details));
+  }
+  const start = performance.now();
   const r = await fetch("/beta/ask", {
     method: "POST",
     headers: { Accept: "application/json", "X-Momentum-Account": accountCode },
-    body: new URLSearchParams({ question }),
+    body,
     redirect: "manual",
   });
   if (r.type === "opaqueredirect" || r.status === 401 || r.status === 403)
@@ -67,7 +142,60 @@ async function api(path, opts = {}) {
       },
       { status: 401 },
     );
-  if (r.ok) return r;
+  if (typeof recordCoachRequest === "function")
+    recordCoachRequest(performance.now() - start, r);
+  if (r.ok) {
+    if (kind === "chat") return r;
+    try {
+      const raw = await r.json();
+      const choices = JSON.parse(
+        raw.reply.replace(/^```(?:json)?|```$/g, "").trim(),
+      ).blocks;
+      if (
+        !Array.isArray(choices) ||
+        choices.length !== count ||
+        !choices.every((x) => options.includes(x))
+      )
+        throw Error();
+      if (kind === "week") {
+        const suggested = choices.filter((v) => Object.hasOwn(blocks, v));
+        const balanced = details.slots.map((slot, i) => {
+          const choice = choices[i];
+          if (slot === "strength") return suggested.shift() || "freehand";
+          if (slot === "cardio")
+            return ["walk", "bike", "lowimpact"].includes(choice)
+              ? choice
+              : "lowimpact";
+          if (slot === "rest") return "rest";
+          return ["mobility", "stroll", "rest"].includes(choice)
+            ? choice
+            : "mobility";
+        });
+        return Response.json({ blocks: balanced });
+      }
+      const minutes = clamp(
+        question.match(/(\d+)\s*min/i)?.[1] ||
+          (/\b(?:short|quick)\b/i.test(question) ? 10 : details.minutes),
+        10,
+        30,
+      );
+      const focus = Object.keys(focusBlocks).find(
+        (key) =>
+          style.focuses?.length === 1 && focusBlocks[key] === style.focuses[0],
+      );
+      const slot =
+        focus && !/\b(?:rest|mobility|walk|cycling|cardio)\b/i.test(question)
+          ? focus
+          : choices[0];
+      const plan = styleRoutine(buildRoutine(slot, minutes), style, minutes);
+      return Response.json({ plan, reply: "Review your suggested routine." });
+    } catch {
+      return Response.json(
+        { error: "The suggested routine could not be verified." },
+        { status: 503 },
+      );
+    }
+  }
   return Response.json(
     {
       unavailable: true,
@@ -81,7 +209,7 @@ async function api(path, opts = {}) {
 }
 function installCloudUI() {
   el("syncLabel").hidden = true;
-  el("openDiary").hidden = true;
+  el("cloudNotice").hidden = synced;
   el("prompt").maxLength = 480;
   el("prompt").placeholder = "Ask Neko · 480 characters";
   setTimeout(
@@ -91,7 +219,7 @@ function installCloudUI() {
   const info = document.createElement("small");
   info.className = "cloudHint";
   info.textContent =
-    "Chat sends your question to Cloudflare AI · 5/day. Workout plans run in this tab.";
+    "Gemma 4 · 5/day. Cloudflare receives your request, recent questions, preferences and enabled memories.";
   el("chatForm").before(info);
   if (document.body.dataset.admin === "yes") {
     const admin = el("adminTab");
@@ -104,5 +232,15 @@ function installCloudUI() {
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) location.reload();
   });
-  queueSync();
+  if (synced && !identity.state) queueSync();
+  else saveStatus(synced ? "Synced" : "This tab only");
+  if (!state.profile.setup) openProfile(true);
+  welcomePrivacy();
+  if (navigator.serviceWorker && window.isSecureContext)
+    navigator.serviceWorker.register("/worker.js").catch(() => {});
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    el("installApp").hidden = false;
+    el("installApp").onclick = () => e.prompt();
+  });
 }

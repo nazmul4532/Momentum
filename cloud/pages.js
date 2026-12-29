@@ -18,7 +18,7 @@ export function page(
   <p>Sign in or create your account to start training.</p>
   ${notice ? '<p role="alert">' + escapeText(notice) + "</p>" : ""}
   <form method="post" action="/beta/login"><button class="primary">Continue with Google</button></form>
-  <small>Cloud beta · Workouts reset on reload. Your Personal data stays on your PC.</small></main></body></html>`;
+  <small>Choose cloud sync or train in this tab. Your Personal data stays on your PC.</small></main></body></html>`;
   const form = enabled
     ? `<h1>Ask Neko</h1><p>Get a short explanation or a workout idea.</p>
  <form action="/beta/ask" method="post"><label for="question">Your training question</label>
