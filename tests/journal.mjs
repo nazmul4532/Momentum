@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 export async function checkJournal(page) {
   const text="Today I wrote <a note>. ".repeat(150);
-  await page.click("#openDiary");
+  await page.click("#openDiary:visible, .dailyShortcuts [data-write-today]:visible");
   await page.fill("#pageText",text);
   await page.click("#pageSave");
   await page.waitForSelector("#pageEdit:visible");
@@ -19,10 +19,10 @@ export async function checkJournal(page) {
   await page.waitForSelector("#pageEdit:visible");
   await page.click(".nav[data-view=today]");
   await page.waitForSelector("#diary[hidden]",{state:"attached"});
-  await page.click("#openDiary");
+  await page.click("#openDiary:visible, .dailyShortcuts [data-write-today]:visible");
   await page.waitForSelector("#pageEdit:visible");
   assert.equal(await page.inputValue("#pageText"),text);
-  assert(await page.locator('#openDiary[aria-current="page"]').isVisible());
+  assert.equal(await page.textContent("#heading"),"Journal");
   assert.equal(await page.locator("dialog[open]").count(),0);
   assert(await page.locator("#pageText").evaluate(e=>e.readOnly));
   await page.click("#pageArchive");
