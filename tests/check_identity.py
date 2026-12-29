@@ -176,7 +176,7 @@ with tempfile.TemporaryDirectory() as folder:
                 ]
                 verify.return_value = dict(
                     sub="phone-test",
-                    name="Newmember",
+                    name="Newmember", given_name="New", family_name="Member",
                     exp=4102444800,
                     nonce=params["nonce"][0],
                 )
@@ -193,7 +193,7 @@ with tempfile.TemporaryDirectory() as folder:
             signed = phone("google-finish", phone_flow("google-start"))["token"]
             record = phone("journal", token=signed)
             assert record["remote"] and not record["owner"]
-            assert record["state"]["profile"] == {"name": "Newmember"}
+            assert record["state"]["profile"] == {"name": "Newmember", "firstName":"New", "lastName":"Member"}
             assert a.sessions[signed]["google_until"] == 0
             act("journal", t=signed, status=401)
             assert b"Newmember" not in a.path.read_bytes()
