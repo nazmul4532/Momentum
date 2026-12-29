@@ -633,8 +633,8 @@
   }
 }
 
-.weightLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,30%);gap:16px;align-items:start;--weightLine:#6750dd}
-[data-theme=dark] .weightLayout{--weightLine:#b4a1ff}
+.weightLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,30%);gap:16px;align-items:start;--weightLine:#6750dd;--weightDot:#087b72}
+[data-theme=dark] .weightLayout{--weightLine:#b4a1ff;--weightDot:#61ddc6}
 .weightLayout .card{margin:0;min-width:0}
 .weightTrend{grid-column:1;grid-row:1}
 .weightHistory{grid-column:1/-1}
@@ -652,14 +652,14 @@
 .weightRanges [aria-pressed=true]{background:var(--action);color:white}
 .weightStats{display:grid;grid-template-columns:1.3fr 1.2fr 1fr;margin:18px 0;gap:6px}
 .weightStats strong{display:block;font-size:clamp(17px,2vw,26px);margin:5px 0}
-.weightLegend{justify-content:flex-start;gap:16px;font-size:13px;color:var(--green);font-weight:650}
+.weightLegend{justify-content:flex-start;gap:16px;font-size:13px;color:var(--weightDot);font-weight:650}
 .weightLegend span+span{color:var(--weightLine)}
 .weightPlot{display:flex;margin:22px 10px 12px 0;gap:12px;height:clamp(160px,25vh,260px)}
 .weightTicks{display:flex;justify-content:space-between;flex-direction:column;text-align:right;font-size:12px;color:var(--muted);margin:-7px 0}
 #weightGraph{position:relative;flex:1;min-width:0;cursor:crosshair}
 #weightGraph svg{width:100%;height:100%;display:block}
-#weightGraph i{position:absolute;transform:translate(-50%,-50%);background:var(--green);width:7px;height:7px;border-radius:50%}
-#weightGraph i.picked{background:var(--weightLine);width:13px;height:13px;border:2px solid var(--panel);box-shadow:0 0 0 3px var(--pale);z-index:1}
+#weightGraph i{position:absolute;transform:translate(-50%,-50%);background:var(--weightDot);width:7px;height:7px;border-radius:50%}
+#weightGraph i.picked{background:var(--weightDot);width:13px;height:13px;border:2px solid var(--panel);box-shadow:0 0 0 3px var(--pale);z-index:1}
 .weightEnds{padding-left:40px}
 #weightPoint{background:var(--track);padding:4px 12px;border-radius:14px;margin:14px 0 10px}
 .weightRow{border-top:1px solid var(--line);padding:5px 0}
