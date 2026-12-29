@@ -409,7 +409,16 @@ run(`(()=>{
  const check=(ok)=>{if(!ok)throw Error('Journal regression')};
  check(state.weights[today()]===72.3);
  check(state.profile.cat==='Miso');
- check(progressFor().awards.length===24);
+ check(progressFor().awards.length===72);
+ check(new Set(progressFor().awards.map(a=>a[1])).size===72);
+ check(badgeShelf(progressFor()).split('class="badgeSeries"').length===13);
+ const rolls=["2026-12-23","2026-12-24","2026-12-30","2027-01-05"];
+ const openWeek=weekChain(rolls,"2027-01-11","Monday");
+ check(openWeek.current===3 && openWeek.best===3 && !openWeek.recent.at(-1).done);
+ const afterBreak=weekChain(rolls,"2027-01-18","Monday");
+ check(afterBreak.current===0 && afterBreak.best===3);
+ check(weekChain(["2027-01-02","2027-01-03"],"2027-01-03","Sunday").current===2);
+ check(weekChain([],"2027-01-03","Sunday").current===0);
  check(progressFor().awards[8][3]===4);
  check(progressFor().awards[9][3]===4);
  check(progressFor(state,shift(today(),40)).awards[8][3]===4);
