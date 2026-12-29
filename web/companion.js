@@ -92,7 +92,7 @@ function catArt(p, pet = false) {
 }
 function heroBuddy() {
   const p = progressFor();
-  return `<button class="buddy cat-button" data-buddy aria-label="Visit ${buddyName()}, level ${p.level}">${catArt(p)}<span class="cat-tag">${buddyName()} · Lv ${p.level}</span></button>`;
+  return `<button class="buddy cat-button" data-buddy aria-label="${buddyName()} · Lv ${p.level} · Visit your training buddy">${catArt(p)}<span class="cat-tag">${buddyName()} · Lv ${p.level}</span></button>`;
 }
 function journey() {
   const p = progressFor();

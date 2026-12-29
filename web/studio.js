@@ -36,7 +36,7 @@ function syncTools() {
   const on = state.profile.mode === "ai";
   el("power").textContent = on
     ? busy
-      ? "AI working · turn off"
+      ? "AI busy"
       : state.profile.model
         ? "AI on"
         : "AI setup"

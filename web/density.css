@@ -210,9 +210,6 @@ main {
     gap: 3px;
     padding: 8px 2px;
   }
-  .quickline .link {
-    padding: 5px 0;
-  }
   .card-head {
     margin-bottom: 9px;
   }
@@ -264,21 +261,6 @@ main {
   .hero .ghost {
     font-size: 12px;
     padding-inline: 8px;
-  }
-  .quickline span,
-  .quickline .link {
-    font-size: 11px;
-  }
-  .quickline button {
-    grid-column: 2;
-    grid-row: 2;
-    justify-self: end;
-  }
-  .quickline span:nth-child(3) {
-    grid-column: 1;
-  }
-  .quickline {
-    grid-template-columns: auto 1fr;
   }
 }
 

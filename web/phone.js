@@ -280,27 +280,39 @@ el("userName").textContent = el("menuName").textContent = identity.name;
 el("userMenu").addEventListener("click", (e) => {
   if (e.target.closest("button")) el("userMenu").hidePopover();
 });
-el("userMenu").addEventListener("beforetoggle", (e) => {
-  if (e.newState === "open") {
-    const r = el("userButton").getBoundingClientRect();
-    el("userMenu").style.top =
-      Math.max(8, Math.min(r.bottom + 6, innerHeight - 222)) + "px";
-    el("userMenu").style.right = Math.max(8, innerWidth - r.right) + "px";
-  }
+function positionAccountMenu() {
+  const trigger = el("userButton").getBoundingClientRect();
+  const menu = el("userMenu");
+  const height = menu.offsetHeight;
+  menu.style.top =
+    Math.max(8, Math.min(trigger.bottom + 6, innerHeight - height - 8)) + "px";
+  menu.style.right = Math.max(8, innerWidth - trigger.right) + "px";
+}
+el("userMenu").addEventListener("toggle", () => {
+  if (el("userMenu").matches(":popover-open")) positionAccountMenu();
+});
+window.addEventListener("resize", () => {
+  if (el("userMenu").matches(":popover-open")) positionAccountMenu();
 });
 el("profileButton").onclick = profileDialog;
 el("accountPanel").addEventListener("close", () =>
   el("userButton").focus({ preventScroll: true }),
 );
 
-el("toggleTools").onclick = () => {
-  const expanded = el("tools").classList.toggle("expanded");
-  el("toggleTools").setAttribute("aria-expanded", expanded);
-};
-document.addEventListener("click", (e) => {
-  if (
-    !e.target.closest("#toggleTools") &&
-    el("tools").classList.contains("expanded")
-  )
-    el("toggleTools").click();
-});
+// Keep a single control and handler for each action across layouts.
+const compactNav = matchMedia("(max-width: 900px)");
+function arrangeNavigation() {
+  const tools = el("tools");
+  const accountControls = el("accountControls");
+  const controls = [el("theme"), el("syncLabel"), el("quit")];
+  if (el("userMenu").matches(":popover-open")) el("userMenu").hidePopover();
+  if (compactNav.matches) {
+    el("deviceActions").append(...controls);
+    tools.append(accountControls);
+  } else {
+    document.querySelector(".userActions").append(accountControls);
+    tools.append(...controls);
+  }
+}
+compactNav.addEventListener("change", arrangeNavigation);
+arrangeNavigation();

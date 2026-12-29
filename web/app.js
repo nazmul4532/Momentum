@@ -173,6 +173,7 @@ function navigate(v) {
   if (changed) $("#content").firstElementChild?.classList.add("viewEnter");
   if (typeof window !== "undefined") {
     window.scrollTo(0, 0);
+    $(".shell").scrollTop = 0;
     $("#heading").focus({ preventScroll: true });
   }
   if (v === "settings" && state.profile.mode === "ai") refreshModels();
@@ -231,6 +232,12 @@ function exportData() {
 document.addEventListener("click", (e) => {
   let nav = e.target.closest("[data-view]");
   if (nav) {
+    if (
+      nav.dataset.view === "today" &&
+      view === "today" &&
+      selected !== today()
+    )
+      setDate(today());
     navigate(nav.dataset.view);
     return;
   }

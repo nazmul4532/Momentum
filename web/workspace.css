@@ -102,7 +102,7 @@
   filter: brightness(1.1);
 }
 main {
-  padding-bottom: 100px;
+  padding-bottom: 32px;
 }
 #coachPanel {
   position: fixed;
@@ -245,37 +245,264 @@ main {
   place-items: center;
 }
 @media (max-width: 900px) {
+  :root {
+    --bottom-nav: calc(66px + env(safe-area-inset-bottom));
+    --coach-gap: 14px;
+  }
   .sidebar nav {
-    padding-right: 111px;
+    padding: 7px 9px calc(7px + env(safe-area-inset-bottom));
+    gap: 4px;
+    min-height: var(--bottom-nav);
+  }
+  .sidebar nav .nav {
+    min-height: 52px;
+    font-size: clamp(11px, 3.2vw, 12px);
   }
   #coachButton {
-    bottom: calc(7px + env(safe-area-inset-bottom));
-    right: 9px;
-    padding-inline: 12px;
-    box-shadow: none;
-    min-height: 45px;
+    bottom: calc(var(--bottom-nav) + var(--coach-gap));
+    right: 14px;
+    padding: 0 15px;
+    min-height: 46px;
+  }
+  .shell {
+    min-height: 0;
+    height: calc(100dvh - var(--bottom-nav) - 72px);
+    overflow-y: auto;
+    scroll-padding-block: 12px;
+  }
+  .sidebar .side-bottom {
+    display: block;
+    position: fixed;
+    left: 16px;
+    bottom: calc(var(--bottom-nav) + 12px);
+    margin: 0;
+    padding: 0;
+    width: calc(100% - 144px);
+    border: none;
+    line-height: 1.4;
+  }
+  .sidebar .side-bottom .local,
+  .sidebar .side-bottom p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .sidebar .side-bottom .local {
+    color: var(--ink);
+    font-weight: 650;
+  }
+  .sidebar .side-bottom p {
+    margin-top: 3px;
+  }
+  .sidebar .side-bottom::before {
+    content: "";
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--bottom-nav) + 72px);
+    height: 12px;
+    background: linear-gradient(transparent, var(--bg));
+    pointer-events: none;
   }
   main {
-    padding-bottom: calc(90px + env(safe-area-inset-bottom));
+    padding-bottom: 16px;
   }
+
   #toast {
-    bottom: calc(76px + env(safe-area-inset-bottom));
+    bottom: calc(var(--bottom-nav) + 74px);
+  }
+  .sidebar {
+    flex-wrap: nowrap;
+    padding: 7px 12px;
+    gap: 6px;
+    overflow: visible;
+  }
+  .sidebar #tools {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    width: auto;
+    gap: 6px;
+    margin: 0 0 0 auto;
+  }
+  .sidebar #tools > .tool {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    font-size: 13px;
+    min-height: 44px;
+    padding: 6px 10px;
+    background: #ffffff0b;
+    border: 1px solid #ffffff21;
+    color: #f0eeff;
+    border-radius: 13px;
+  }
+  .sidebar #tools #power[aria-pressed="true"] {
+    background: #c4f7ed;
+    color: #191d39;
+  }
+  .sidebar #tools #power::before {
+    display: none;
+  }
+  #userButton {
+    padding: 5px;
+    background: transparent;
+    border-color: #ffffff36;
+    gap: 0;
+    font-size: 0;
+  }
+  #avatar {
+    background: #c4bbff;
+    color: #191d39;
+    font-size: 16px;
+  }
+  #userName {
+    display: none;
+  }
+  #calendarButton span {
+    display: inline;
+  }
+  #calendarButton {
+    gap: 6px;
+    font-size: 13px;
+    padding-inline: 11px;
+  }
+  .sidebar .brand {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 900px) and (min-height: 560px) {
+  .sidebar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+  .shell {
+    scroll-padding-top: 72px;
+  }
+}
+@media (max-width: 900px) {
+  #userMenu .tool {
+    color: var(--ink);
+    text-align: left;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: normal;
+  }
+  #deviceActions .tool:hover {
+    background: var(--pale);
+  }
+  .sidebar #tools > .tool {
+    flex: none;
+  }
+  .sidebar .brand {
+    font-size: 16px;
+    gap: 5px;
+  }
+  .sidebar .brand div:last-child {
+    font-weight: 700;
+  }
+  .sidebar .brand .logo {
+    width: 30px;
+    height: 30px;
+  }
+}
+@media (max-width: 394px) {
+  .sidebar #tools > .tool {
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 369px) {
+  .sidebar .brand div:last-child {
+    display: none;
+  }
+  .sidebar .brand .logo {
+    width: 32px;
+    height: 32px;
   }
 }
 @media (max-width: 370px) {
-  #coachButton {
-    padding: 0 9px;
-    font-size: 12px;
-    gap: 4px;
-  }
-  .sidebar nav {
-    padding-right: 94px;
-  }
   #heading {
     font-size: 19px;
   }
 }
 
+/* At wide and short aspect ratios, use the right edge instead of consuming vertical space. */
+@media (min-width: 901px),
+  (min-width: 560px) and (max-width: 900px) and (max-height: 559px) {
+  #coachButton {
+    right: 12px;
+    flex-direction: column;
+    width: 60px;
+    min-height: 60px;
+    gap: 2px;
+    border-radius: 21px;
+    padding: 6px 0;
+    font-size: 12px;
+  }
+  main {
+    padding-right: 84px;
+  }
+}
+@media (min-width: 560px) and (max-width: 900px) and (max-height: 559px) {
+  .shell {
+    height: calc(100dvh - var(--bottom-nav));
+  }
+  .sidebar .side-bottom {
+    display: none;
+  }
+}
+#musicShortcut::before,
+#deviceActions .tool::before {
+  display: none;
+}
+#deviceActions:not(:empty) {
+  border-block: 1px solid var(--line);
+  padding: 4px 0;
+  margin: 4px 0;
+}
+#userMenu {
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+}
+#userMenu #menuLogout {
+  margin-top: 3px;
+}
+.quickline {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+@media (max-width: 700px) {
+  .quickline {
+    align-items: flex-start;
+    padding: 12px 0;
+  }
+  .quickline span {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    text-align: center;
+    gap: 2px;
+    font-size: 12px;
+  }
+  .quickline span + span {
+    border-left: 1px solid var(--line);
+  }
+  .quickline b {
+    font-size: 15px;
+  }
+}
+@media (max-width: 365px) {
+  .quickline span {
+    font-size: 11px;
+  }
+}
 /* Keep keyboard navigation clear of the fixed controls. */
 html {
   scroll-padding-block: 14px 90px;
@@ -355,12 +582,11 @@ body :is(button, summary, input, select, textarea, a):focus-visible {
 }
 @media (max-width: 900px) {
   html {
-    scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom));
+    scroll-padding-bottom: calc(var(--bottom-nav) + 74px);
   }
   .goals label:has(#recovery) {
     min-height: 44px;
   }
-  .quickline button.link,
   .secondary,
   .primary,
   .ghost,
@@ -401,4 +627,14 @@ body :is(button, summary, input, select, textarea, a):focus-visible {
     width: 100%;
     font-size: 16px;
   }
+}
+
+body .visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  font-size: 14px;
 }
