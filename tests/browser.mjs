@@ -39,8 +39,8 @@ try {
     await page.setViewportSize({width,height});
     await page.waitForTimeout(240);
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-    for(const [button,id] of [["[data-library]","library"],["#openDiary","diary"],
-      ["#openHabits","habitBoard"],["#coachButton","coachPanel"],["[data-act=session]","session"]]){
+    for(const [button,id] of [["[data-library]","library"],
+      ["#coachButton","coachPanel"],["[data-act=session]","session"]]){
       if (id==="session" && !await page.locator(button).count())
         await page.locator(".day").filter({hasText:"Mon"}).first().click();
       await page.locator(button+":visible").first().click();
@@ -76,7 +76,7 @@ try {
   assert(restored >= elapsed && restored < elapsed+1000);
   await page.click("#session .close");
   assert.deepEqual(errors,[]);
-  console.log("PASS: sign-up, profile, saved note, 20 responsive dialog checks");
+  console.log("PASS: sign-up, profile, saved note, 12 responsive dialog checks and full-page tracking");
 } finally {
   host.stdin.end();
   await browser?.close();

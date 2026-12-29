@@ -185,8 +185,8 @@
 #welcomeTime input[type="time"]{box-sizing:border-box;width:10rem;max-width:100%;font:inherit;font-size:16px;padding:8px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
 
 /* Habit calendar and editor */
-#habitBoard,#habitEditor { width:min(96vw,650px);max-height:90dvh;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:22px;color:var(--ink);background:var(--panel);padding:0;}
-#habitBoard header {position:sticky;top:0;z-index:1;background:var(--panel);border-bottom:1px solid var(--line);padding:16px 20px 10px}
+#habitEditor { width:min(96vw,650px);max-height:90dvh;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:22px;color:var(--ink);background:var(--panel);padding:0;}
+#habitBoard header {background:var(--panel);border-bottom:1px solid var(--line);padding:16px 20px 10px}
 .habitLine,.habitWeek,.habitMeta,.habitTarget {display:flex;align-items:center;justify-content:space-between;gap:8px}
 .habitLine h2,.habitLine h3{margin:0;overflow-wrap:anywhere;text-align:left}
 .habitLine h3{font-size:17px}
@@ -197,7 +197,17 @@
 .habitWeek{margin:10px 0;font-size:14px;text-align:center}
 .habitWeek button.secondary {padding:0;font-size:23px}
 .habitWeek button:disabled,.habitDays button:disabled{opacity:.45;cursor:default}
-#habitList{padding:4px 20px 16px}
+#habitBoard {min-width:0}
+#habitBoard header {border:1px solid var(--line);border-radius:16px}
+#habitCount {font-weight:700}
+#habitList {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,410px),1fr));gap:14px;margin-top:14px}
+#habitList .habitCard,#habitList .habitEmpty {background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 16px 16px;min-width:0}
+#habitList .habitEmpty {padding-block:clamp(30px,10vh,100px)}
+#habitBoard .habitWeek {justify-content:center}
+@media(min-width:1100px){
+  #habitBoard header {display:grid;grid-template-columns:1fr auto;gap:0 16px;align-items:center}
+  #habitBoard .habitWeek {margin:0;grid-row:1/3;grid-column:2}
+}
 .habitCard {padding:8px 0 17px}
 .habitCard+.habitCard{border-top:1px solid var(--line)}
 .habitMeta{flex-wrap:wrap;justify-content:flex-start;gap:4px 16px}
@@ -223,7 +233,7 @@
 #personalPanel .quickHabits button {overflow-wrap:anywhere;text-align:left;white-space:normal}
 @media(max-width:500px){
  #habitBoard header{padding:12px 10px 8px}
- #habitList{padding:0 10px 12px}
+ #habitList .habitCard{padding:8px 10px 12px}
  .habitDays{gap:3px}
  #habitBoard .habitDays small{font-size:11px}
  .habitWeek{font-size:12px;gap:3px}
@@ -233,7 +243,7 @@
 }
 #habitRange{text-wrap:balance;line-height:1.4}
 @media(max-width:500px){
- #habitBoard{max-width:calc(100vw - 12px);width:calc(100vw - 12px)}
+
  #habitBoard .habitDays small{font-size:clamp(10px,3vw,12px)}
 }
 

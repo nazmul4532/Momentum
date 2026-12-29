@@ -1,7 +1,8 @@
 ﻿"use strict";
 // Keep personal writing out of the fitness state, exports and AI prompts.
-(() => {
-  const dialog = el("diary");
+const journalPage = (() => {
+  const pageRoot = el("diary");
+  let leaving = false, releaseViewport;
   const prompts = [
     "What would you love to remember about today?",
     "What made you smile, even for a moment?",
@@ -12,7 +13,7 @@
   let day, version, original, days, writing, timer, loading, conflict, prompt;
   let editing, checkpoint, baseline, revisions;
   const entry = () => el("pageText");
-  const changed = () => dialog.open && entry().value !== original;
+  const changed = () => !pageRoot.hidden && entry().value !== original;
   const status = (text) => {
     const label = el("pageStatus");
     label.textContent = text;
@@ -115,12 +116,12 @@
     if (loading || !validDate(k)) return;
     el("pageDate").value = day;
     if (!discard && !(await save())) return;
-    if (!dialog.open || loading) return;
+    if (pageRoot.hidden || loading) return;
     clearTimeout(timer);
     loading = true;
     entry().disabled = true;
     const field = entry();
-    const current = () => dialog.open && field === entry();
+    const current = () => !pageRoot.hidden && field === entry();
     field.setAttribute("aria-busy", "true");
     status("Opening…");
     update();
@@ -149,7 +150,7 @@
       entry().disabled = false;
       archive();
       status(version ? "Saved on PC" : "A fresh page");
-      dialog.scrollTop = 0;
+      pageRoot.scrollTop = 0;
     } catch (err) {
       if (!current()) return;
       status("Couldn’t open that day. Try again.");
@@ -162,14 +163,30 @@
       }
     }
   }
-  async function close() {
-    if (loading && entry().hasAttribute("aria-busy") && !changed())
-      return dialog.close();
-    if (loading) return;
-    if (!(await save()) || loading) return;
-    dialog.close();
+  async function leave() {
+    if (leaving || (loading && !entry().hasAttribute("aria-busy"))) return false;
+    leaving = true;
+    try {
+      if (!(await save()) || changed()) return false;
+      clearTimeout(timer);
+      releaseViewport?.();
+      pageRoot.hidden = true;
+      pageRoot.classList.remove("expanded");
+      pageRoot.replaceChildren();
+      el("pageArchive").onclick = null;
+      el("pageCount").textContent = "";
+      original = version = baseline = "";
+      editing = false;
+      revisions = [];
+      days = null;
+      return true;
+    } finally {
+      leaving = false;
+    }
   }
   function open() {
+    if (!pageRoot.hidden) return;
+    pageRoot.hidden = false;
     day = today();
     original = version = baseline = "";
     editing = false;
@@ -177,10 +194,7 @@
     conflict = loading = false;
     days = null;
     prompt = parseDate(day).getDate() % prompts.length;
-    dialog.innerHTML = `<div class="modal-head"><h2 id="diaryTitle">Journal</h2>
-    <button id="pageArchive" class="link">Saved days <span id="pageCount"></span></button>
-    <button id="pageClose" class="close" aria-label="Close journal">×</button></div>
-    <div class="pageDates"><button id="pagePrev" aria-label="Previous journal day">‹</button>
+    pageRoot.innerHTML = `<div class="pageDates"><button id="pagePrev" aria-label="Previous journal day">‹</button>
       <input id="pageDate" type="date" aria-label="Journal date">
       <button id="pageNext" aria-label="Next journal day">›</button><button id="pageToday">Today</button>
       <span id="pageHeading"></span>
@@ -189,7 +203,12 @@
     <div class="pageInfo"><span id="pageStatus" role="status"></span><span id="wordCount"></span></div>
     <p id="pageConflict" hidden>Copy your draft before discarding it to load the version on the PC.</p>
     <div class="pageActions">
-      <button class="link" id="showHistory" hidden>Version history</button>
+      <button class="link" id="focusEntry" aria-label="Expand journal" title="Expand journal" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>
+        </svg>
+      </button>
+      <button class="link" id="showHistory" hidden><span>Version </span>history</button>
       <button class="link" id="pageIdea" hidden>Another prompt</button>
       <button class="link" id="pageOptions" hidden>Options</button>
       <button class="primary" id="pageEdit" hidden>Edit entry</button>
@@ -218,16 +237,31 @@
       sheet.oncancel=e=>e.stopPropagation();
       sheet.onclose=e=>e.stopPropagation();
     }
-    dialog.showModal();
+    const focusButton = el("focusEntry");
+    function expand(on) {
+      pageRoot.classList.toggle("expanded", on);
+      focusButton.setAttribute("aria-pressed", String(on));
+      focusButton.title = on ? "Return to tabs" : "Expand journal";
+      focusButton.setAttribute("aria-label", focusButton.title);
+      focusButton.querySelector("path").setAttribute("d", on
+        ? "M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5"
+        : "M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5");
+    }
+    focusButton.onclick = () => expand(!pageRoot.classList.contains("expanded"));
+    pageRoot.onkeydown = e => {
+      if (e.key === "Escape" && !pageRoot.querySelector("dialog[open]")) expand(false);
+    };
     // Android keyboards shrink the visual viewport even when dvh stays fixed.
     const viewport = window.visualViewport;
     const fit = () => {
-      dialog.style.setProperty("--available", (viewport?.height || innerHeight) + "px");
+      pageRoot.closest(".shell").style.setProperty("--journal-room", (viewport?.height || innerHeight) + "px");
     };
     fit();
     viewport?.addEventListener("resize", fit);
-    dialog.addEventListener("close", () => viewport?.removeEventListener("resize", fit), {once:true});
-    el("pageClose").onclick = close;
+    releaseViewport = () => {
+      viewport?.removeEventListener("resize", fit);
+      pageRoot.closest(".shell").style.removeProperty("--journal-room");
+    };
     el("pageEdit").onclick = () => {
       beginEdit();
       update();
@@ -238,8 +272,8 @@
       if (loading || writing || !editing) return;
       const current = entry();
       current.readOnly = true;
-      if (!(await save()) || !dialog.open || current !== entry() || loading) {
-        if (dialog.open && current === entry()) update();
+      if (!(await save()) || pageRoot.hidden || current !== entry() || loading) {
+        if (!pageRoot.hidden && current === entry()) update();
         return;
       }
       editing = false;
@@ -339,20 +373,6 @@
     };
     loadPage(day);
   }
-  dialog.oncancel = (e) => {
-    e.preventDefault();
-    close();
-  };
-  dialog.onclose = () => {
-    if (dialog.open) return;
-    clearTimeout(timer);
-    dialog.replaceChildren();
-    original = version = baseline = "";
-    editing = false;
-    revisions = [];
-    days = null;
-  };
-  el("openDiary").onclick = open;
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && changed()) save();
   });
@@ -362,4 +382,5 @@
       e.returnValue = "";
     }
   });
+  return {open, leave};
 })();

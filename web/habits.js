@@ -44,6 +44,7 @@ function habitRows(tracks, dates, now) {
     .join("");
 }
 
+let showHabitPage;
 function setupHabits() {
   const board = el("habitBoard"),
     editor = el("habitEditor");
@@ -68,14 +69,15 @@ function setupHabits() {
       " done today";
     el("habitList").innerHTML = habitRows(tracks(), dates, now);
   }
-  function open() {
+  showHabitPage = () => {
     state.personal ??= normalizePersonal();
-    anchor = today();
-    el("habitStatus").textContent = "";
+    if (board.hidden) {
+      anchor = today();
+      el("habitStatus").textContent = "";
+      board.hidden = false;
+    }
     draw();
-    board.showModal();
-    board.scrollTop = 0;
-  }
+  };
   async function save() {
     persist();
     draw();
@@ -108,7 +110,7 @@ function setupHabits() {
     el("habitName").focus();
   }
   document.addEventListener("click", (e) => {
-    if (e.target.closest("[data-habits]")) open();
+    if (e.target.closest("[data-habits]")) navigate("habits");
   });
   board.onclick = (e) => {
     const b = e.target.closest("button");

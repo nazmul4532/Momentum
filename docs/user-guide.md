@@ -14,7 +14,7 @@ Cloud uses Google authentication without another Momentum password. Consider ena
 
 ## Find your way around
 
-Use **Today**, **Exercises**, **Habits**, **Progress** and **Journal** in the desktop sidebar or bottom navigation on your phone. Tap **Today** again to return from a different date to today. **Calendar** sits beside the date. **Begin workout** and **Plan my week** stay on the training card.
+Use **Today**, **Exercises**, **Habits**, **Weight** (when enabled), **Progress** and **Journal** in the desktop sidebar or bottom navigation on your phone. Tap **Today** again to return from a different date to today. **Calendar** sits beside the date. **Begin workout** and **Plan my week** stay on the training card.
 
 Music and the AI switch are in the desktop sidebar and the top bar on phones. Open your initial at the top right for **Profile & settings**, **Account & security** or **Sign out**. On compact screens this menu also contains the theme switch and any available host controls. Phone access is managed on the owner’s PC.
 
@@ -72,7 +72,7 @@ In **Coach**, choose a date and ask for an adjustment, for example “I only hav
 
 Open **Habits** to see each habit’s weekly checkmarks, total days and current and best streaks. Use the arrows to move between weeks. Tap a date to mark it done or undo it. Future dates are locked. Choose **Edit** to rename a habit or change its target without losing checkmarks. Deleting a habit removes its history.
 
-On **Today**, the first three habits have quick checkboxes. **Daily check-in** lets you log energy, write in your private journal, check off habits or add a new one. **View all habits** opens the calendar. Checkmarks stay out of automatic AI prompts. You can choose whether to share goal names in companion preferences.
+On **Today**, the first three habits have quick checkboxes. **Daily check-in** lets you log energy, write in your private journal, check off habits or add a new one. **View all habits** takes you to the full Habits tab. Checkmarks stay out of automatic AI prompts. You can choose whether to share goal names in companion preferences.
 
 Choose **Reminders** to set one local time for any combination of energy check-ins, unfinished workouts, unchecked habits and a Sunday recap. Open **Customize reminder topics** to adjust individual items. Completed items drop out. The recap requires long-term workout reports. **Dismiss today** hides the group for this tab for the day. Disable reminders anytime from the same screen.
 
@@ -134,7 +134,7 @@ Choose **Profile → Workout companion → Refresh models** and select the downl
 
 ## Private daily journal
 
-Choose **Journal** on Today, the sidebar or bottom navigation to open today’s page. Write freely or select **Another prompt** on a blank page. Use the date selector or Saved days to revisit entries. Each account has one entry per day, up to 20,000 characters. Saving starts after a short pause. Wait for **Saved on PC** before closing the browser or changing devices. Reopen a day to see changes from another device. If an edit conflicts, copy your draft somewhere private before discarding it and reopening the saved page.
+Choose **Journal** on Today, the sidebar or bottom navigation to open today’s page. The four-corner button expands the entry and hides navigation. Use it again or press Escape to return to the tabs. Switching tabs saves pending edits first. If saving fails, stay in Journal and retry or copy your draft before discarding it. Write freely or select **Another prompt** on a blank page. Use the date selector or Saved days to revisit entries. Each account has one entry per day, up to 20,000 characters. Saving starts after a short pause. Wait for **Saved on PC** before closing the browser or changing devices. Reopen a day to see changes from another device. If an edit conflicts, copy your draft somewhere private before discarding it and reopening the saved page.
 
 Saved days open in reading mode. Select **Edit entry** to write, then **Done** to return to reading mode. Autosave continues while you type. Use your keyboard’s Undo for individual changes or **Options → Undo edits** to return to the text at the start of the edit. On a fresh page, Undo edits returns to the first autosave.
 

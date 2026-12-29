@@ -17,10 +17,13 @@ export async function checkJournal(page) {
   page.once("dialog",d=>d.accept());
   await page.click("#pageRestore");
   await page.waitForSelector("#pageEdit:visible");
-  await page.click("#pageClose");
+  await page.click(".nav[data-view=today]");
+  await page.waitForSelector("#diary[hidden]",{state:"attached"});
   await page.click("#openDiary");
   await page.waitForSelector("#pageEdit:visible");
   assert.equal(await page.inputValue("#pageText"),text);
+  assert(await page.locator('#openDiary[aria-current="page"]').isVisible());
+  assert.equal(await page.locator("dialog[open]").count(),0);
   assert(await page.locator("#pageText").evaluate(e=>e.readOnly));
   await page.click("#pageArchive");
   await page.locator("#pageList button").first().click();
@@ -35,12 +38,47 @@ export async function checkJournal(page) {
     });
     console.log("Journal",metrics);
     if(process.env.MOMENTUM_SCREENSHOTS) await page.screenshot({path:process.env.TEMP+"/journal"+width+".png"});
+    for(const id of ["pageEdit","pageArchive","openHabits"]){
+      assert(await page.locator("#"+id).evaluate(el=>{
+        const r=el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+      }),id+" at "+width);
+    }
     assert(metrics.overflow<=1 && metrics.scroll<=1);
-    assert(metrics.ratio>=(height<500?.62:.69));
+    assert(metrics.ratio>=(height < 500 ? .35 : .5));
+    await page.click("#focusEntry");
+    assert(await page.locator("#pageText").evaluate(e=>e.clientHeight/innerHeight>.78));
+    assert.equal(await page.inputValue("#pageText"),text);
+    await page.click("#focusEntry");
   }
   await page.click("#showHistory");
   assert.equal(await page.textContent("#pagePreview"),"Final draft");
   await page.keyboard.press("Escape");
-  await page.click("#pageClose");
+  await page.click(".nav[data-view=today]");
+  await page.waitForSelector("#diary[hidden]",{state:"attached"});
   await page.setViewportSize({width:1280,height:760});
+  await page.click("[data-write-today]");
+  await page.click("#pageEdit");
+  await page.fill("#pageText","");
+  await page.click("#openHabits");
+  assert(await page.locator("#pageText").isVisible());
+  await page.fill("#pageText","Saved on tab switch");
+  await page.click("#openHabits");
+  await page.waitForSelector('#openHabits[aria-current="page"]');
+  assert.equal(await page.locator("dialog[open]").count(),0);
+  await page.click("#habitList [data-add-habit]");
+  await page.fill("#habitName","Read");
+  await page.click("#habitForm .primary");
+  await page.click('#habitBoard [aria-current="date"]');
+  await page.click("#openDiary");
+  await page.waitForSelector("#pageEdit:visible");
+  assert.equal(await page.inputValue("#pageText"),"Saved on tab switch");
+  await page.click("#openHabits");
+  await page.waitForSelector('#habitBoard [aria-current="date"][aria-pressed="true"]');
+  await page.setViewportSize({width:320,height:650});
+  assert(await page.locator("#habitBoard").evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  await page.click("#habitPrev");
+  await page.click("#habitToday");
+  await page.setViewportSize({width:1280,height:760});
+  await page.click(".nav[data-view=today]");
 }
