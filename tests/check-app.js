@@ -333,6 +333,9 @@ assert.ok(
 );
 run(`(()=>{
  const check=v=>{if(!v)throw Error("Guided session assertion failed")};
+ check(previewSummary([],today()).includes("Rest day"));
+ check(previewSummary([item("wall"),item("air")],today()).includes("2 exercises, starting with Wall push-up"));
+ check(previewSummary([item("chair",1,10)],today()).includes("Chair squat"));
  const list=offlineAnswer("Give me a workout with only 50 seconds of jumping jacks and 15 push-ups.").plan;
  check(list.length===2&&exerciseSeconds(list[0])===50&&exerciseSeconds(list[1])===0&&list[1].reps===15);
  check(!exactRoutine("no jumping jacks and 15 push-ups"));

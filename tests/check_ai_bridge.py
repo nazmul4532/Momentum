@@ -159,6 +159,46 @@ try:
 
     from unittest.mock import patch
 
+    import copy
+
+    with patch.object(server.opener, "open") as request:
+        request.return_value.__enter__.return_value.read.return_value = (
+            b'{"message":{"content":"ok"}}'
+        )
+        for model in ("qwen3.5:4b", "gemma3:4b"):
+            server.local_chat(dict(model=model, stream=False, messages=[]))
+            options = json.loads(request.call_args.args[0].data)
+            assert options.get("think") is (
+                False if model.startswith("qwen3.5:") else None
+            )
+
+    plan = copy.deepcopy(server.COACH_FORMAT["properties"]["plan"]["anyOf"][1])
+    props = plan["items"]["properties"]
+    rows = [
+        [key, key, kind]
+        for key, kind in zip(
+            ("a", "b", "c", "d"), ("strength", "hold", "interval", "cardio")
+        )
+    ]
+    props["id"]["enum"] = ["a", "b", "c", "d"]
+    exact = copy.deepcopy(plan)
+    server.constrain_doses(plan, rows)
+    strength, timed, cardio = [v["properties"] for v in plan["items"]["anyOf"]]
+    assert strength["reps"]["enum"] == list(range(5, 16))
+    assert timed["id"]["enum"] == ["b", "c"] and timed["reps"]["enum"] == list(
+        range(10, 61)
+    )
+    assert cardio["minutes"]["enum"] == list(range(1, 31)) and cardio["reps"][
+        "enum"
+    ] == [0]
+    for key, value in dict(id="a", sets=2, reps=7).items():
+        exact["items"]["properties"][key]["enum"] = [value]
+    server.constrain_doses(exact, rows)
+    (only,) = exact["items"]["anyOf"]
+    assert only["properties"]["reps"]["enum"] == [7] and only["properties"]["sets"][
+        "enum"
+    ] == [2]
+
     for payload in [
         {"stream": False, "messages": [], "tools": [{}]},
         {
@@ -231,7 +271,10 @@ try:
             side_effect=[select("app_help"), json.dumps({"screen": label}), "Here."],
         ):
             with send_chat(member_auth) as r:
-                assert json.load(r).get("destination") == (
+                response = json.load(r)
+                if label == "Rhythm lab":
+                    assert response["reply"] == "Adjust tempo"
+                assert response.get("destination") == (
                     "Rhythm lab" if label == "Rhythm lab" else None
                 )
     with patch.object(server, "local_chat", return_value=select("plan_workout")):

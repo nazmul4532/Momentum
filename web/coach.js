@@ -297,18 +297,18 @@ async function askCompanion(text) {
     selectedDate: selected,
     today: today(),
     scheduledRoutine: routineText(day.plan),
-    loggedAsCompleted: day.plan.filter((x) => x.done).map((x) => catalog[x.id].name),
+    loggedAsCompleted: day.plan
+      .filter((x) => x.done)
+      .map((x) => catalog[x.id].name),
     style: styleText(state.profile),
     energyToday: state.personal?.energy?.[today()],
     goals: state.personal?.tracks?.map((g) => g.name).slice(0, 5),
     effort: memory.lastRatings,
     completedDaysIn28: memory.completedDays,
-    recent: memory.recent
-      .slice(0, 2)
-      .map((r) => ({
-        ...r,
-        completed: r.completed.map((id) => catalog[id]?.name || id),
-      })),
+    recent: memory.recent.slice(0, 2).map((r) => ({
+      ...r,
+      completed: r.completed.map((id) => catalog[id]?.name || id),
+    })),
     companion: coachPreferences(),
     preview: proposal
       ? routineText(proposal)
@@ -637,18 +637,9 @@ async function sendCoach(t, feedback = null, routed = false) {
       a.plan.length
     ) {
       a.plan = adjustRoutine(a.plan.slice(0, 4), memory);
-      a.reply =
-        "I’ve kept the session shorter with simpler movements. Review the amounts below before applying.";
     }
     if (a.plan !== null && a.plan !== undefined) {
       try {
-        if (
-          a.plan.length === 1 &&
-          /\bonly (one|two|three|[123]) sets? of \d+ /i.test(t) &&
-          catalog[a.plan[0].id]?.type === "strength"
-        ) {
-          a.reply = "Here’s the single exercise for your review.";
-        }
         proposal = normalizePlan(fitStyle(a.plan, style), true).map((x) => ({
           ...x,
           part: 0,
@@ -658,10 +649,11 @@ async function sendCoach(t, feedback = null, routed = false) {
           done: false,
           kg: "",
         }));
+        a.reply = previewSummary(proposal, selected);
       } catch (e) {
         proposal = null;
-        a.reply +=
-          "\n\nThe generated routine was rejected because it did not meet the app’s exercise limits. Ask for a simpler routine or edit manually.";
+        a.reply =
+          "This routine exceeded the exercise limits. Try a shorter session or fewer sets.";
       }
     }
     messages.push({ role: "assistant", text: a.reply });
@@ -685,6 +677,15 @@ async function sendCoach(t, feedback = null, routed = false) {
       if (typeof window !== "undefined") speakIfRequested();
     }
   }
+}
+
+// The model can describe different moves than the ones in its structured output.
+function previewSummary(plan, date) {
+  const day = formatted(date);
+  if (!plan.length) return "Rest day preview for " + day + ".";
+  const first = catalog[plan[0].id].name;
+  if (plan.length === 1) return day + " · " + first + " · " + dose(plan[0]);
+  return day + " · " + plan.length + " exercises, starting with " + first + ".";
 }
 
 // Recognize complete, explicit lists only. Leave substitutions and general requests to Coach.
