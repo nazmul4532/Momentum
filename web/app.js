@@ -251,6 +251,11 @@ document.addEventListener("click", async (e) => {
     input.value = reuse.dataset.last;
     return recordLoad(input);
   }
+  if (e.target.closest("[data-home]")) {
+    if (selected !== today()) setDate(today());
+    navigate("today");
+    return;
+  }
   let nav = e.target.closest("[data-view]");
   if (nav) {
     if (

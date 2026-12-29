@@ -83,13 +83,19 @@ button:disabled {
   letter-spacing: -3px;
   padding-right: 3px;
 }
-.brand span {
-  display: block;
-  font-size: 9px;
-  letter-spacing: 2px;
-  color: var(--muted);
-  margin-top: -2px;
+button.brand {
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  padding: 0;
+  min-width: 44px;
+  min-height: 44px;
 }
+@media (hover: hover) {
+  button.brand:hover { background: var(--pale); }
+}
+button.brand:active { opacity: .75; }
 .nav {
   display: flex;
   align-items: center;
