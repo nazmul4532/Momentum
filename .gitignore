@@ -41,6 +41,7 @@ Thumbs.db
 *.pfx
 *.p12
 *.kdbx
+.secrets/
 .env
 .env.*
 *Recovery-Key*
