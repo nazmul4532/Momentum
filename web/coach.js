@@ -294,7 +294,8 @@ function wantsWorkout(text, pending = false) {
 async function askCompanion(text) {
   const token = requestVersion;
   const field = $("#prompt");
-  const interactive = $("#coachMode").value === "auto" && !discussionOnly(text);
+  const interactive = $("#coachMode").value === "auto" &&
+    !discussionOnly(text) && !describesGoal(text);
   const fact =
     reportIntent(text, messages.at(-1)) || factualTurn(text, messages.at(-1));
   if (fact) {
