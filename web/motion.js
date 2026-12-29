@@ -22,6 +22,8 @@ const demoPeriods = {
   bridgemarch: 1580,
   ankle: 1750,
   mobility: 2750,
+  vraise: 2000,
+  lateralraise: 2000,
   shrug: 1800,
   calf: 2000,
   dbcalf: 2000,
@@ -323,7 +325,7 @@ function demoGuide(id, tempo) {
   const hold = catalog[id].type === "hold";
   return `<div class="demo"><div class="still">${still}</div><div hidden class="motionStage"></div>
     <div class="demoControls"><button type="button" class="link playMotion" data-demo="${id}" data-tempo="${tempo === "slow" || tempo === "pause" ? tempo : "normal"}" aria-pressed="false">${hold ? "▶ Show breathing" : "▶ Play movement"}</button>
-    ${hold ? "<small hidden>Hold steady · Breathe normally</small>" : '<select hidden aria-label="Demo speed"><option value="0.75">0.75×</option><option selected value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select>'}
+    ${hold ? "<small hidden>Hold steady · Breathe normally</small>" : ""}
     ${angleKinds.has(id) ? '<button hidden type="button" class="link" data-angle aria-label="Second view" aria-pressed="true">2 views</button>' : ""}</div></div>`;
 }
 function autoDemo(dialog) {
@@ -348,7 +350,7 @@ function playDemo(btn) {
     field = box.querySelector(".motionStage"),
     still = box.querySelector(".still"),
     dialog = box.closest("dialog");
-  const control = btn.nextElementSibling;
+  const breathing = box.querySelector(".demoControls small");
   const angle = box.querySelector("[data-angle]");
   if (angle) {
     angle.hidden = false;
@@ -361,7 +363,7 @@ function playDemo(btn) {
   const original = btn.textContent;
   field.hidden = false;
   still.hidden = true;
-  control.hidden = false;
+  if (breathing) breathing.hidden = false;
   btn.textContent = catalog[id].type === "hold" ? "Still pose" : "Show steps";
   btn.setAttribute("aria-pressed", "true");
   let task,
@@ -369,7 +371,8 @@ function playDemo(btn) {
     elapsed = 0;
   function stop() {
     cancelAnimationFrame(task);
-    field.hidden = control.hidden = true;
+    field.hidden = true;
+    if (breathing) breathing.hidden = true;
     if (angle) angle.hidden = true;
     field.replaceChildren();
     still.hidden = false;
@@ -392,7 +395,7 @@ function playDemo(btn) {
         (dialog.id !== "session" ||
           !document.querySelector("dialog[open]:not(#session)"))
       ) {
-        elapsed += delta * (Number(control.value) || 1);
+        elapsed += delta;
         field.innerHTML = demoFrame(
           id, elapsed, btn.dataset.tempo, angle?.getAttribute("aria-pressed") === "true",
         );

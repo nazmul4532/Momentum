@@ -280,16 +280,9 @@
   gap: 6px;
   margin: 4px 0 7px;
 }
-.demoControls button, .demoControls select {
+.demoControls button {
   padding: 6px 10px;
   min-height: 44px;
-}
-.demoControls select {
-  width: auto;
-  color: var(--ink);
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 10px;
 }
 #session .motionStage { height: clamp(112px, 21dvh, 155px); }
 #session .motionStage svg {

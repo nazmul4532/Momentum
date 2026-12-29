@@ -332,6 +332,7 @@ run(`(()=>{
   }
   for (const id of Object.keys(catalog)) {
     const period = demoPeriod(id);
+    if (demoGuide(id).includes("<select")) throw Error("Unexpected speed selector: " + id);
     if (!canPlay(id) || !(period > 0)) throw Error("Missing demo: " + id);
     const frames = new Set();
     for (let i = 0; i < 40; i++) {
