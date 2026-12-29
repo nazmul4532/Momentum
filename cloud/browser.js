@@ -85,6 +85,7 @@ async function api(path, opts = {}) {
     minutes: context.minutes || state.profile.goal,
   };
   if (kind === "chat") {
+    details.companionName = buddyLabel();
     details.tone = state.personal?.tone || "Warm";
     if (state.personal?.enabled)
       details.memories = state.personal.notes
@@ -202,8 +203,8 @@ async function api(path, opts = {}) {
       unavailable: true,
       error:
         r.status === 429
-          ? "Coach limit reached. Try later or use Workout mode."
-          : "Coach is temporarily unavailable. Workouts still work.",
+          ? "Daily AI limit reached. Try later or use Workout mode."
+          : "Chat is temporarily unavailable. Workouts still work.",
     },
     { status: r.status },
   );
@@ -213,7 +214,6 @@ function installCloudUI() {
   el("cloudNotice").hidden = synced;
   el("enableCloud").onclick = enableStorage;
   el("prompt").maxLength = 480;
-  el("prompt").placeholder = "Ask Neko · 480 characters";
   setTimeout(
     () => location.replace("/beta"),
     Math.max(0, identity.expires * 1000 - Date.now()),
@@ -221,7 +221,7 @@ function installCloudUI() {
   const info = document.createElement("small");
   info.className = "cloudHint";
   info.textContent =
-    "Gemma 4 · 5/day. Cloudflare receives your request, recent questions, preferences and enabled memories.";
+    "Gemma 4 · 5/day. Cloudflare receives your request, recent questions, buddy name, preferences and enabled memories.";
   el("chatForm").before(info);
   if (document.body.dataset.admin === "yes") {
     const admin = el("adminTab");

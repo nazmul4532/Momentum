@@ -47,7 +47,7 @@ for module in modules:
     if module == "diary":
         text=text.replace('"Saved on PC"', '(synced ? "Synced" : "Saved in this tab")').replace("on the PC","in the cloud").replace("Autosaved to your account in the cloud.",'$'+'{synced?"Encrypted and synced to your cloud account.":"Stored only in this tab."}')
     if module == "personal":
-        text=text.replace("Coach uses memories you save.","Cloudflare AI receives enabled memories.").replace("Coach already uses recent training.","Your workouts inform the built-in planner.")
+        text=text.replace("${buddyName()} uses memories you save.","Cloudflare AI receives enabled memories.").replace("${buddyName()} uses recent training.","Your workouts inform the built-in planner.")
 
     if module == "training":
         text = text.replace('model: "",\n      mode: "offline"', 'model: cloudAI?"Gemma 4":"",\n      mode: cloudAI?"ai":"offline"')
@@ -58,7 +58,7 @@ for module in modules:
         text = text.replace('    !!aiBlock() ||\n    state.profile.mode === "offline" ||','    safe || feedback ||\n    state.profile.mode === "offline" ||')
     if module == "app":
         text = text.replace('$("#adminTab").hidden = typeof ownerPC === "undefined" || !ownerPC;', '$("#adminTab").hidden = document.body.dataset.admin !== "yes";')
-    text = text.replace("Coach sees recent activity and dumbbell loads. Journals stay private. Manage report access in Coach preferences.","Cloudflare AI gets your request and training preferences. Reports and journal entries stay out of the prompt.")
+    text = text.replace("Manage report access in ${buddyName()}’s preferences. Journal entries stay private.","Cloudflare AI receives your request, buddy name and training preferences. Reports and journal entries stay out of the prompt.")
     text = text.replace("Your private Journal stays separate. ","").replace("Select a local model to chat.","Enable cloud AI to chat.")
     parts.append(text.replace("Local AI (Ollama)","Cloud AI (Gemma 4)").replace("local AI","cloud AI").replace("Local AI","Cloud AI").replace('"Saved on PC"','(synced?"Synced":"Saved in this tab")'))
 parts.append("""installCloudUI();
