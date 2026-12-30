@@ -3,7 +3,7 @@
 function coachDestinations() {
   const options = new Map();
   const controls = document.querySelectorAll(
-    'nav .nav, #userMenu [data-view], #userMenu [data-personal], #userMenu [data-about], #profileButton, #musicShortcut, #tools [aria-haspopup="dialog"]:not(#userButton), #deviceActions [aria-haspopup="dialog"]',
+    'nav .nav, #userMenu [data-view], #userMenu [data-personal], #aboutShortcut, #profileButton, #musicShortcut, #tools [aria-haspopup="dialog"]:not(#userButton), #deviceActions [aria-haspopup="dialog"]',
   );
   for (const button of controls) {
     if (
@@ -18,7 +18,9 @@ function coachDestinations() {
       button.textContent.trim().replace(/\s+/g, " ");
     const trackingShortcut = ["openDiary", "openHabits"].includes(button.id) &&
       typeof compactNav !== "undefined" && compactNav.matches;
-    const location = trackingShortcut ? "Today" : button.closest("#userMenu")
+    const location = button.id === "aboutShortcut"
+      ? (matchMedia("(max-width: 900px)").matches ? "Top bar" : "Sidebar")
+      : trackingShortcut ? "Today" : button.closest("#userMenu")
       ? "Top-right initial"
       : button.closest("nav")
         ? "Main navigation"

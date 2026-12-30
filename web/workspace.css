@@ -1256,3 +1256,15 @@ button, .nav {line-height:1.25}
   .day-tracking .goals {grid-area:activity}
   .day-tracking {grid-template-areas:"notes" "activity"}
 }
+
+#aboutShortcut svg {
+  width: 21px; height: 21px; fill: none; stroke: currentColor;
+  stroke-width: 1.8; stroke-linecap: round;
+}
+@media (max-width: 900px) {
+  .sidebar #aboutShortcut {
+    display: grid; place-items: center; flex: 0 0 40px;
+    width: 40px; height: 44px; min-width: 0; padding: 0; margin: 0;
+  }
+  #aboutShortcut span { display: none; }
+}

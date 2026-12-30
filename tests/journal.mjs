@@ -25,7 +25,9 @@ export async function checkJournal(page) {
   assert.match(await settings.locator("h2").textContent(),/Settings/);
   await settings.locator(".close").click();
   await page.click("#userButton");
-  await page.click("#userMenu [data-about]");
+  assert.equal(await page.locator("#userMenu button").first().innerText(),"My profile");
+  await page.keyboard.press("Escape");
+  await page.click("#aboutShortcut");
   await page.waitForSelector("#aboutPanel[open]");
   await page.click("#aboutPanel .close");
   await page.click("#coachButton");
