@@ -1,4 +1,4 @@
-import {checkRoutine,checkRest} from "./routine.mjs";
+import {checkRoutine,checkRest,checkTimerAudio} from "./routine.mjs";
 import {checkJournal} from "./journal.mjs";
 import {chromium} from "playwright-core";
 import {spawn} from "node:child_process";
@@ -13,6 +13,7 @@ try {
   const [buf] = await Promise.race([once(host.stdout,"data"),once(host,"exit").then(()=>{throw Error("fixture exited")})]);
   const origin = "http://127.0.0.1:"+Number(buf.toString());
   browser = await chromium.launch({channel:"chrome",headless:true});
+  await checkTimerAudio(browser);
   const page = await browser.newPage({serviceWorkers:"block"});
   page.setDefaultTimeout(8000);
   const errors=[];

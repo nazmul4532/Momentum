@@ -510,7 +510,7 @@ run(`(()=>{
  const check=(v,label)=>{if(!v)throw Error(label)};
  const p=profileOptions({quiet:true,gear:"Freehand only",cueLevel:0,musicLevel:140,restSeconds:35,theme:"unknown"});
  check(p.pawPower && profileOptions({pawPower:false}).pawPower===false,"Paw Power defaults on and respects opt-out");
- check(p.cueLevel===0&&p.musicLevel===100&&p.restSeconds===60&&p.theme==="System","profile normalization");
+ check(p.cueLevel===15&&p.musicLevel===100&&p.restSeconds===60&&p.theme==="System","profile normalization");
  const request=t=>requestedStyle(t,trainingStyle(p),exactRoutine(t));
  check(request("avoid dumbbells and jumping jacks").quiet&&request("avoid dumbbells").gear===p.gear,"negative request");
  check(request("12 dumbbell curls").gear==="Dumbbells"&&p.gear==="Freehand only","temporary exception");
@@ -524,7 +524,7 @@ run(`(()=>{
    check(!!result.length===!!plan.length,"rest day");
  }
  const saved=normalizeState({version:1,profile:{...p,setup:true},days:{}});
- check(saved.profile.setup&&saved.profile.gear===p.gear&&saved.profile.cueLevel===0,"profile restore");
+ check(saved.profile.setup&&saved.profile.gear===p.gear&&saved.profile.cueLevel===15,"profile restore");
 })()`);
 console.log(
   "PASS: account preferences, exception detection, explicit amounts, weekly plans and rest days.",
@@ -868,7 +868,7 @@ console.log("PASS: both week starts, all remaining lengths and 128 protected-day
   const ctx = vm.createContext({
     el: id => {if (!controls.has(id)) controls.set(id,node());return controls.get(id)},
     document:testDoc,window:{addEventListener(){}},Date:{now:()=>now},
-    getDay:()=>day, workoutAudio:{cancel(){}}, persist:()=>saves++,
+    getDay:()=>day, workoutAudio:{cancel(){},unlock(){},preview(){}}, persist:()=>saves++,
   });
   const tick = code => vm.runInContext(code,ctx);
   tick(fs.readFileSync(path.join(__dirname,"../web/session.js"),"utf8"));
@@ -908,7 +908,10 @@ console.log("PASS: both week starts, all remaining lengths and 128 protected-day
   ctx.workoutAudio.cue=ms=>cues.push(ms);
   ctx.clearInterval=()=>{};
   ctx.setInterval=()=>1;
-  ctx.state={profile:{cueLevel:0}};
+  let confirms=0;
+  ctx.state={profile:{cueLevel:75}};
+  ctx.workoutAudio.unlock=()=>{};
+  ctx.workoutAudio.preview=added=>{if(added) confirms++};
   controls.get("session").querySelector=()=>node();
   tick('stage="rest";stepTime=0;limit=remaining=60000;intervalStart=Date.now()');
   now+=4000;
@@ -925,6 +928,7 @@ console.log("PASS: both week starts, all remaining lengths and 128 protected-day
   tick("extendRest()");
   assert.equal(tick("clockEnded"),false);
   assert.deepEqual(cues,[66000,10000]);
+  assert.equal(confirms,2);
   assert.equal(day.sessions[0].rest,81000);
   assert.equal(day.sessions[0].work,121000);
   console.log("PASS: guided time, checkpoints, pauses, rest, reps and separate manual minutes");

@@ -9,7 +9,6 @@ let stepTime = 0,
   record,
   limit;
 let stage = "",
-  soundOn = true,
   wakeLock = null,
   sessionDate,
   clockEnded = false;
@@ -36,10 +35,6 @@ async function keepAwake() {
 }
 function sessionHead(label, timed = false) {
   return `<div class="modal-head"><small>${label}</small>${timed ? '<strong id="clock"></strong>' : ""}<button class="close" data-step="exit" aria-label="${stage === "recap" || stage === "check" ? "Close" : "Close and save"}">×</button></div>`;
-}
-function soundToggle() {
-  if (!state.profile.cueLevel) return "<small>Timer muted in My profile</small>";
-  return `<button class="link" data-step="bell" aria-pressed="${soundOn}">Timer sound ${soundOn ? "on" : "off"}</button>`;
 }
 function savedStep(d) {
   const s = d.resume;
@@ -86,7 +81,7 @@ function startSession() {
  <div class="tip">${resume ? "After a long break, warm up again." : plannedWarm ? "Start easy. The first 5 minutes are your warm-up." : "Warm up gently for 5 minutes."}</div>
  <div class="step-actions">${plannedWarm && !resume ? "" : '<button data-step="warm" class="secondary">Warm up · 5 min</button>'}<button class="primary" data-step="go">${resume ? "Resume session" : plannedWarm ? "Start warm-up" : "Already warm · Start"}</button></div>
  ${!resume ? '<button class="link" data-step="change">Change workout</button>' : ""}
- <div>${soundToggle()}</div>${musicBar()}`;
+ ${musicBar()}`;
   session.showModal();
   el("moveName").focus({ preventScroll: true });
   session.scrollTop = 0;
@@ -94,7 +89,7 @@ function startSession() {
 function beginRecord() {
   if (record) return;
   window.beginWorkoutMusic();
-  if (soundOn && state.profile.cueLevel) workoutAudio.unlock();
+  workoutAudio.unlock();
   const d = writeDay(sessionDate);
   d.sessions ??= [];
   record = { start: Date.now(), work: 0, rest: 0 };
@@ -145,9 +140,9 @@ function endSession() {
 }
 function startClock() {
   if (intervalStart || clockEnded) return;
-  if (soundOn && state.profile.cueLevel) workoutAudio.unlock();
+  workoutAudio.unlock();
   intervalStart = Date.now();
-  if (soundOn && limit) workoutAudio.cue(remaining);
+  if (limit) workoutAudio.cue(remaining);
   session.querySelector('[data-step="timer"]').textContent = "Pause";
   updateClock();
 }
@@ -188,6 +183,8 @@ function updateClock() {
 function extendRest() {
   if (stage !== "rest" || !record) return;
   updateClock();
+  workoutAudio.unlock();
+  workoutAudio.preview(true);
   const restart = clockEnded;
   const running = !!intervalStart;
   limit += 10000;
@@ -206,7 +203,7 @@ function extendRest() {
     ticker = setInterval(updateClock, 150);
     startClock();
   } else {
-    if (running && soundOn) workoutAudio.cue(remaining);
+    if (running) workoutAudio.cue(remaining);
     updateClock();
   }
 }
@@ -297,11 +294,11 @@ function showStage(next, auto = true, resumeTime = 0, savedRestMs = 0) {
  <p>${esc(instruction)}</p>
  ${active ? loadField(x, index, sessionDate) : ""}
  ${limit ? `<progress aria-label="Elapsed time" id="timeBar" max="${limit}" value="0"></progress>` : ""}
- <small id="clockStatus" role="status">${limit ? (rest ? "Start when you’re ready." : "Countdown · Keep this page open.") : "Count your reps. Confirm when you finish."}</small>
+ <small id="clockStatus" role="status">${limit ? (rest ? "Rest or start when ready." : "Countdown · Keep this page open.") : "Count your reps. Confirm when you finish."}</small>
  <div class="step-actions"><button class="secondary" data-step="timer">${auto ? "Pause" : "Start other side"}</button>
  <button class="primary" data-step="done" ${active && limit ? "disabled" : ""}>${rest && setNo === 1 ? "Start next exercise" : done}</button></div>
  ${active && limit ? '<button class="link" data-step="early">Finish early</button>' : ""}
- ${soundToggle()} <button class="link" data-step="exit">Save & end</button>${musicBar()}`;
+ <button class="link" data-step="exit">Save & end</button>${musicBar()}`;
   autoDemo(session);
   ticker = setInterval(updateClock, 150);
   if (auto && (!limit || remaining > 0)) startClock();
@@ -467,19 +464,6 @@ session.onclick = (e) => {
     return;
   }
   if (step === "suggest") return requestNext();
-  if (step === "bell") {
-    soundOn = !soundOn;
-    e.target.textContent = "Timer sound " + (soundOn ? "on" : "off");
-    e.target.setAttribute("aria-pressed", soundOn);
-    workoutAudio.cancel();
-    if (soundOn) {
-      workoutAudio.unlock();
-      const left = intervalStart && limit ? Math.max(0, remaining - (Date.now() - intervalStart)) : null;
-      if (left === null || left > 650) workoutAudio.preview();
-      if (left !== null) workoutAudio.cue(left);
-    }
-    return;
-  }
   if (["go", "warm", "bonus"].includes(step)) {
     beginRecord();
     const saved = step === "go" && stage === "preview" && savedStep(getDay(sessionDate));
