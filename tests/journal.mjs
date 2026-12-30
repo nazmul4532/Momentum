@@ -51,7 +51,14 @@ export async function checkJournal(page) {
       if(i===3) assert(await help.locator(".tourArt svg").count()>=2);
       await help.locator(".tourActions .primary").click();
     }
+    await help.getByRole("button",{name:"About Us"}).click();
+    assert(await help.getByText("Why we built Momentum").isVisible());
+    assert.equal(await help.locator("summary").count(),0);
+    assert(await help.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    assert(await help.locator("#helpSearch").isHidden());
     await help.locator("[data-help=FAQ]").click();
+    assert.equal(await help.getByText("Why we built Momentum").count(),0);
+    assert(await help.locator("#helpSearch").isVisible());
     assert(await help.locator("summary").count()>=15);
   }
   await page.setViewportSize(viewport);
