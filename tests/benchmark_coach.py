@@ -58,6 +58,11 @@ CASES = [
     [("preview", "Would you draft a quiet beginner session for tomorrow?")],
     [("preview", "Build a three-day workout schedule starting Friday.")],
     [("checklist", "Make a checklist for packing my gym bag.")],
+    [("talk", "My goal is to slim down and feel stronger. I am just starting out.")],
+    [("talk", "What would you call a very dramatic cactus? One silly name.")],
+    [("talk", "I only own 4 kg dumbbells. Would those work for rows? Just advice please.")],
+    [("preview", "Plan Dec 30, Dec 31 and Jan 1. Bodyweight only, no jumping.")],
+    [("talk", "Could we change that? Ask which part first.")],
 ]
 MENU = {
     "Today": "Your training day",

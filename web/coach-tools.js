@@ -497,6 +497,14 @@ function checkedReply(reply, date, question = "") {
     blockedSuggestions++;
     return "No changes were made. Use the app controls to review and confirm any changes.";
   }
+  // Equipment inventory does not establish that a given load is appropriate.
+  const loadContext = /\b(?:dumbbells?|barbells?|kettlebells?|lifting|lift|rows?|curls?|squats?|press(?:es)?|deadlifts?)\b/i;
+  if (loadContext.test(question + " " + reply) &&
+      /\b\d+(?:[.,]\d+)?\s*(?:kg|kgs|kilograms?|lbs?|pounds?)\b/i.test(question + " " + reply) &&
+      /\b(?:is|are|would be|will be|should be)\s+(?:a |an |the )?(?:perfect|ideal|safe|just right|definitely fine)\b/i.test(reply)) {
+    blockedSuggestions++;
+    return "I can’t judge that load from the equipment alone. Have you tried this movement before, and how did the last few reps feel?";
+  }
   if (
     dayFacts(date).pending.length &&
     /\byou(?:'re|’re| are) (?:all )?(?:done|finished)(?: for (?:the day|today)| with (?:your|the) (?:workout|routine))\b/i.test(
