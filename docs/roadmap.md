@@ -6,7 +6,7 @@
 
 Checked items passed the documented local tests. Production cutover and physical device behavior require separate validation. Keep the existing G: mirror while offsite setup is deferred.
 
-**Next owner checks** · Test an Android installation and workout, choose a public support address and arrange a terms review. Defer Google Drive until ready. Leave live credential rotation and public release tags for a planned maintenance window.
+**Next owner checks** · Test an Android installation and workout, check Admin → Support regularly and arrange a terms review. Defer Google Drive until ready. Leave live credential rotation and public release tags for a planned maintenance window.
 
 | Order | Outcome | Tasks |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ Checked items passed the documented local tests. Production cutover and physical
 - [ ] **W1 · Run an Android workout end to end.** Install from Chrome, test a real timed move with music muted, add 10 seconds of rest, answer a call or lock the screen, then resume. Check audible cues, saved kg, active versus rest time and completion on desktop. Document device and browser limitations.
 - [x] **W2 · Protect unsaved edits across devices.** Simulate a dropped connection, an expired session and simultaneous journal edits. Confirm users can recover the draft without silently overwriting a newer entry. Verify that switching from tab-only to sync preserves the current workout.
 - [ ] **W3 · Incident checks passed in simulation. Independent delivery pending.** Distinguish no traffic from stale monitoring. Trace a simulated failure through detection, Teams delivery, the filtered service log and recovery. Verify a quiet period produces no false recovery. Check email separately if enabled. Test scheduler failure from outside the Worker within the free budget.
-- [ ] **W4 · Review the public launch documents.** Add a monitored support address for deletion and privacy requests. Check the terms and privacy disclosures against actual retention, backups and AI processing. Have a qualified lawyer review them before wider promotion.
+- [ ] **W4 · Review the public launch documents.** Monitor the in-app inbox for deletion and privacy requests. Check the terms and privacy disclosures against actual retention, backups and AI processing. Have a qualified lawyer review them before wider promotion.
 
 ## P2 · Coaching, design and releases
 

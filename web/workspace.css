@@ -1316,3 +1316,9 @@ button, .nav {line-height:1.25}
 .tourWeek b { display:block; color:#5946c6; }
 .tourPaper { max-width:250px; padding:10px; text-align:left; background:white; border-radius:10px; font:15px/1.35 Georgia,serif; }
 @media(max-height:500px) { .tourArt {height:120px} }
+
+#supportPanel { width:min(30rem,94vw); overflow-wrap:anywhere }
+#supportPanel form, #supportPanel label {display:grid;gap:.6rem;min-width:0}
+#supportPanel form {margin-top:1rem;gap:1rem}
+#supportPanel :is(textarea,select) {width:100%;min-width:0}
+#supportPanel .thread p {white-space:pre-wrap}

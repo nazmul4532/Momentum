@@ -40,7 +40,10 @@ try{
     if(new URL(r.url()).origin!==origin) return route.abort();
     const req=new Request(r.url(),{method:r.method(),headers:{...r.headers(),origin,cookie},
       body:r.postDataBuffer()??undefined});
-    const res=await worker.fetch(req,env);
+    let res=await worker.fetch(req,env);
+    // Keep the post-reply redirect inside the local Worker harness.
+    if (res.status===303 && res.headers.get("location")==="/beta/admin?tab=support")
+      res=await worker.fetch(new Request(origin+"/beta/admin?tab=support",{headers:{cookie}}),env);
     await route.fulfill({status:res.status,headers:Object.fromEntries(res.headers),body:Buffer.from(await res.arrayBuffer())});
   });
   await p.goto(origin);
@@ -103,6 +106,14 @@ try{
   }
   await checkRoutine(p);
   await checkAccount(true);
+  await p.evaluate(()=>document.querySelector("#aboutShortcut").click());
+  await p.click("[data-contact]");
+  await p.fill("#supportPanel textarea","Support <test>");
+  await p.click("#supportPanel form button");
+  await p.waitForSelector("#supportPanel strong");
+  assert.match(await p.innerText("#supportPanel"),/Support <test>/);
+  await p.click("#supportPanel .close");
+  await p.click("#aboutPanel .close");
   for(let i=0;i<50;i++) await login("member"+String(i).padStart(2,"0"));
   db.prepare("UPDATE accounts SET disabled=1 WHERE subject=?").run(await digest("synthetic:member49"));
   env.GPU={idFromName:n=>n,get:()=>({fetch:async()=>Response.json({
@@ -118,12 +129,12 @@ try{
   for (const width of [320,390,1280]) {
     await p.setViewportSize({width,height:740});
     await p.emulateMedia({colorScheme:width===320?"light":"dark"});
-    for (const [tab,title] of Object.entries({monitoring:"Service health",users:"User management",ai:"AI usage today",alerts:"Alert rules"})) {
+    for (const [tab,title] of Object.entries({monitoring:"Service health",support:"Support",users:"User management",ai:"AI usage today",alerts:"Alert rules"})) {
       await p.click('nav a[href$="tab='+tab+'"]');
       await p.waitForSelector('nav [aria-current="page"][href$="tab='+tab+'"]');
       assert.equal(await p.locator("main h2").first().innerText(),title);
       assert.deepEqual(await p.locator("nav a").evaluateAll(links=>links.map(a=>new URL(a.href).searchParams.get("tab"))),
-        ["monitoring","alerts","ai","users"]);
+        ["monitoring","alerts","ai","support","users"]);
       if(tab==="monitoring"){
         await p.click('.period a[href*="hours=48"]');
         await p.waitForSelector('#logs');
@@ -155,6 +166,11 @@ try{
     await p.goBack();
     await p.waitForSelector('nav [aria-current="page"][href$="tab=ai"]');
   }
+  await p.goto(origin+"/beta/admin?tab=support");
+  await p.click(".ticket summary");
+  await p.fill(".ticket textarea","Received <reply>");
+  await p.click(".ticket button");
+  await p.waitForSelector(".ticket summary:has-text('Answered')");
   await p.goto(origin+"/beta/admin?tab=users");
   await p.getByText("Next page",{exact:true}).click();
   await p.waitForSelector(".pager");
@@ -168,6 +184,12 @@ try{
   assert(!p.url().includes("MEMBER49"));
   await p.goto(origin);
   await p.waitForSelector("#note");
+  await p.evaluate(()=>document.querySelector("#aboutShortcut").click());
+  await p.click("[data-contact]");
+  await p.waitForSelector("#supportPanel form");
+  assert.match(await p.innerText("#supportPanel"),/Received <reply>/);
+  await p.click("#supportPanel .close");
+  await p.click("#aboutPanel .close");
   await checkJournal(p);
   await checkRest(p);
   await p.click("#userButton");

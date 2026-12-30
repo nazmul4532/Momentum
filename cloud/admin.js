@@ -4,6 +4,7 @@ const tabs = {
   monitoring:["Monitoring","M2 12h5l3-8 4 16 3-8h5"],
   alerts:["Alerts","M4 17h16l-2-4V9a6 6 0 0 0-12 0v4z M10 20q2 3 4 0"],
   ai:["AI &amp; GPU","M5 5h14v14H5z M9 9h6v6H9z M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"],
+  support:["Support","M4 5h16v11H9l-5 4V5z M8 9h8m-8 3h5"],
   users:["Users","M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M12 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M16 4a4 4 0 0 1 0 7 M18 15q4 1 4 6"]
 };
 export const validTab = name => Object.hasOwn(tabs,name);
@@ -71,7 +72,7 @@ h1,h2,h3{font-size:1.14rem;margin:0;font-weight:800;overflow-wrap:anywhere}
 h1{font-size:1.25rem}a,summary{color:var(--accent);font-weight:700;cursor:pointer;text-decoration:none}
 a{display:inline-flex;align-items:center;min-height:44px}
 nav,.metrics,.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-nav{background:var(--panel);padding:5px;border-radius:16px;border:1px solid var(--line)}
+nav{grid-template-columns:repeat(5,minmax(0,1fr));background:var(--panel);padding:5px;border-radius:16px;border:1px solid var(--line)}
 nav a{justify-content:center;gap:9px;font-size:.95rem;color:var(--soft);border-radius:11px}
 svg{width:20px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
 nav a[aria-current],button{background:#6150d3;color:white}
@@ -79,6 +80,7 @@ a:hover,summary:hover{text-decoration:underline}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 main{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
 .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ticket p{white-space:pre-wrap}.ticket textarea{display:block;width:100%;padding:10px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;font:inherit}
 article{padding:20px;border:1px solid var(--line);background:var(--panel);border-radius:18px;min-width:0;overflow-wrap:anywhere}
 p,small,.metrics{color:var(--soft)}small{font-size:.865rem}p{margin:8px 0}
 .metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 6px;font-size:.9rem}
@@ -102,7 +104,7 @@ fieldset label:has(:checked){color:var(--accent);font-weight:750}
 @media(max-width:650px){
  .period>span{display:none}
  body{padding-inline:10px}.grid{grid-template-columns:1fr}article{padding:14px}
- nav{gap:2px;padding:4px}nav a{flex-direction:column;gap:2px;min-height:56px;font-size:clamp(.72rem,3.4vw,.88rem)}
+ nav{grid-template-columns:1.4fr 1fr 1fr 1.12fr .9fr;gap:2px;padding:4px}nav a{min-width:0;flex-direction:column;gap:2px;min-height:56px;font-size:clamp(.68rem,3.2vw,.88rem)}
  .metrics{gap:5px}.metrics div{padding:9px 7px}.metrics small{font-size:.78rem}
  .metrics strong{font-size:1.25rem}button{width:100%}
 }

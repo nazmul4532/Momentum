@@ -1,6 +1,6 @@
 // Bootstrap before rendering. Never replace an unavailable record with defaults.
 async function storeData(kind, data = {}) {
-  const res = await fetch("/beta/store", {
+  const res = await fetch(kind === "support" ? "/beta/support" : "/beta/store", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -88,3 +88,48 @@ async function enableStorage() {
   }
 }
 await chooseStorage();
+
+async function openSupport() {
+  const panel = document.createElement("dialog");
+  panel.id = "supportPanel";
+  panel.setAttribute("aria-labelledby","contactTitle");
+  panel.innerHTML = `<div class="habitLine modal-head"><h2 id="contactTitle">Contact us</h2>
+    <button type="button" class="close" aria-label="Close contact form">×</button></div>
+    <div class="thread"></div><p role="status">Loading…</p>`;
+  document.body.append(panel);
+  panel.querySelector("button").onclick = () => panel.close();
+  panel.onclose = () => panel.remove();
+  panel.showModal();
+  const thread = panel.querySelector(".thread"), status = panel.querySelector("[role=status]");
+  const request = data => storeData("support",data);
+  function show(ticket) {
+    status.textContent = "";
+    thread.innerHTML = ticket ? `<h3>${esc(ticket.topic)}</h3><p>${esc(ticket.message)}</p>
+      ${ticket.answer ? "<h3>Admin reply</h3><p>"+esc(ticket.answer)+"</p>" : "<strong>Sent. Check back here for a reply.</strong>"}` : "";
+    if (ticket && !ticket.answer) return;
+    thread.insertAdjacentHTML("beforeend",`<form>
+      <label>Topic<select name="topic"><option>General</option><option>Technical issue</option>
+        <option>Privacy</option><option>Delete my account</option></select></label>
+      <label>Message<textarea name="message" rows="5" maxlength="1000" required placeholder="How can we help?"></textarea></label>
+      <small>Admin sees your verified email. Leave out passwords and sensitive details. Replies appear here.
+      Saved for 30 days after the last update, even in tab-only mode.</small>
+      <button type="submit">${ticket?"Replace thread with new request":"Send request"}</button></form>`);
+    const form = thread.querySelector("form");
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const button = form.querySelector("button");
+      if(button.disabled) return;
+      button.disabled = true;
+      status.textContent = "Sending…";
+      try {
+        const data = Object.fromEntries(new FormData(form));
+        show((await request({...data,op:"send",version:ticket?.version})).ticket);
+      } catch (error) {
+        status.textContent = error.message;
+        button.disabled = false;
+      }
+    };
+  }
+  try { show((await request({op:"read"})).ticket); }
+  catch (error) { status.textContent = error.message; }
+}

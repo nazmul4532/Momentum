@@ -966,3 +966,33 @@ test("GPU cancel, suspended host, late replies and rotated credentials",async t=
   assert.equal((await (await rotated.fetch(new Request("https://internal/status"))).json()).connected,false);
   assert.equal(JSON.stringify([...saved]).includes("private marker"),false);
 });
+
+test("support threads stay encrypted, account-bound, versioned and outside diary listings", async()=>{
+  const {env,db,login,request}=harness();
+  env.DATA_KEY=Buffer.alloc(32,5).toString("base64");
+  env.ADMIN_SUBJECT=await digest("synthetic:owner");
+  const sid=await login("member"), other=await login("other"), admin=await login("owner");
+  const {code}=db.prepare("SELECT code FROM accounts WHERE subject=?").get(await digest("synthetic:member"));
+  const post=(session,data,path="/beta/support")=>request(path,session,JSON.stringify(data),
+    {"Content-Type":"application/json","X-Momentum-Account":code});
+  const send={op:"send",topic:"Privacy",message:"private <test>"};
+  const inbox="/beta/admin?tab=support";
+  assert.equal((await post(other,send)).status,401);
+  assert.equal((await post(sid,{...send,message:"x".repeat(1001)})).status,400);
+  const saved=await post(sid,send);
+  assert.equal(saved.status,201);
+  const {ticket}=await saved.json();
+  assert.equal((await post(sid,send)).status,409);
+  assert.equal(Buffer.from(db.prepare("SELECT data FROM records WHERE slot='support'").get().data).includes("private"),false);
+  assert.equal((await request(inbox,other)).status,403);
+  assert.match(await (await request(inbox,admin)).text(),/private &lt;test&gt;/);
+  const diary=await post(sid,{kind:"diary",day:"2026-12-30"},"/beta/store");
+  assert.deepEqual((await diary.json()).days,[]);
+  const reply=()=>request(inbox,admin,new URLSearchParams({code,op:"reply",answer:"Received",version:ticket.version}).toString());
+  assert.equal((await reply()).status,303);
+  assert.equal((await reply()).status,409);
+  const read=async()=> (await (await post(sid,{op:"read"})).json()).ticket;
+  assert.equal((await read()).answer,"Received");
+  db.prepare("UPDATE records SET revision=1 WHERE slot='support'").run();
+  assert.equal(await read(),null);
+});

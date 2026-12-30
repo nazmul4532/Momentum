@@ -97,7 +97,7 @@ function guideSections(cloud) {
         ? "Wait for Synced, then open this site in your phone browser and use the same Google account. To install, use Chrome’s Install app or Safari’s Add to Home Screen. Avoid editing the same entry on two devices."
         : "On the host PC, enable Phone access. Keep Momentum running. Connect your phone to the private Tailscale network and use the HTTPS address shown on the PC. Sign in to the same Personal account."],
       ["account","Can my family use the same device?", cloud
-        ? "Sign out before handing it over. Each person should choose their own Google account. The Cloud admin can see verified email and manage access. Ask the site operator about account deletion."
+        ? "Sign out before handing it over. Each person should choose their own Google account. The Cloud admin can see verified email and manage access. For deletion, open Help center → Contact us."
         : "Use separate Personal accounts. The owner manages access under Admin → Family access. Use Account & security for sign-in options. Sign out before switching people."],
       ["device","Why can’t I see the workout I logged on another device?", cloud
         ? "Check that both devices use the same Google account and that Cloud sync is on. If the original tab says Tab only, use Sync my progress before reloading. Cloud does not import Personal history automatically."
@@ -146,6 +146,7 @@ function openHelp(section = "Guide") {
   const tabs = ["Guide","FAQ","Tour","Terms"];
   body.innerHTML = `<div class="helpNav" role="group" aria-label="Help sections">${tabs.map(t=>`<button class="secondary" data-help="${t}">${t}</button>`).join("")}</div>
     <input type="search" id="helpSearch" maxlength="100" aria-label="Search guide and FAQ" placeholder="Search guide and FAQ">
+    ${cloud ? '<button class="link" type="button" data-contact>Contact us</button>' : ""}
     <div id="helpResults"></div>`;
   const search = $("#helpSearch"), results = $("#helpResults");
   let step = 0;
@@ -203,6 +204,7 @@ function openHelp(section = "Guide") {
   panel.onclick = e => {
     const b = e.target.closest("button");
     if (!b) return;
+    if (cloud && b.hasAttribute("data-contact")) return openSupport();
     if (b.dataset.jump) {
       panel.close();
       return navigate(b.dataset.jump);

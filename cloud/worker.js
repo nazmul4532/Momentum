@@ -1,3 +1,4 @@
+import { inbox, replyToTicket, support } from "./support.js";
 import { directory } from "./directory.js";
 import { pickup } from "./pickup.js";
 import { explain, event, markHost, record, sample, dashboard, rejected, deliver } from "./monitor.js";
@@ -70,12 +71,12 @@ async function currentUser(req, env) {
   );
 }
 
-async function readForm(req) {
+async function readForm(req, limit=6000) {
   const size = req.headers.get("Content-Length");
-  if (size !== null && (!/^\d{1,4}$/.test(size) || Number(size) > 6000))
+  if (size !== null && (!/^\d{1,4}$/.test(size) || Number(size) > limit))
     return reply(413);
   if (!req.body) return reply(400);
-  const buffer = new Uint8Array(6000);
+  const buffer = new Uint8Array(limit);
   let length = 0;
   const reader = req.body.getReader();
   while (true) {
@@ -99,6 +100,7 @@ async function manageAccounts(req, env, url, actor) {
   if (!validTab(tab)) return reply(404);
   const users=async params=>reply(200,adminPage("users",await directory(env,actor.subject,params)));
   if (req.method === "GET") {
+    if (tab==="support") return reply(200,adminPage(tab,await inbox(env,url.searchParams)));
     if (tab==="users") return users(new URLSearchParams({
       status:url.searchParams.get("status")||"all",page:url.searchParams.get("page")||"0"
     }));
@@ -117,9 +119,14 @@ async function manageAccounts(req, env, url, actor) {
     const content=await dashboard(env,now(),tab,url.searchParams).catch(()=>"<article>Service data unavailable. Try again shortly.</article>");
     return reply(200,adminPage(tab,content));
   }
-  const data = await readForm(req);
+  const data = await readForm(req,tab==="support"?9600:6000);
   if (data instanceof Response) return data;
   const op = data.get("op");
+  if (tab==="support") {
+    if(op!=="reply" || !await replyToTicket(env,data))
+      return reply(409,adminPage(tab,'<article>Request unavailable or already answered. <a href="/beta/admin?tab=support">Refresh</a></article>'));
+    return redirect("/beta/admin?tab=support");
+  }
   if (op==="search" && tab==="users") return users(data);
   const section = op==="alertTest" ? "alerts" : op?.startsWith("gpu") ? "ai" : "users";
   const back=new URLSearchParams({tab:section});
@@ -204,6 +211,7 @@ async function beta(req, env, url, identify) {
       "/beta/logout",
       "/beta/admin",
       "/beta/store",
+      "/beta/support",
     ].includes(url.pathname)
   )
     return reply(404);
@@ -215,11 +223,12 @@ async function beta(req, env, url, identify) {
         req.headers.get("Sec-Fetch-Site") !== "same-origin")
     )
       return reply(403);
-    if (path === "/beta/store") {
+    if (path === "/beta/store" || path === "/beta/support") {
       if (
         !/^application\/json(;|$)/i.test(req.headers.get("Content-Type") || "")
       )
         return reply(415);
+      if (path === "/beta/support") return support(req,env,await currentUser(req,env),await digest(readCookie(req,session)));
       return store(
         req,
         env,
@@ -626,6 +635,7 @@ export function makeWorker(identify = exchange) {
       const t = now();
       const tasks=[sample(env,t)];
       if (!_event.cron || new Date(t*1000).getUTCMinutes()<15) tasks.push(env.DB.batch([
+        env.DB.prepare("DELETE FROM records WHERE slot='support' AND revision<=?").bind(t-30*86400),
         env.DB.prepare("DELETE FROM flows WHERE expires<=?").bind(t),
         env.DB.prepare("DELETE FROM sessions WHERE expires<=?").bind(t),
         env.DB.prepare("DELETE FROM retired_usage WHERE day<?").bind(

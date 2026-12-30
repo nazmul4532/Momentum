@@ -14,8 +14,7 @@ const invalid = () => json({ error: "Invalid data." }, 400);
 const quota = () =>
   json({ error: "Too much data. Export a copy before continuing." }, 413);
 
-async function readPayload(req) {
-  const max = 900000;
+export async function readPayload(req, max = 900000) {
   if (!req.body || Number(req.headers.get("Content-Length")) > max) return null;
   let text = "",
     size = 0;
@@ -30,7 +29,7 @@ async function readPayload(req) {
 
 // A leading FF inside the authenticated payload cannot occur in legacy
 // UTF-8 text. A user's old entry may itself look like a JSON array.
-async function seal(key, scope, text, diary = false) {
+export async function seal(key, scope, text, diary = false) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   let payload = encoder.encode(text);
   if (diary) {
@@ -49,7 +48,7 @@ async function seal(key, scope, text, diary = false) {
   bytes.set(new Uint8Array(body), 12);
   return bytes;
 }
-async function open(key, scope, row, diary = false) {
+export async function open(key, scope, row, diary = false) {
   const bytes = new Uint8Array(row.data);
   const plain = await crypto.subtle.decrypt(
     {
@@ -68,7 +67,7 @@ async function open(key, scope, row, diary = false) {
     : [decoder.decode(bytesOut)];
 }
 
-function dataKey(env) {
+export function dataKey(env) {
   return crypto.subtle.importKey(
     "raw",
     Uint8Array.from(atob(env.DATA_KEY), (c) => c.charCodeAt(0)),
@@ -214,7 +213,7 @@ export async function store(req, env, user, sessionId) {
             .prepare(
               "INSERT INTO records(account,slot,revision,data) SELECT ?,?,?,? WHERE " +
                 active +
-                " AND (SELECT count(*) FROM records WHERE account=? AND slot<>'admin-email')<5001 ON CONFLICT(account,slot) DO NOTHING RETURNING revision",
+                " AND (SELECT count(*) FROM records WHERE account=? AND slot NOT IN ('admin-email','support'))<5001 ON CONFLICT(account,slot) DO NOTHING RETURNING revision",
             )
             .bind(code, slot, next, blob, code, sessionId, code)
             .first()
@@ -244,7 +243,7 @@ export async function store(req, env, user, sessionId) {
   }
   const days = await db
     .prepare(
-      "SELECT slot FROM records WHERE account=? AND slot NOT IN ('fitness','admin-email') ORDER BY slot DESC",
+      "SELECT slot FROM records WHERE account=? AND slot NOT IN ('fitness','admin-email','support') ORDER BY slot DESC",
     )
     .bind(code)
     .all();

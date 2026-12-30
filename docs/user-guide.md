@@ -193,3 +193,9 @@ Open your companion or **Progress** to see the last six weeks, current streak an
 Open **View all 72 badges** and tap a challenge to compare Bronze, Silver, Gold and Prism. There are 12 challenges and 24 individual milestones. Your existing workout history counts. Weight changes never earn badges.
 
 On **Today**, choose **Weight** to log a weigh-in or see your trend. If hidden, turn on **Show Weight tab** under Profile. If you skip the optional first weigh-in, open **My profile → Weight tracking**, enable **Show Weight tab** if needed, then select **Log first weight**. This leaves companion report permissions unchanged. Use the music note to open the player and the speaker to mute music independently of workout cues.
+
+## Contact Cloud support
+
+After signing in, open **Help center → Contact us**. Select a topic and send up to 1,000 characters. Return there to read the reply. You can replace an answered thread with a new request. Deletion requests require admin review.
+
+The admin sees the request and your verified email in **Admin → Support**. Leave out passwords and sensitive details. Even in tab-only mode, the service keeps one encrypted thread per account for 30 days after the last update or until replaced. Older copies can remain in backups. Check the inbox manually. Email notifications are off.
