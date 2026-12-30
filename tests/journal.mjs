@@ -6,6 +6,17 @@ export async function checkJournal(page) {
   const settings=page.locator("#personalPanel");
   assert(await settings.locator("#companionTone").isVisible());
   assert(await settings.locator("#useNotes").isVisible());
+  const viewport=page.viewportSize();
+  await settings.locator(".reportPrefs summary").click();
+  for (const width of [320,480,1280]) {
+    await page.setViewportSize({width,height:720});
+    const choice=settings.locator('[data-permission="chatContext"]');
+    const box=await choice.boundingBox();
+    const label=await choice.locator("..").locator("span").boundingBox();
+    assert(label.x>=box.x+box.width && Math.abs(label.y+label.height/2-box.y-box.height/2)<2);
+    assert(label.x+label.width<=width);
+  }
+  await page.setViewportSize(viewport);
   assert.equal(await settings.locator("[data-personal],[data-energy],#newTrack,#stopReminder").count(),0);
   assert.match(await settings.locator("h2").textContent(),/Settings/);
   await settings.locator(".close").click();

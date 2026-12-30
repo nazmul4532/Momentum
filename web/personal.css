@@ -266,3 +266,16 @@
   .dailyShortcuts {grid-template-columns:1.25fr 1fr 1fr}
   .dailyShortcuts .checkLink {min-width:0}
 }
+
+#personalPanel .reportPrefs .inlineChoice {
+  display:grid;
+  grid-template-columns:28px minmax(0,1fr);
+  gap:8px;
+  line-height:1.4;
+}
+#personalPanel .reportPrefs > strong {
+  display:block;
+  border-top:1px solid var(--line);
+  margin-top:6px;
+  padding:12px 0 4px;
+}

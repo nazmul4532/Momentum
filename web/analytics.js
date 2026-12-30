@@ -626,7 +626,7 @@ function renderReport(report) {
 }
 function reportPreferences(p) {
   return (
-    '<details class="reportPrefs"><summary>What ' + buddyName() + ' can see</summary><small>Reports use this account on this device. Results stay out of AI prompts.</small>' +
+    '<details class="reportPrefs"><summary>What ' + buddyName() + ' can see</summary><small>Local reports stay out of AI prompts.</small>' +
     [
       ["history", "Long-term workout reports"],
       ["weightReports", "Body weight reports"],
@@ -634,11 +634,12 @@ function reportPreferences(p) {
       ["energyReports", "Energy check-ins"],
       [
         "chatContext",
-        "Share enabled goal names and today’s energy with local AI",
+        "Share enabled goal names and today’s energy",
       ],
     ]
       .map(
         ([key, label]) =>
+          (key === "chatContext" ? "<strong>AI chat</strong>" : "") +
           '<label class="inlineChoice"><input type="checkbox" data-permission="' +
           key +
           '" ' +
@@ -649,9 +650,9 @@ function reportPreferences(p) {
           )
             ? "checked"
             : "") +
-          ">" +
+          "><span>" +
           label +
-          "</label>",
+          "</span></label>",
       )
       .join("") +
     "<small>Changing access clears chat and previews. Recent training still informs plans. Journals and other accounts stay private.</small></details>"
