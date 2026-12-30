@@ -80,8 +80,7 @@
             Today</button
           ><button
             class="nav"
-            data-library
-            aria-haspopup="dialog"
+            data-view="library"
             aria-label="Exercises · Exercise library"
             aria-description="Browse exercise guides, illustrations and variations"
           >
@@ -144,7 +143,7 @@
             Admin
           </button>
         </nav>
-        <button id="aboutShortcut" type="button" class="nav" data-about aria-haspopup="dialog" aria-label="Help center" title="Help center">
+        <button id="aboutShortcut" type="button" class="nav" data-view="help" aria-label="Help center" title="Help center">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.83c-1 .4-1 1-1 2M12 17v.1"/></svg>
           <span>Help center</span>
         </button>
@@ -177,6 +176,7 @@
       <main>
         <header class="top">
           <div>
+            <button class="link" type="button" id="browseBack" hidden>← Back</button>
             <div class="eyebrow" id="topDate"></div>
             <h1 id="heading" tabindex="-1">Your training day</h1>
           </div>
@@ -232,6 +232,10 @@
         </header>
         <div id="checkNudge" role="region" aria-label="Today’s reminders" hidden></div>
         <div id="content"></div>
+        <section id="library" aria-labelledby="heading" hidden></section>
+        <section id="aboutPanel" aria-labelledby="heading" hidden>
+          <div id="aboutBody"></div>
+        </section>
         <section id="diary" aria-labelledby="heading" hidden></section>
         <section id="habitBoard" aria-labelledby="heading" hidden>
           <header><div class="habitLine"><div><small id="habitCount"></small></div>
@@ -256,7 +260,7 @@
             <h2 id="coachHeading">Chat</h2>
             <small id="coachDate"></small>
           </div>
-          <button class="link" id="chatSource" data-about aria-haspopup="dialog" title="About AI and privacy">Offline</button>
+          <button class="link" id="chatSource" data-about title="About AI and privacy">Offline</button>
           <button class="link" id="chatTools" aria-haspopup="dialog">Tools</button
           ><button class="close" data-close aria-label="Minimize chat">
             ×
@@ -289,7 +293,7 @@
       <div class="modal-head"><h2 id="toolsTitle">Chat tools</h2><button class="close" data-close aria-label="Close tools">×</button></div>
       <div class="toolLinks">
         <button class="secondary" data-personal="buddy">Companion settings</button>
-        <button class="secondary" data-about aria-haspopup="dialog">Help center</button>
+        <button class="secondary" data-about>Help center</button>
       </div>
       <div id="coachUtilities"></div>
       <h3>Voice</h3>
@@ -301,10 +305,6 @@
           ><small id="voiceStatus" role="status"></small>
         </div>
       <div id="adminOptions"></div>
-    </dialog>
-    <dialog id="aboutPanel" aria-labelledby="aboutTitle">
-      <div class="modal-head"><h2 id="aboutTitle">Help center</h2><button class="link" data-help="About" aria-controls="helpResults">About Us</button><button class="close" data-close aria-label="Close help">×</button></div>
-      <div id="aboutBody"></div>
     </dialog>
     <dialog id="calendarDialog" aria-labelledby="calendarHeading">
       <div class="modal-head">
@@ -358,7 +358,6 @@
     <dialog id="catStudio" aria-labelledby="catTitle"></dialog>
     <dialog id="achievementGallery" aria-label="Achievements"></dialog>
     <dialog id="companion" aria-label="Your training buddy"></dialog>
-    <dialog id="library" aria-label="Exercise library"></dialog>
     <dialog id="musicPanel" aria-label="Workout music">
       <div class="modal-head">
         <h2>Workout music</h2>

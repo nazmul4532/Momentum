@@ -44,7 +44,7 @@ function openGuide(id, tempo) {
  <h3>Form check</h3><p>${c.cue}</p></div>
  <div class="tip">Stop if you feel pain or dizziness. ${c.interval ? "Work at your own pace for the interval." : c.side ? (c.type === "hold" ? "Repeat the hold on the other side." : "Complete the listed reps on each side.") : ""}</div>
  ${variationPanel(id)}${c.family ? (c.alt && !c.family.includes(c.alt) ? link(c.alt, "Alternative") : "") : `<div class="related">${c.alt ? link(c.alt, "Alternative") : ""}${related.map((k) => link(k, "Related")).join("")}</div>`}
- <footer>${el("library").open && state.profile.mode === "ai" ? '<button class="primary" id="useMove">Ask ' + buddyName() + ' to include this</button>' : ""}<button class="secondary" data-close>Done</button></footer>`;
+ <footer>${view === "library" && state.profile.mode === "ai" ? '<button class="primary" id="useMove">Ask ' + buddyName() + ' to include this</button>' : ""}<button class="secondary" data-close>Done</button></footer>`;
   if (!guide.open) guide.showModal();
   autoDemo(guide);
   el("guideHeading").focus({ preventScroll: true });
@@ -52,7 +52,6 @@ function openGuide(id, tempo) {
   if (el("useMove"))
     el("useMove").onclick = () => {
       guide.close();
-      el("library").close();
       navigate("coach");
       el("coachMode").value="plan";
       const field = el("prompt");
@@ -83,10 +82,10 @@ const shelves = {
   Mobility: (c) => c.pattern === "Mobility",
   All: () => true,
 };
-function openLibrary() {
+function mountLibrary() {
   let shelf = "Start here",
     limit = 12;
-  const dialog = el("library");
+  const page = el("library");
   const select = (key, label) =>
     `<select aria-label="${label}" data-facet="${key}"><option value="">${label}</option>${[
       ...new Set(
@@ -100,18 +99,18 @@ function openLibrary() {
       .sort()
       .map((v) => `<option>${v}</option>`)
       .join("")}</select>`;
-  dialog.innerHTML = `<header><div class="modal-head"><h2>Exercise library</h2><button class="close" data-close aria-label="Close">×</button></div>
- <input aria-label="Search exercises" placeholder="Search by movement, muscle or equipment" type="search" id="findMove"></header>
+  page.innerHTML = `<header>
+ <input aria-label="Search exercises" placeholder="Search exercises or muscles" type="search" id="findMove"></header>
  <div class="shelves">${Object.keys(shelves)
    .map((v) => `<button data-shelf="${v}" aria-pressed="false">${v}</button>`)
    .join("")}</div>
  <details class="filters"><summary>Refine by movement, equipment or level</summary><div class="facets">${select("pattern", "All movements")}${select("equipment", "All equipment")}${select("level", "All levels")}</div></details>
  <div class="count"><b id="matches" aria-live="polite"></b><button class="link" id="resetSearch">Reset</button></div>
  <p id="shelfNote" hidden></p><div class="move-grid"></div><button class="secondary" id="moreMoves">Show more</button><p class="tip">Simplified illustrations. For more instruction see <a href="https://www.acefitness.org/resources/everyone/exercise-library/" target="_blank" rel="noopener">ACE</a>, <a href="https://www.nhs.uk/live-well/exercise/strength-exercises/" target="_blank" rel="noopener">NHS strength exercises</a> and <a href="https://acsm.org/resistance-training-guidelines-update-2026/" target="_blank" rel="noopener">ACSM guidance</a>.</p>`;
-  const selectors = [...dialog.querySelectorAll("select")];
+  const selectors = [...page.querySelectorAll("select")];
   function filter(expand = false) {
     if (!expand) limit = 12;
-    for (const button of dialog.querySelectorAll("[data-shelf]"))
+    for (const button of page.querySelectorAll("[data-shelf]"))
       button.setAttribute("aria-pressed", button.dataset.shelf === shelf);
     const note = el("shelfNote");
     note.textContent =
@@ -193,7 +192,7 @@ function openLibrary() {
       shelf === "Start here"
         ? "6 ideas · Pick one to explore"
         : Math.min(limit, list.length) + " of " + list.length + " exercises";
-    dialog.querySelector(".move-grid").innerHTML =
+    page.querySelector(".move-grid").innerHTML =
       list
         .slice(0, limit)
         .map(
@@ -201,9 +200,9 @@ function openLibrary() {
             `<button data-guide="${id}" class="tile"><div class="pair">${pose(id, 0)}${c.type === "hold" ? "" : pose(id, 1)}</div><span>${c.pattern} · ${c.level}</span><b>${c.name}</b><small>${c.group}</small></button>`,
         )
         .join("") || "<p>No matches. Clear a filter or try another muscle.</p>";
-    if (!expand) dialog.scrollTop = 0;
+    if (!expand) resetBrowseScroll();
   }
-  for (const b of dialog.querySelectorAll("[data-shelf]"))
+  for (const b of page.querySelectorAll("[data-shelf]"))
     b.onclick = () => {
       shelf = b.dataset.shelf;
       el("findMove").value = "";
@@ -232,6 +231,5 @@ function openLibrary() {
     filter();
   };
   filter();
-  dialog.showModal();
-  dialog.scrollTop = 0;
+
 }

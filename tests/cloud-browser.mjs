@@ -153,7 +153,7 @@ try{
   await p.waitForSelector("#supportPanel strong");
   assert.match(await p.innerText("#supportPanel"),/Support <test>/);
   await p.click("#supportPanel .close");
-  await p.click("#aboutPanel .close");
+  await p.click(".nav[data-view=today]");
   for(let i=0;i<50;i++) await login("member"+String(i).padStart(2,"0"));
   db.prepare("UPDATE accounts SET disabled=1 WHERE subject=?").run(await digest("synthetic:member49"));
   env.GPU={idFromName:n=>n,get:()=>({fetch:async()=>Response.json({
@@ -229,7 +229,7 @@ try{
   await p.waitForSelector("#supportPanel form");
   assert.match(await p.innerText("#supportPanel"),/Received <reply>/);
   await p.click("#supportPanel .close");
-  await p.click("#aboutPanel .close");
+  await p.click(".nav[data-view=today]");
   await checkJournal(p);
   await checkRest(p);
   await p.click("#userButton");
