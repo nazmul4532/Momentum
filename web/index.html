@@ -361,11 +361,10 @@
         <button class="close" data-close aria-label="Close">×</button>
       </div>
       <p>
-        Paw Power loops during guided workouts. Switch it off for Spotify or
-        YouTube. Timer chimes have their own volume.
+        Mute music without silencing timer chimes. Remove Paw Power to stop it starting with workouts.
       </p>
       <div class="trackPick">
-        <button class="secondary" data-sound="builtin">♫ Paw Power · On</button
+        <button class="secondary" data-sound="builtin" hidden>Add Paw Power</button
         ><label class="filePick"
           >Add songs<input
             id="musicFiles"
@@ -380,7 +379,7 @@
       </p>
       <audio id="player" controls preload="metadata" hidden></audio>
       <div class="player-buttons">
-        <button data-sound="mute" aria-pressed="false">Mute</button
+        <button data-sound="mute">Mute music</button
         ><button data-sound="prev">Previous</button
         ><button data-sound="toggle">Play</button
         ><button data-sound="next">Next</button

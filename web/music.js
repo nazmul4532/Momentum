@@ -12,6 +12,8 @@
     shuffle = false;
   const builtin = () => !!tracks[position]?.builtin;
   const paused = () => (builtin() ? !workoutAudio.playing : player.paused);
+  const musicLabel = () => !player.muted && !paused() ? "Playing" : "Music";
+  const muteLabel = () => player.muted ? "Unmute music" : "Mute music";
   async function playCurrent() {
     try {
       if (builtin()) await workoutAudio.play(player.muted);
@@ -35,23 +37,20 @@
       const a = b.dataset.sound;
       if (a === "music") {
         if (b.id === "musicShortcut") {
-          b.classList.toggle("isPlaying", !paused());
-          b.setAttribute("aria-label", paused() ? "Music" : "Music playing");
-          b.querySelector("span").textContent = paused() ? "Music" : "Playing";
-        } else b.textContent = paused() ? "♫ Music" : "♫ Playing";
+          b.classList.toggle("isPlaying", !player.muted && !paused());
+          b.setAttribute("aria-label", musicLabel() === "Playing" ? "Music playing" : "Music");
+          b.querySelector("span").textContent = musicLabel();
+        } else b.textContent = "♫ " + musicLabel();
       }
       if (a === "toggle") b.textContent = paused() ? "▶ Play" : "Ⅱ Pause";
       if (a === "shuffle") b.setAttribute("aria-pressed", shuffle);
       if (a === "mute") {
-        if (b.id !== "muteShortcut") b.textContent = player.muted ? "Unmute" : "Mute";
-        b.setAttribute("aria-pressed", String(player.muted));
-        b.title = player.muted ? "Unmute music" : "Mute music only";
+        if (b.id === "muteShortcut") {
+          b.setAttribute("aria-pressed", String(player.muted));
+        } else b.textContent = muteLabel();
+        b.title = muteLabel();
       }
-      if (a === "builtin") {
-        const on = tracks.includes(paw);
-        b.setAttribute("aria-pressed", String(on));
-        b.textContent = "♫ Paw Power · " + (on ? "On" : "Off");
-      }
+      if (a === "builtin") b.hidden = tracks.includes(paw);
       if (["toggle", "prev", "next", "shuffle", "clear"].includes(a))
         b.disabled = !tracks.length;
     });
@@ -124,7 +123,7 @@
       if (!player.muted && active && builtin() && paused()) playCurrent();
       paint();
     }
-    if (sound === "builtin") setPaw(!tracks.includes(paw));
+    if (sound === "builtin" && !tracks.includes(paw)) setPaw(true);
     if (sound === "music") {
       paint();
       panel.showModal();
@@ -203,12 +202,11 @@
     }
   };
   window.musicBar = () => {
-    const controls = builtin() || !tracks.length
-      ? `<button class="secondary" data-sound="builtin" aria-pressed="${builtin()}">♫ Paw Power · ${builtin() ? "On" : "Off"}</button>`
+    const controls = builtin() || !tracks.length ? ""
       : `<small data-track>${esc(tracks[position].name)}</small><button class="secondary" data-sound="toggle">${paused() ? "▶ Play" : "Ⅱ Pause"}</button><button class="secondary" data-sound="next" aria-label="Next song">⏭</button>`;
     return `<div class="mini-player">
-      <button class="link" data-sound="music">${paused() ? "♫ Music" : "♫ Playing"}</button>
-      <button class="secondary" data-sound="mute" aria-pressed="${player.muted}">${player.muted ? "Unmute" : "Mute"}</button>
+      <button class="link" data-sound="music" aria-label="Open music player" aria-haspopup="dialog">♫ ${musicLabel()}</button>
+      ${tracks.length ? `<button class="secondary" data-sound="mute">${muteLabel()}</button>` : ""}
       ${controls}</div>`;
   };
   const updateMini = () => {
