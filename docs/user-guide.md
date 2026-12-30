@@ -130,7 +130,7 @@ Choose **Profile → Workout companion → Refresh models** and select the downl
 
 ## Music
 
-- **Music** and **Mute** are in the top bar and workout player. Mute silences music for this tab and leaves timer chimes alone. **Paw Power** is on by default. Its 32-second loop starts with your guided warm-up or first exercise and stops when you end the workout. Tap **Paw Power · On** in the preview, workout or Music panel to switch it off for your account. Timer chimes work independently. Selecting a local song takes priority over the loop.
+- **Mute music** silences this tab without affecting timer chimes. **Paw Power** loops during guided workouts by default. To turn it off for your account, open **Music** and remove Paw Power with ×. Choose **Add Paw Power** to restore it. Local songs take priority over the loop.
 
 - **Music → Add songs** uses audio files you choose. Open the panel to play, seek, shuffle or remove tracks. Playback continues while you train. The queue loops and lasts until reload or sign-out. Existing browser copies from older releases are not erased. After importing any legacy journal, clear old site data in your browser to remove them.
 

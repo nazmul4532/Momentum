@@ -81,5 +81,29 @@ export async function checkRoutine(page) {
     assert.equal(notes.x,workout.x);
     assert(Math.abs(notes.y-workout.y-workout.height)<25);
   }
+  await page.setViewportSize({width:320,height:650});
+  await page.click('[data-act="session"]');
+  const bar=page.locator("#session .mini-player");
+  assert.equal(await bar.locator("button").count(),2);
+  const timer=page.locator('#session [data-step="bell"]');
+  const initial=await timer.getAttribute("aria-pressed");
+  await bar.getByRole("button",{name:"Mute music",exact:true}).click();
+  assert.equal(await page.getAttribute("#muteShortcut","aria-pressed"),"true");
+  assert.equal(await timer.getAttribute("aria-pressed"),initial);
+  assert.doesNotMatch(await bar.innerText(),/Playing|Paw Power/);
+  await bar.locator('[data-sound="music"]').click();
+  const music=page.locator("#musicPanel");
+  const add=music.locator('[data-sound="builtin"]');
+  assert(!await add.isVisible());
+  await music.locator("[data-remove-song]").first().click();
+  assert(await add.isVisible());
+  await add.click();
+  assert(!await add.isVisible());
+  await music.locator(".close").click();
+  await bar.getByRole("button",{name:"Unmute music",exact:true}).click();
+  assert.equal(await page.getAttribute("#muteShortcut","aria-pressed"),"false");
+  assert.equal(await timer.getAttribute("aria-pressed"),initial);
+  await page.click("#session .close");
+  await page.setViewportSize({width:1680,height:960});
   await page.locator('.day[data-date="'+chosen+'"]').click();
 }
