@@ -106,42 +106,28 @@ fieldset label:has(:checked){color:var(--accent);font-weight:750}
  .metrics{gap:5px}.metrics div{padding:9px 7px}.metrics small{font-size:.78rem}
  .metrics strong{font-size:1.25rem}button{width:100%}
 }
+.findMember,.member>summary{display:grid;gap:12px;align-items:center}
+.findMember{grid-template-columns:minmax(0,1fr) auto auto;margin:12px 0}
+.findMember input{min-width:0;max-width:none}
+.findMember select{font:inherit;min-height:44px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding-inline:10px}
+.member{margin:0}
+.member>summary{grid-template-columns:minmax(0,1fr) 160px 88px 85px;color:var(--ink);padding:9px 0;min-height:58px}
+.member>summary::-webkit-details-marker{display:none}
+.member>summary small{font-weight:500}
+.member .pill{justify-self:start}
+.member>summary:hover{text-decoration:none}
+.member>summary:hover .manage{text-decoration:underline}
+.manage{color:var(--accent);text-align:right}
+.manage::after{content:" ›"}
+.member[open] .manage::after{content:" ⌄"}
+.memberActions{padding:10px 14px;margin-bottom:12px;border:1px solid var(--line);border-radius:12px}
+.directory .pager{border-top:1px solid var(--line);padding-top:6px}
+@media(max-width:700px){
+ .findMember{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
+ .findMember input{grid-column:1/-1}
+ .member>summary{grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;padding:12px 0;font-size:.92rem}
+ .member .pill{grid-column:2;grid-row:1;justify-self:end}
+ .member>summary small{grid-column:1;grid-row:2}
+}
 @media(max-height:470px){header{position:static}:root{scroll-padding-top:8px}}
 `;
-
-export function userPanel(rows, after) {
-  const cards = rows
-    .slice(0, 25)
-    .map(({ code, created, disabled, email, unreadable }) => {
-      const id = escapeText(code);
-      const joined = new Intl.DateTimeFormat("en-US", {
-        timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short"
-      }).format(created * 1000);
-      const identity = email ? escapeText(email) : "Email unavailable";
-      return `<article>
-    <div class="row"><h3><bdi>${identity}</bdi></h3><span class="pill ${disabled?"":"ok"}">${disabled?"Disabled":"Active"}</span></div>
-    <p>Joined ${joined} (Dhaka)</p>
-    <p>Account code <code>${id}</code></p>
-    ${email ? "" : "<p>" + (unreadable ? "Could not read the saved email." : "Waiting for a verified email on the next Google sign-in.") + " Match the code in the member’s Cloud account before taking action.</p>"}
-    ${disabled ? `<form action="/beta/admin?tab=users${after?"&amp;after="+after:""}" method="post">
-    <input type="hidden" name="code" value="${id}">
-    <button name="op" value="enable">Restore access</button></form>` :
-    `<details class="danger"><summary>Disable access</summary>
-    <p>This signs the member out on every device and blocks sign-in until you restore access.</p>
-    <form action="/beta/admin?tab=users${after?"&amp;after="+after:""}" method="post">
-    <input type="hidden" name="code" value="${id}">
-    <label>Type ${id} to confirm<input name="confirm" pattern="${id}" required autocomplete="off"></label>
-    <button name="op" value="disable">Confirm disable</button></form></details>`}
-    <details class="danger"><summary>Delete account</summary>
-    <p>Erases this cloud account, sessions and usage records. They can sign up again. To block sign-in, disable access instead.</p>
-    <form action="/beta/admin?tab=users${after?"&amp;after="+after:""}" method="post">
-    <input type="hidden" name="code" value="${id}">
-    <label>Type ${id} to confirm<input name="confirm" pattern="${id}" required autocomplete="off"></label>
-    <button name="op" value="delete">Delete permanently</button></form></details></article>`;
-    })
-    .join("");
-  return `<div><h2>User management</h2><small>Google sign-in accounts · Excludes your admin account</small></div>
-    ${cards || "<article>No users here yet.</article>"}
-    <div class="pager">${after ? '<a href="/beta/admin?tab=users">First page</a>' : ""}
-    ${rows.length>25?`<a href="/beta/admin?tab=users&amp;after=${encodeURIComponent(rows[24].code)}">Next page →</a>`:""}</div>`;
-}

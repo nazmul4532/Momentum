@@ -7,7 +7,8 @@ import assert from "node:assert/strict";
 import {harness,origin} from "../cloud/fixtures.js";
 import {digest} from "../cloud/google.js";
 
-const {db,env,login,worker,start} = harness(async (_, id, verifier, nonce, hints) => {
+const {db,env,login,worker,start} = harness(async (_, id, verifier, nonce, hints, contact) => {
+  if (id.startsWith("member")) contact.email=id+"@example.org";
   if (id === "owner") Object.assign(hints, {firstName:"Sam", lastName:"Roy"});
   return digest("synthetic:" + id);
 });
@@ -95,7 +96,8 @@ try{
   }
   await checkRoutine(p);
   await checkAccount(true);
-  await login("adminFixture");
+  for(let i=0;i<50;i++) await login("member"+String(i).padStart(2,"0"));
+  db.prepare("UPDATE accounts SET disabled=1 WHERE subject=?").run(await digest("synthetic:member49"));
   env.GPU={idFromName:n=>n,get:()=>({fetch:async()=>Response.json({
     enabled:true,shared:true,connected:true,stats:{ok:12,failed:1,ms:5400,vram:2010,load:70}
   })})};
@@ -116,7 +118,11 @@ try{
         assert.match(await p.innerText("#logs"),/48h/);
       }
       if(tab==="ai") assert(await p.locator('input[value="gpuShare"]').isChecked());
-      if (tab==="users") await p.getByText("Disable access",{exact:true}).click();
+      if (tab==="users") {
+        assert.equal(await p.locator(".member").count(),10);
+        await p.locator(".member > summary").first().click();
+        assert(await p.locator(".member[open] code").first().isVisible());
+      }
       if (tab==="alerts") await p.getByText("Alert rules",{exact:true}).click();
       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       if (process.env.ADMIN_SCREEN) await p.screenshot({path:process.env.ADMIN_SCREEN+width+tab+".png"});
@@ -126,6 +132,17 @@ try{
     await p.goBack();
     await p.waitForSelector('nav [aria-current="page"][href$="tab=ai"]');
   }
+  await p.goto(origin+"/beta/admin?tab=users");
+  await p.getByText("Next page",{exact:true}).click();
+  await p.waitForSelector(".pager");
+  assert.match(await p.innerText(".directory"),/Page 2 of 5/);
+  await p.fill(".findMember input","MEMBER49");
+  await p.selectOption(".findMember select","disabled");
+  await p.click(".findMember button");
+  await p.waitForSelector(".member:only-of-type");
+  assert.equal(await p.locator(".member").count(),1);
+  assert.match(await p.innerText(".member"),/member49@example.org/);
+  assert(!p.url().includes("MEMBER49"));
   await p.goto(origin);
   await p.waitForSelector("#note");
   await checkJournal(p);

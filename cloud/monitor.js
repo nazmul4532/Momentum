@@ -232,8 +232,9 @@ export async function dashboard(env,t=now(),tab="monitoring",params=new URLSearc
   const stats=tab==="monitoring" ? await all(db,`SELECT service,sum(requests) n,sum(errors) errors,sum(limited) limited,
       sum(duration) duration,sum(local_ms) local_ms FROM service_metrics WHERE bucket>=?
       GROUP BY service`,since) : [];
+  const offset=/^\d{1,6}$/.test(params.get("page"))?Number(params.get("page")):0;
   const history=tab==="alerts" ? await all(db,`SELECT time,kind,active,email,teams FROM service_events
-    WHERE time>=? ORDER BY time DESC,id DESC LIMIT 12`,t-2592000) : [];
+    WHERE time>=? ORDER BY time DESC,id DESC LIMIT 13 OFFSET ?`,t-2592000,offset*12) : [];
   const health=await all(db,"SELECT * FROM service_health WHERE checked<=?",t);
   const find=name=>health.find(row=>row.name===name);
   const issues=Object.keys(rules).filter(k=>find("rule/"+k)?.status==="on");
@@ -260,12 +261,16 @@ export async function dashboard(env,t=now(),tab="monitoring",params=new URLSearc
         <p>For Teams, run connect-monitor.ps1 with the Teams option on your PC. Keep webhook URLs private.</p>
       </details>
     </article>
-    <article><div class="row"><h2>Alert history</h2><small>Latest 12 · 30 days</small></div>
-      ${history.map(row=>`<div class="entry"><div class="row"><span class="pill ${row.active?"warn":"ok"}">${row.active?"Triggered":"Resolved"}</span>
+    <article id="incidents"><div class="row"><h2>Alert history</h2><small>30 days</small></div>
+      ${history.slice(0,12).map(row=>`<div class="entry"><div class="row"><span class="pill ${row.active?"warn":"ok"}">${row.active?"Triggered":"Resolved"}</span>
       <small>${stamp(row.time)} Dhaka</small></div>
       <p>${Object.hasOwn(rules,row.kind)?rules[row.kind]:"Service change"}</p>
       ${Object.hasOwn(filters,row.kind)&&row.time>=t-172800?'<a href="'+monitorLink([row]).replaceAll("&","&amp;")+'">View incident log</a>':""}
       <small>Direct email ${channelText(row.email)} · Teams ${channelText(row.teams)}</small></div>`).join("")||"<p>No alerts recorded.</p>"}
+      ${offset||history.length>12?`<div class="pager">
+        ${offset?`<a href="/beta/admin?tab=alerts&amp;page=${offset-1}#incidents">Newer</a>`:""}
+        <small>Page ${offset+1}</small>
+        ${history.length>12?`<a href="/beta/admin?tab=alerts&amp;page=${offset+1}#incidents">Older</a>`:""}</div>`:""}
     </article>`;
   }
   const checked=key=>{

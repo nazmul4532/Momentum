@@ -689,8 +689,9 @@ test("admin tab isolation, direct navigation, pagination and action return targe
     .run("test"+i,"M"+String(i).padStart(11,"0"),1);
   const users=await (await page("users")).text();
   assert.match(users,/Next page/);
-  const after=users.match(/after=([a-zA-Z0-9_-]{12})/)[1];
-  assert.doesNotMatch(await (await page("users&after="+after)).text(),/Next page/);
+  assert.match(users,/Page 1 of 3/);
+  assert.doesNotMatch(await (await page("users&page=2")).text(),/Next page/);
+  assert.match(await (await page("users&page=2")).text(),/Previous page/);
   assert.match(await (await page("alerts")).text(),/Alert history/);
   assert.equal(gpuReads,0);
   const ai=await (await page("ai")).text();
@@ -699,8 +700,8 @@ test("admin tab isolation, direct navigation, pagination and action return targe
   for(const html of [ai,await (await page("alerts")).text(),await (await page("monitoring")).text()])
     assert.doesNotMatch(html,/Account code|Disable access/);
   assert.equal((await request("/beta/admin",owner,"op=gpuOn")).headers.get("Location"),"/beta/admin?tab=ai");
-  const change=await request("/beta/admin?tab=users&after="+after,owner,"op=disable&code=M00000000027&confirm=M00000000027");
-  assert.equal(change.headers.get("Location"),"/beta/admin?tab=users&after="+after);
+  const change=await request("/beta/admin?tab=users&page=2",owner,"op=disable&code=M00000000027&confirm=M00000000027");
+  assert.equal(change.headers.get("Location"),"/beta/admin?tab=users&page=2");
 });
 
 test("shared relay requires admin policy, current opt-in, provider failure and a live session",async()=>{
@@ -824,4 +825,24 @@ test("incident logs restrict time and accept only known diagnostic codes",async(
   assert.match(html,/G2 · Check Google client/);
   assert.doesNotMatch(html,/secret-test|345 ms/);
   assert.match(await dashboard(env,t+172801,"monitoring",params),/Incident window unavailable/);
+});
+
+test("large directories bound searches and alert history retains older pages", async()=>{
+  const {env,request,login,db}=harness();
+  env.ADMIN_SUBJECT=await digest("synthetic:owner");
+  const owner=await login("owner");
+  for(let i=0;i<110;i++) db.prepare("INSERT INTO accounts(subject,code,created) VALUES(?,?,?)")
+    .run("person"+i,"M"+String(i).padStart(11,"0"),i);
+  const search=async(q,block=0)=>(await request("/beta/admin?tab=users",owner,
+    new URLSearchParams({op:"search",q,block}).toString())).text();
+  assert.match(await search("M00000000000"),/Search next group/);
+  assert.match(await search("M00000000000",1),/1 match</);
+  assert.match(await search("M000000000"),/Next page/);
+  assert.match(await search("absent"),/No matching members/);
+  const now=Math.floor(Date.now()/1000);
+  for(let i=0;i<15;i++) db.prepare("INSERT INTO service_events(time,kind,active,email,teams) VALUES(?,?,?,?,?)")
+    .run(now-i,"backup",i%2,"off","sent");
+  const alerts=async page=>(await request("/beta/admin?tab=alerts&page="+page,owner)).text();
+  assert.equal(((await alerts(0)).match(/View incident log/g)||[]).length,12);
+  assert.equal(((await alerts(1)).match(/View incident log/g)||[]).length,3);
 });

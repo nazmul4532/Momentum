@@ -20,6 +20,10 @@ Each new request event includes a log number, Dhaka time down to seconds, durati
 
 For troubleshooting, share the event number, time, service and diagnostic code only. Avoid forwarding full browser URLs, headers or personal content. If Monitoring itself is unavailable, check the Worker deployment and D1 status in Cloudflare. A failed database or scheduler can prevent an event or alert from being recorded.
 
+## Member directory
+
+Users lists ten members per page, newest first. Filter by status or search part of a verified email address or account code. Search uses a form submission to keep addresses out of URLs. The Worker decrypts at most 100 matching-status identities per search. For larger directories, use Search next group. Choose Manage to verify the account before changing access. Disabling and deleting still require the full code.
+
 ## What to check
 
 The Cloud Admin tabs have separate addresses. Only the administrator can open them.
@@ -37,7 +41,7 @@ The Worker measures Google callbacks, sync requests and AI requests. Select 24h 
 
 The service log holds up to 48 hours of timestamped service names, fixed outcome labels and elapsed milliseconds. Filter by service or Issues, then use Older events to page through the results. AI requests that reach the PC have a separate GPU event. The log excludes raw messages, exception text, IP addresses, user identifiers and URLs. Earlier counters cannot reconstruct events from before log collection started.
 
-D1 stores 7 days of aggregate counters and 30 days of state changes. The panel shows the latest 12. No external log or dashboard server is required. Monitoring uses the same Worker, Cron and D1 quotas as production. There is one counter upsert and one event insert per measured request, with an additional event for host processing and 96 scheduled invocations per day. [Cloudflare D1 usage](https://developers.cloudflare.com/d1/platform/pricing/) is metered by rows and storage. Check account usage as traffic grows.
+D1 stores 7 days of aggregate counters and 30 days of state changes. The panel shows 12 changes per page. No external log or dashboard server is required. Monitoring uses the same Worker, Cron and D1 quotas as production. There is one counter upsert and one event insert per measured request, with an additional event for host processing and 96 scheduled invocations per day. [Cloudflare D1 usage](https://developers.cloudflare.com/d1/platform/pricing/) is metered by rows and storage. Check account usage as traffic grows.
 
 | Alert | Trigger |
 | --- | --- |

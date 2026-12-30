@@ -1,12 +1,13 @@
+import { directory } from "./directory.js";
 import { pickup } from "./pickup.js";
 import { explain, event, markHost, record, sample, dashboard, rejected, deliver } from "./monitor.js";
 import { cleanText, preferences, plainAnswer } from "./inference.js";
 export { GpuRelay } from "./relay.js";
 import { relay, signedHost } from "./relay.js";
-import { store, nameHints, saveMemberEmail, memberEmails } from "./storage.js";
+import { store, nameHints, saveMemberEmail } from "./storage.js";
 import { random, digest, loginUrl, exchange } from "./google.js";
 import { page } from "./pages.js";
-import { adminPage, validTab, userPanel, aiPanel } from "./admin.js";
+import { adminPage, validTab, aiPanel } from "./admin.js";
 
 const hintCookie = "__Host-momentum-profile";
 const session = "__Host-momentum",
@@ -94,19 +95,13 @@ async function readForm(req) {
 }
 
 async function manageAccounts(req, env, url, actor) {
-  const after=url.searchParams.get("after") || "";
-  if (after && !/^[A-Za-z0-9_-]{12}$/.test(after)) return reply(400);
-  const tab=url.searchParams.get("tab") || (after?"users":"monitoring");
+  const tab=url.searchParams.get("tab") || "monitoring";
   if (!validTab(tab)) return reply(404);
+  const users=async params=>reply(200,adminPage("users",await directory(env,actor.subject,params)));
   if (req.method === "GET") {
-    if (tab==="users") {
-      const rows=await env.DB.prepare(
-        "SELECT a.code,a.created,a.disabled,r.data FROM accounts a LEFT JOIN records r " +
-        "ON r.account=a.code AND r.slot='admin-email' WHERE a.subject<>? AND a.code>? ORDER BY a.code LIMIT 26"
-      ).bind(actor.subject,after).all();
-      await memberEmails(env,rows.results);
-      return reply(200,adminPage(tab,userPanel(rows.results,after)));
-    }
+    if (tab==="users") return users(new URLSearchParams({
+      status:url.searchParams.get("status")||"all",page:url.searchParams.get("page")||"0"
+    }));
     if (tab==="ai") {
       let gpu=null;
       if (env.GPU) {
@@ -125,8 +120,15 @@ async function manageAccounts(req, env, url, actor) {
   const data = await readForm(req);
   if (data instanceof Response) return data;
   const op = data.get("op");
+  if (op==="search" && tab==="users") return users(data);
   const section = op==="alertTest" ? "alerts" : op?.startsWith("gpu") ? "ai" : "users";
-  const returnUrl = "/beta/admin?tab="+section+(section==="users" && after ? "&after="+after : "");
+  const back=new URLSearchParams({tab:section});
+  if (section==="users") {
+    const status=url.searchParams.get("status"), page=url.searchParams.get("page");
+    if (["active","disabled"].includes(status)) back.set("status",status);
+    if (/^\d{1,7}$/.test(page)) back.set("page",page);
+  }
+  const returnUrl="/beta/admin?"+back;
   const feedback = (status,message) => reply(status, adminPage(section,
     `<article><h2 role="status">${message}</h2><a href="${returnUrl}">Back to ${section==="ai"?"AI &amp; GPU":section==="users"?"Users":"Alerts"}</a></article>`));
   if (op==="alertTest") {

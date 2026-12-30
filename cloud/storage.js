@@ -101,7 +101,7 @@ export async function saveMemberEmail(env, session, email) {
 export async function memberEmails(env, rows) {
   if (!env.DATA_KEY) return;
   const key = await dataKey(env);
-  await Promise.all(rows.slice(0,25).map(async row => {
+  await Promise.all(rows.map(async row => {
     if (!row.data) return;
     try { row.email = await open(key, row.code + "/admin-email", row); }
     catch { row.unreadable = true; }
