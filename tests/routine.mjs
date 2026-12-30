@@ -107,3 +107,37 @@ export async function checkRoutine(page) {
   await page.setViewportSize({width:1680,height:960});
   await page.locator('.day[data-date="'+chosen+'"]').click();
 }
+
+export async function checkRest(page) {
+  await page.setViewportSize({width:320,height:680});
+  await page.click(".nav[data-view=today]");
+  await page.locator(".day").filter({hasText:"Mon"}).first().click();
+  await page.click('[data-act="session"]');
+  await page.click('[data-step="go"]');
+  assert.equal(await page.locator('[data-step="extend"]').count(),0);
+  page.once("dialog",dialog=>dialog.accept());
+  await page.click('[data-step="early"]');
+  const add=page.locator('[data-step="extend"]');
+  const timer=page.locator('[data-step="timer"]');
+  assert.equal(await page.getAttribute("#timeBar","max"),"60000");
+  await add.click();
+  await timer.click();
+  const elapsed=await page.locator("#timeBar").evaluate(el=>el.value);
+  await add.click();
+  assert.equal(await timer.innerText(),"Resume");
+  assert.equal(await page.locator("#timeBar").evaluate(el=>el.value),elapsed);
+  assert.equal(await page.getAttribute("#timeBar","max"),"80000");
+  assert.equal(await page.innerText("#restTotal"),"01:20 total");
+  assert(await page.locator("#session").evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  await page.waitForFunction(()=>["Saved on PC","Synced"].includes(document.querySelector("#saveStatus")?.textContent));
+  await page.reload();
+  await page.locator(".day").filter({hasText:"Mon"}).first().click();
+  await page.click('[data-act="session"]');
+  await page.click('[data-step="go"]');
+  assert.equal(await page.getAttribute("#timeBar","max"),"80000");
+  assert.equal(await timer.innerText(),"Pause");
+  await page.click('[data-step="done"]');
+  assert.equal(await add.count(),0);
+  await page.click("#session .close");
+  await page.setViewportSize({width:1280,height:760});
+}

@@ -198,7 +198,7 @@ def minimal_journal(state):
             for x in day.get("plan", [])
         ]
         if isinstance(day.get("resume"), dict):
-            item["resume"] = pick(day["resume"], "stage index elapsed id set side")
+            item["resume"] = pick(day["resume"], "stage index elapsed id set side restMs")
         item["sessions"] = [pick(x, "start work rest end") for x in day.get("sessions", [])]
         result["days"][key] = item
     return result

@@ -1,4 +1,4 @@
-import {checkRoutine} from "./routine.mjs";
+import {checkRoutine,checkRest} from "./routine.mjs";
 import {checkJournal} from "./journal.mjs";
 // All requests are intercepted, including identity and AI calls.
 import {chromium} from "playwright-core";
@@ -162,6 +162,7 @@ try{
   await p.goto(origin);
   await p.waitForSelector("#note");
   await checkJournal(p);
+  await checkRest(p);
   cookie=await login("other");
   await p.reload();
   await setup();

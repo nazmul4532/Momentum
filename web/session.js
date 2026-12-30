@@ -57,6 +57,7 @@ function checkpointStep() {
   const d = getDay(sessionDate);
   const x = d.plan[index];
   d.resume = {stage,index,elapsed:stepTime,id:x?.id || "",
+    ...(stage === "rest" ? {restMs:limit} : {}),
     set:x?.completedSets || 0,side:!!x?.sideTwo};
 }
 function startSession() {
@@ -180,7 +181,32 @@ function updateClock() {
     if (transferFocus) next.focus();
   }
 }
-function showStage(next, auto = true, resumeTime = 0) {
+function extendRest() {
+  if (stage !== "rest" || !record) return;
+  updateClock();
+  const restart = clockEnded;
+  const running = !!intervalStart;
+  limit += 10000;
+  remaining += 10000;
+  el("timeBar").max = limit;
+  el("restTotal").textContent = duration(limit) + " total";
+  if (running) commitTime(true);
+  else {
+    checkpointStep();
+    persist();
+  }
+  if (restart) {
+    clockEnded = false;
+    session.querySelector('[data-step="timer"]').hidden = false;
+    el("clockStatus").textContent = "Start when you’re ready.";
+    ticker = setInterval(updateClock, 150);
+    startClock();
+  } else {
+    if (running && soundOn) workoutAudio.cue(remaining);
+    updateClock();
+  }
+}
+function showStage(next, auto = true, resumeTime = 0, savedRestMs = 0) {
   stopClock();
   stage = next;
   clockEnded = false;
@@ -193,11 +219,12 @@ function showStage(next, auto = true, resumeTime = 0) {
     bonus = stage === "bonus";
   const c = active ? catalog[x.id] : null;
   const bilateral = c?.type === "hold" && c.side;
-  setNo = active ? (x.completedSets || 0) + 1 : 1;
+  setNo = active || rest ? (x.completedSets || 0) + 1 : 1;
   limit = active
     ? exerciseSeconds(x) * 1000
     : rest
-      ? state.profile.restSeconds * 1000
+      ? (Number.isSafeInteger(savedRestMs) && savedRestMs >= 30000 && savedRestMs <= 86400000
+        ? savedRestMs : state.profile.restSeconds * 1000)
       : bonus
         ? 120000
         : 300000;
@@ -259,12 +286,14 @@ function showStage(next, auto = true, resumeTime = 0) {
       `${completed(d)} / ${d.plan.length} done · <span id="totalElapsed"></span> active`, true,
     ) +
     `
- <h2 id="moveName" tabindex="-1">${esc(title)}</h2><b class="set-label">${doseLabel}</b>
+ <h2 id="moveName" tabindex="-1">${esc(title)}</h2>
+ ${rest ? `<div class="restTools"><b class="set-label" id="restTotal" aria-live="polite">${doseLabel} total</b>
+   <button class="secondary" data-step="extend" aria-label="Add 10 seconds to this rest">+10 sec</button></div>` : `<b class="set-label">${doseLabel}</b>`}
  ${rest ? catArt(progressFor()) : demoGuide(active ? x.id : "marchup", active ? x.tempo : "normal")}
  <p>${esc(instruction)}</p>
  ${active ? loadField(x, index, sessionDate) : ""}
  ${limit ? `<progress aria-label="Elapsed time" id="timeBar" max="${limit}" value="0"></progress>` : ""}
- <small id="clockStatus" role="status">${limit ? (rest ? "Rest longer if needed." : "Countdown · Keep this page open.") : "Count your reps. Confirm when you finish."}</small>
+ <small id="clockStatus" role="status">${limit ? (rest ? "Start when you’re ready." : "Countdown · Keep this page open.") : "Count your reps. Confirm when you finish."}</small>
  <div class="step-actions"><button class="secondary" data-step="timer">${auto ? "Pause" : "Start other side"}</button>
  <button class="primary" data-step="done" ${active && limit ? "disabled" : ""}>${rest && setNo === 1 ? "Start next exercise" : done}</button></div>
  ${active && limit ? '<button class="link" data-step="early">Finish early</button>' : ""}
@@ -450,9 +479,10 @@ session.onclick = (e) => {
   if (["go", "warm", "bonus"].includes(step)) {
     beginRecord();
     const saved = step === "go" && stage === "preview" && savedStep(getDay(sessionDate));
-    if (saved) return showStage(saved.stage, true, saved.elapsed);
+    if (saved) return showStage(saved.stage, true, saved.elapsed, saved.restMs);
     return showStage(step === "go" ? "move" : step);
   }
+  if (step === "extend") return extendRest();
   if (step === "timer") {
     if (intervalStart) {
       commitTime();

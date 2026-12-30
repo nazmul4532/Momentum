@@ -1,4 +1,4 @@
-import {checkRoutine} from "./routine.mjs";
+import {checkRoutine,checkRest} from "./routine.mjs";
 import {checkJournal} from "./journal.mjs";
 import {chromium} from "playwright-core";
 import {spawn} from "node:child_process";
@@ -90,6 +90,7 @@ try {
     return [initial,second,demo.querySelector(".familyRows").textContent];
   });
   assert.deepEqual(familyCounts,[8,"Member8","Member49"]);
+  await checkRest(page);
   assert.deepEqual(errors,[]);
   console.log("PASS: sign-up, profile, saved note, 12 responsive dialog checks and full-page tracking");
 } finally {
