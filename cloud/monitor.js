@@ -142,6 +142,40 @@ export async function deliver(env,channel,message,send=fetch,incident) {
   if (!response.ok) throw Error("Delivery failed");
 }
 
+// A quiet period can end a spike, but cannot prove a failed service recovered.
+// Keep only service names between checks, so evidence survives log rotation.
+async function requireRecovery(db, health, checks, end, writes) {
+  const active = kind => health.some(x=>x.name==="rule/"+kind && x.status==="on");
+  if (!["errors","slow","failover"].some(k=>active(k)||checks[k].state==="Firing")) return;
+  const rows=await all(db,`SELECT service,
+    max(CASE WHEN outcome='Failed' THEN id END) failed,
+    max(CASE WHEN outcome IN ('OK','Host reply','Slow') THEN id END) success,
+    max(CASE WHEN ms>? THEN id END) slow,
+    max(CASE WHEN outcome IN ('OK','Host reply') AND ms<=? THEN id END) fast
+    FROM service_log WHERE time>=? AND time<? GROUP BY service`,slowMs,slowMs,end-1800,end);
+  for (const [kind,services] of Object.entries({errors:["AI","Sync","Sign-in"],slow:["AI"],failover:["GPU"]})) {
+    const check=checks[kind];
+    if (!active(kind) && check.state!=="Firing") continue;
+    const key="waiting/"+kind;
+    const previous=health.find(x=>x.name===key)?.status;
+    const waiting=new Set(active(kind) && previous ? previous.split(",") : []);
+    for (const service of services) {
+      const row=rows.find(x=>x.service===service);
+      if (!row) continue;
+      const failure=kind==="slow"?row.slow:row.failed;
+      const success=kind==="slow"?row.fast:row.success;
+      if (failure && (!success || failure>=success)) waiting.add(service);
+      else if (success) waiting.delete(service);
+    }
+    if (check.state!=="Firing" && waiting.size) {
+      check.state="Firing";
+      check.value="Awaiting success · "+[...waiting].join(", ");
+    }
+    const value=[...waiting].join(",");
+    if (previous!==value) writes.push(setHealth(db,key,end,value));
+  }
+}
+
 export async function sample(env,t=now(),send=fetch) {
   const db=env.DB, end=bucket(t);
   const recent=await first(db,`SELECT sum(CASE WHEN service='Access' THEN requests ELSE 0 END) denied,sum(errors) errors,sum(limited) limited,
@@ -166,9 +200,10 @@ export async function sample(env,t=now(),send=fetch) {
   const gpu=await first(db,`SELECT count(*) requests,sum(CASE WHEN outcome='Failed' THEN 1 ELSE 0 END) failed
     FROM service_log WHERE time>=? AND time<? AND service='GPU' AND outcome IN ('OK','Failed')`,end-1800,end);
   const checks=evaluateRules({t,health,recent,gpu,hostMode,used:usage.used,paired:!!env.PICKUP_HASH});
+  const writes=[];
+  await requireRecovery(db,health,checks,end,writes);
   const observed=Object.fromEntries(Object.entries(checks).map(([key,item])=>[key,item.value]));
   const disconnected=hostMode==="offline"||hostMode==="unreachable";
-  const writes=[];
   if(disconnected!==health.some(x=>x.name==="host-check" && x.status==="offline")) {
     writes.push(setHealth(db,"host-check",t,disconnected?"offline":"ok"),
       event(db,"GPU",disconnected?"Unavailable":"Recovered",0,t));

@@ -591,7 +591,12 @@ test("service counters, 15 minute alerts, recovery, no personal context, bounded
   assert.doesNotMatch(JSON.stringify(sent),/sensitive text|fixture|private/);
   assert.equal(db.prepare("SELECT count(*) AS n FROM service_metrics").get().n,1);
   assert.match(await dashboard(env,t),/2 active/);
+  await record(env.DB,"/beta/store",new Response("ok"),10,t+920);
   await sample(env,t+1800,transport);
+  assert.equal(sent.length,2);
+  assert.match(await dashboard(env,t+1800,"alerts"),/Awaiting success · AI/);
+  await record(env.DB,"/beta/ask",new Response("ok"),40,t+1810);
+  await sample(env,t+2700,transport);
   assert.equal(sent.length,4);
   assert.match(sent[2][1],/Resolved/);
   assert.match(sent[3][1],/Resolved · Service failures/);
@@ -790,6 +795,9 @@ test("service history switches windows, limits event data, and alerts on offline
   connected=true;
   await sample(env,t+1800);
   assert.equal(state("host"),"off");
+  assert.equal(state("failover"),"on");
+  await record(env.DB,"/beta/ask",markHost(new Response("ok"),true,32),46,t+1810);
+  await sample(env,t+2700);
   assert.equal(state("failover"),"off");
   await sample(env,t+172801);
   assert.equal(db.prepare("SELECT count(*) n FROM service_log WHERE time<=?").get(t).n,0);
@@ -907,4 +915,54 @@ test("thresholds fire at the configured boundaries",async()=>{
   const after=evaluateRules(input);
   assert.equal(Object.values(after).filter(x=>x.state==="Firing").length,9);
   assert.match(after.quota.value,/200 of 250/);
+});
+
+test("GPU cancel, suspended host, late replies and rotated credentials",async t=>{
+  const {GpuRelay}=await import("./relay.js");
+  const saved=new Map();
+  const messages=[];
+  const socket={readyState:1,send:raw=>messages.push(JSON.parse(raw)),close(){this.readyState=3}};
+  let ready;
+  const ctx={
+    blockConcurrencyWhile:f=>ready=f(),
+    getWebSockets:tag=>tag==="host:active"?[socket]:[],
+    storage:{get:k=>saved.get(k),put:(key,value)=>{
+      if(typeof key==="string")saved.set(key,value);
+      else for(const [k,v] of Object.entries(key))saved.set(k,v);
+    }}
+  };
+  const relay=new GpuRelay(ctx,{RELAY_PUBLIC_KEY:"active"});
+  await ready;
+  const call=(path,body)=>relay.fetch(new Request("https://internal/"+path,
+    body?{method:"POST",body:JSON.stringify(body)}:{}));
+  const job=async()=>{await new Promise(resolve=>setImmediate(resolve));assert(relay.pending);return relay.pending.id};
+  await call("share");
+  const pending=call("member",["private marker"]);
+  const first=await job();
+  assert.equal((await call("ask",["busy"])).status,503);
+  await call("disable");
+  assert.equal((await pending).status,503);
+  assert(messages.some(x=>x.cancel===first));
+  assert.equal((await call("member",["blocked"])).status,403);
+  assert.equal((await call("ask",["blocked"])).status,503);
+  await call("enable");
+  const second=call("ask",["second"]);
+  const id=await job();
+  relay.webSocketMessage(socket,JSON.stringify({id:first,answer:"stale"}));
+  assert.equal(relay.pending.id,id);
+  relay.webSocketClose(socket);
+  assert.equal((await second).status,503);
+  assert.equal((await call("ask",["offline"])).status,503);
+  socket.readyState=1;
+  t.mock.timers.enable({apis:["setTimeout"]});
+  const sleeping=call("ask",["waiting"]);
+  const stalled=await job();
+  t.mock.timers.tick(60000);
+  assert.equal((await sleeping).status,503);
+  assert(messages.some(x=>x.cancel===stalled));
+  assert.equal(relay.pending,null);
+  const rotated=new GpuRelay(ctx,{RELAY_PUBLIC_KEY:"replacement"});
+  await ready;
+  assert.equal((await (await rotated.fetch(new Request("https://internal/status"))).json()).connected,false);
+  assert.equal(JSON.stringify([...saved]).includes("private marker"),false);
 });

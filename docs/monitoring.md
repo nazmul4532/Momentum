@@ -20,6 +20,12 @@ Each new request event includes a log number, Dhaka time down to seconds, durati
 
 For troubleshooting, share the event number, time, service and diagnostic code only. Avoid forwarding full browser URLs, headers or personal content. If Monitoring itself is unavailable, check the Worker deployment and D1 status in Cloudflare. A failed database or scheduler can prevent an event or alert from being recorded.
 
+### What clears an incident
+
+A spike in service errors, slow AI replies or GPU failures can fall below its threshold because traffic stopped. The most recent failure for each affected service must be followed by a successful response before Momentum reports recovery. For a slow AI reply, that response must also meet the latency threshold. An unrelated service, an idle host or an empty window cannot clear that evidence. Alerts show **Awaiting success** with the affected services. A deliberately disabled GPU can leave a previous failure awaiting evidence until its next successful request.
+
+On the configured backup PC, run `python ops/check_scheduler.py` from the public checkout to query only the D1 scheduler heartbeat independently of the Worker. The check exits nonzero for missing, stale, invalid or unreachable readings. This is a manual probe. Continuous independent notifications require a separate monitor.
+
 ## Member directory
 
 Users lists ten members per page, newest first. Filter by status or search part of a verified email address or account code. Search uses a form submission to keep addresses out of URLs. The Worker decrypts at most 100 matching-status identities per search. For larger directories, use Search next group. Choose Manage to verify the account before changing access. Disabling and deleting still require the full code.
