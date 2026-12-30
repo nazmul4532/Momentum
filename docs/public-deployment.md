@@ -12,20 +12,23 @@ The public site runs on Cloudflare Workers with a dedicated Google client, D1 da
 4. **Coaching.** Requests to `/beta/ask` use Gemma 4 on Workers AI when available. The browser validates workout blocks and equipment. The administrator controls whether members can opt in to host processing during outages. Regular members receive no per-request hardware status. The privacy FAQ identifies the processing service.
 5. **Administration.** A separately configured admin manages accounts at `/beta/admin`. Disabling revokes sessions and preserves records. Deleting removes live account data, sessions and personal counters. An aggregate daily count remains. Later registration starts fresh.
 
+See the [privacy review and Google branding checklist](privacy-review.md).
+
 ## What D1 keeps
 
 | Record | Contents |
 | --- | --- |
-| Account | Pseudonymous Google identifier, account code, creation time and disabled status |
+| Account | Pseudonymous Google identifier, account code, creation time, disabled status and encrypted verified email when available |
 | Fitness | One encrypted snapshot of profile, training days, weights and personal settings, including habits, notes and saved memories |
 | Diary | One encrypted record per date with its own revision, current entry and up to five earlier versions |
+| Support | One encrypted thread per account, including tab-only users. Replaced after reply or expired 30 days after its last update |
 | Operations | Sign-in flows, sessions and AI counters |
 
 The Worker encrypts fitness and diary contents with AES-GCM bound to account and slot. The service can decrypt them. Account metadata, record dates and revisions remain visible to the database. Hourly cleanup near the top of the hour removes expired flows and sessions and past-day counters. It leaves saved workouts and journals intact and creates no backups.
 
 Fitness writes start on change. Cloud also checks on returning to the tab and about every two minutes while visible. Conflicts can occur even for different workout dates because fitness saves share a revision. Journal conflicts are per date. Follow the [device handoff steps](editions.md#before-switching-devices).
 
-**Capacity.** The handler accepts up to 900,000 bytes per storage request and 5,001 records per account including the fitness snapshot. Each diary entry allows 20,000 UTF-16 code units. A long training history can eventually exceed the request limit because the whole fitness snapshot travels on save. Monitor payload size and split history into smaller records before reaching that limit.
+**Capacity.** The handler accepts up to 900,000 bytes per storage request and 5,001 training and journal records per account including the fitness snapshot, excluding support and admin email. Each diary entry allows 20,000 UTF-16 code units. A long training history can eventually exceed the request limit because the whole fitness snapshot travels on save. Monitor payload size and split history into smaller records before reaching that limit.
 
 ## AI and availability
 

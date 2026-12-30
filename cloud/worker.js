@@ -7,7 +7,7 @@ export { GpuRelay } from "./relay.js";
 import { relay, signedHost } from "./relay.js";
 import { store, nameHints, saveMemberEmail } from "./storage.js";
 import { random, digest, loginUrl, exchange } from "./google.js";
-import { page } from "./pages.js";
+import { page, policyPage } from "./pages.js";
 import { adminPage, validTab, aiPanel } from "./admin.js";
 
 const hintCookie = "__Host-momentum-profile";
@@ -499,6 +499,8 @@ export function makeWorker(identify = exchange) {
         const url = new URL(req.url);
         if (!env.ORIGIN?.startsWith("https://") || url.origin !== env.ORIGIN)
           return reply(403);
+        if (url.pathname==="/privacy" || url.pathname==="/terms")
+          return req.method==="GET" ? reply(200,policyPage(url.pathname==="/privacy")) : reply(405);
         if (!ready(env)) return unavailable();
         if (url.pathname==="/ops/pickup") return await pickup(req,env);
         // A paired operator can run only these synthetic probes. No account, D1

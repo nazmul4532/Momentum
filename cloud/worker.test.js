@@ -996,3 +996,22 @@ test("support threads stay encrypted, account-bound, versioned and outside diary
   db.prepare("UPDATE records SET revision=1 WHERE slot='support'").run();
   assert.equal(await read(),null);
 });
+
+test("legal pages are public without a Google session and set no cookies",async()=>{
+  const {request}=harness();
+  const signIn=page(false,true);
+  for(const path of ["/terms","/privacy"]){
+    assert(signIn.includes('href="'+path+'"'));
+    const response=await request(path,"");
+    assert.equal(response.status,200);
+    assert.equal(response.headers.get("set-cookie"),null);
+    const html=await response.text();
+    assert(html.includes(termsDate));
+    assert(!html.includes("<script"));
+    if(path==="/privacy") {
+      for(const phrase of ["Google sign-in","Drive files","Cloud only","30 days","Contact us","outside your country"])
+        assert(html.includes(phrase));
+    } else for(const [heading] of termsSections(true)) assert(html.includes(heading));
+    assert.equal((await request(path,"test","")).status,405);
+  }
+});

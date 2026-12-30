@@ -179,7 +179,7 @@ function openHelp(section = "Guide") {
       <h3>Your edition</h3>
       <p>${cloud ? "Cloud lets you sign in with Google and sync across devices. Personal has a separate history." : "Personal keeps your records on the host PC. You can connect your phone over your private network."}</p>`;
     } else if (section === "Terms") {
-      results.innerHTML = '<h3>Terms of Use</h3><p>Revised ' + termsDate + '</p>' +
+      results.innerHTML = (cloud ? '<a class="link" href="/privacy" target="_blank" rel="noopener">Privacy policy ↗</a>' : '') + '<h3>Terms of Use</h3><p>Revised ' + termsDate + '</p>' +
         termsSections(cloud).map(([title,text])=>`<h3>${esc(title)}</h3><p>${esc(text)}</p>`).join("");
     } else {
       const faq = basics.filter(([id])=>id!=="terms" && id!=="about");

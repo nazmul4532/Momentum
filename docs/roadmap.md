@@ -6,7 +6,7 @@
 
 Checked items passed the documented local tests. Production cutover and physical device behavior require separate validation. Keep the existing G: mirror while offsite setup is deferred.
 
-**Next owner checks** · Test an Android installation and workout, check Admin → Support regularly and arrange a terms review. Defer Google Drive until ready. Leave live credential rotation and public release tags for a planned maintenance window.
+**Next owner checks** · Test an Android installation and workout, check Admin → Support regularly and review [remaining privacy decisions](privacy-review.md). Google Drive awaits owner authorization. Leave live credential rotation and public release tags for a planned maintenance window.
 
 | Order | Outcome | Tasks |
 | --- | --- | --- |
@@ -17,7 +17,7 @@ Checked items passed the documented local tests. Production cutover and physical
 ## P0 · Recovery and privacy
 
 - [x] **R1 · Rehearse recovery in both editions.** Follow the [restore guide](recovery.md) against isolated targets. Verify archive integrity locally. Rehearse a fresh Cloud database with synthetic accounts and matching test keys. Confirm an owner and a member can each sign in, read their own workout and journal, and save a change. Verify disabled or deleted accounts stay blocked after reconciliation. Record the recovery time, snapshot age, missing prerequisites and rollback steps. Leave production untouched.
-- [ ] **R2 · Deferred by owner. Prove an offsite copy works.** Confirm Drive authorization and the last successful copy. Check that only the intended owner can read the Drive folder. Retrieve an encrypted archive and verify it with the separately held recovery key. Simulate a missed copy and confirm an alert and recovery. Keep the existing G: backups until this works. No Google credentials in the repository.
+- [ ] **R2 · Prove an offsite copy works.** Confirm Drive authorization and the last successful copy. Check that only the intended owner can read the Drive folder. Retrieve an encrypted archive and verify it with the separately held recovery key. Simulate a missed copy and confirm an alert and recovery. Keep the existing G: backups until this works. No Google credentials in the repository.
 - [x] **R3 · Test the account lifecycle.** Use two test members and an admin. Verify journal revisions, weights, habits, chat and exports stay separate. Disable a member with two active sessions, then delete the test account. Verify revocation, fresh registration, backup retention and administrator visibility against the documented policy.
 - [x] **R4 · Test the GPU stop controls.** In a staging fixture, simulate replacing a helper credential, interrupt the connection during a job and switch off fallback. Verify new jobs stop, unapproved members stay excluded, retries are bounded and no prompt text reaches service logs. Confirm the planner still works with all AI unavailable.
 
@@ -26,7 +26,7 @@ Checked items passed the documented local tests. Production cutover and physical
 - [ ] **W1 · Run an Android workout end to end.** Install from Chrome, test a real timed move with music muted, add 10 seconds of rest, answer a call or lock the screen, then resume. Check audible cues, saved kg, active versus rest time and completion on desktop. Document device and browser limitations.
 - [x] **W2 · Protect unsaved edits across devices.** Simulate a dropped connection, an expired session and simultaneous journal edits. Confirm users can recover the draft without silently overwriting a newer entry. Verify that switching from tab-only to sync preserves the current workout.
 - [ ] **W3 · Incident checks passed in simulation. Independent delivery pending.** Distinguish no traffic from stale monitoring. Trace a simulated failure through detection, Teams delivery, the filtered service log and recovery. Verify a quiet period produces no false recovery. Check email separately if enabled. Test scheduler failure from outside the Worker within the free budget.
-- [ ] **W4 · Review the public launch documents.** Monitor the in-app inbox for deletion and privacy requests. Check the terms and privacy disclosures against actual retention, backups and AI processing. Have a qualified lawyer review them before wider promotion.
+- [ ] **W4 · Resolve the open items in the [public launch review](privacy-review.md).** Monitor the in-app inbox for deletion and privacy requests. Check the terms and privacy disclosures against actual retention, backups and AI processing. Have a qualified lawyer review them before wider promotion.
 
 ## P2 · Coaching, design and releases
 

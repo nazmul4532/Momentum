@@ -14,11 +14,12 @@ export function page(
 ) {
   if (!signed)
     return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Momentum</title><link rel="stylesheet" href="/font.css"><link rel="icon" href="/buddy.svg">
-  <style>*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:linear-gradient(150deg,#191c3a 10%,#544fa4 68%,#8fbcd5);font:15px/1.5 var(--ui-font, system-ui);color:#1c203f;padding:52px 18px 22px}main{background:#fff;border-radius:24px;box-shadow:0 16px 55px #14132d40;position:relative;padding:clamp(24px,6vw,38px);width:min(440px,100%)}img{position:absolute;right:20px;top:-44px;width:90px}strong{letter-spacing:.1em;text-transform:uppercase;color:#6556bc;font-size:11px}h1{font-size:30px;margin:14px 0 4px;letter-spacing:-.04em}p{margin:0 0 20px;color:#575e79}button{font:inherit;font-weight:650;width:100%;padding:14px;background:#604bd9;color:white;border:none;border-radius:13px;cursor:pointer}summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700}details[open]{margin-bottom:16px}h3{font-size:1rem;margin-bottom:5px}button:hover{background:#513cc4}small{display:block;margin-top:16px;color:#596179}p[role]{color:#b52b46}@media(prefers-color-scheme:dark){main{background:#1d2139;color:#fafaff}strong{color:#c7bbff}p,small{color:#c3c8dc}p[role]{color:#ffb3c2}}</style></head>
-  <body><main><img src="/buddy.svg" alt=""><strong>Momentum · Home fitness</strong><h1>Welcome back</h1>
+  <style>*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:linear-gradient(150deg,#191c3a 10%,#544fa4 68%,#8fbcd5);font:15px/1.5 var(--ui-font, system-ui);color:#1c203f;padding:52px 18px 22px}main{background:#fff;border-radius:24px;box-shadow:0 16px 55px #14132d40;position:relative;padding:clamp(24px,6vw,38px);width:min(440px,100%)}img{position:absolute;right:20px;top:-44px;width:90px}strong{letter-spacing:.1em;text-transform:uppercase;color:#6556bc;font-size:11px}h1{font-size:30px;margin:14px 0 4px;letter-spacing:-.04em}p{margin:0 0 20px;color:#575e79}button{font:inherit;font-weight:650;width:100%;padding:14px;background:#604bd9;color:white;border:none;border-radius:13px;cursor:pointer}summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700}details[open]{margin-bottom:16px}h3{font-size:1rem;margin-bottom:5px}button:hover{background:#513cc4}a{color:inherit}small{display:block;margin-top:16px;color:#596179}p[role]{color:#b52b46}@media(prefers-color-scheme:dark){main{background:#1d2139;color:#fafaff}strong{color:#c7bbff}p,small{color:#c3c8dc}p[role]{color:#ffb3c2}}</style></head>
+  <body><main><img src="/buddy.svg" alt=""><strong>Momentum · Home fitness</strong><h1>Welcome to Momentum</h1>
+  <p>Plan workouts, follow exercise guides, track habits and keep a journal. AI coaching is optional.</p>
   <details><summary>Terms of Use</summary><p>Revised ${termsDate}</p>
   ${termsSections(true).map(([heading,copy])=>`<h3>${escapeText(heading)}</h3><p>${escapeText(copy)}</p>`).join("")}</details>
-  <p>By continuing, you agree to the Terms of Use. Google provides your name and verified email.</p>
+  <p>By continuing, you agree to the <a href="/terms">Terms of Use</a>. Read the <a href="/privacy">privacy policy</a> before signing in. Google shares your name and verified email.</p>
   ${notice ? '<p role="alert">' + escapeText(notice) + "</p>" : ""}
   <form method="post" action="/beta/login"><button class="primary">Continue with Google</button></form>
   <small>The site admin can see your verified Google email to manage access, even if you train in this tab only.</small></main></body></html>`;
@@ -41,6 +42,32 @@ ${notice ? '<p role="alert">' + escapeText(notice) + "</p>" : ""}
  ${form}
  ${signed ? '<form action="/beta/logout" method="post"><button>Sign out on all beta devices</button></form>' : ""}
  ${user ? "<p>Account code <code>" + escapeText(user.code) + "</code></p>" : ""}
- <details><summary>Beta privacy</summary><p>Momentum stores an encrypted Google email for member administration, a pseudonymous account ID, account code, creation date, access status and daily usage counters. Sign out to revoke sessions. Hourly cleanup removes expired session identifiers and previous-day usage counts. No question or answer is stored in our database. This beta has no access to Personal accounts.</p></details>
+ <p><a href="/privacy">Privacy policy</a> · <a href="/terms">Terms of Use</a></p>
  </main></body></html>`;
+}
+
+// Public without a session. Keep this page independent of account and AI services.
+const privacy = [
+  ["Who operates Momentum", "The Momentum Cloud site owner operates this fitness service and manages accounts. This notice covers the Cloud edition. Personal runs separately on its host PC."],
+  ["Google sign-in", "Google supplies an account identifier, verified email when available and profile information. We use a derived identifier to recognize you, encrypt the email for account administration and support, and use given and family names to suggest an editable profile. We also store a generated account code, creation time and access status. App sign-in does not grant access to Gmail messages or Drive files."],
+  ["Cookies and security", "Essential cookies protect the Google sign-in flow, pass short-lived profile suggestions and keep you signed in for up to eight hours. We use request information such as IP addresses for abuse prevention. Daily usage counters enforce limits. Our service event log covers approximately 48 hours of operational data. Aggregate alerts can be sent to the operator through Microsoft Teams."],
+  ["Your records", "Cloud sync stores your profile, preferences, workouts, notes, habits, check-ins, weight, journal revisions and saved memories when you use those features. These records can reveal health information. Leave optional fields blank if you prefer. Tab-only progress can disappear on reload. Tab-only mode still uses an account, security checks, support storage and any online features you choose."],
+  ["AI and speech", "Cloudflare processes AI requests. Context can include recent questions, the last AI reply, training preferences, available weights, workout constraints, buddy settings, enabled memories and, if enabled, goal names and energy. Journal text and body weight logs are excluded from automatic prompts. Anything you type into chat can be processed. Your browser may send speech to its voice service."],
+  ["Optional AI fallback", "When offered, members can allow the site owner’s PC to process the same request and context if Cloud AI fails. The owner could read that text. Choose Cloud only in Chat tools under AI privacy to stop future fallback. You can use the trackers without asking AI."],
+  ["Hosting and access", "Cloudflare hosts the service and database. Service providers and the operator may process records outside your country. Synced content is encrypted using service-controlled keys. The operator can technically decrypt it. We do not sell Google user data or use it for advertising."],
+  ["Retention and recovery", "Account records persist until deletion. Disabling access and signing out leave records in place. Saved content remains until replaced, removed or the account is deleted. We keep up to three recent encrypted snapshots per managed backup location. Unchanged snapshots can persist longer. Deleted data can remain in backups until rotation and in provider recovery systems. Keep your own exports secure."],
+  ["Requests and complaints", "Sign in and open Help center → Contact us → Privacy to request access, correction, a copy, withdrawal of consent or review of a concern. Choose Delete my account for deletion. The administrator reviews requests and may verify identity. Only the latest support thread is kept, even in tab-only mode, until replaced or 30 days after its last update. The admin sees your message and verified email. Check the same form for replies. Never send passwords or login codes."],
+  ["Google access", "You can remove Momentum in your Google Account’s third-party connections. This does not delete your Momentum records. Request deletion before disconnecting if you want both. We will update this notice when practices change and seek fresh permission where required."]
+];
+
+export function policyPage(isPrivacy) {
+  const heading = isPrivacy ? "Privacy policy" : "Terms of Use";
+  const rows = isPrivacy ? privacy : termsSections(true);
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1"><title>Momentum</title>
+  <link rel="stylesheet" href="/font.css">
+  <style>body{color-scheme:light dark;font:1rem/1.6 var(--ui-font,system-ui);margin:auto;max-width:44rem;padding:1.5rem}h1{line-height:1.2}h2{font-size:1.16rem;margin:1.7rem 0 .3rem}p{margin:0}nav{display:flex;flex-wrap:wrap;gap:1rem}a{color:inherit;text-underline-offset:.2rem}</style></head>
+  <body><nav><a href="/">Momentum</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms of Use</a></nav>
+  <main><h1>${heading}</h1><p>Revised ${termsDate}</p>
+  ${rows.map(([title,body])=>`<h2>${escapeText(title)}</h2><p>${escapeText(body)}</p>`).join("")}</main></body></html>`;
 }
