@@ -94,11 +94,29 @@ try{
   }
   await checkRoutine(p);
   await checkAccount(true);
+  await login("adminFixture");
+  env.GPU={idFromName:n=>n,get:()=>({fetch:async()=>Response.json({
+    enabled:true,connected:true,stats:{ok:12,failed:1,ms:5400,vram:2010,load:70}
+  })})};
   await p.goto(origin+"/beta/admin");
   await p.waitForSelector(".monitor");
-  for (const width of [320,1280]) {
+  for (const width of [320,390,1280]) {
     await p.setViewportSize({width,height:740});
-    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await p.emulateMedia({colorScheme:width===320?"light":"dark"});
+    for (const [tab,title] of Object.entries({monitoring:"Service health",users:"User management",ai:"AI usage today",alerts:"Active alerts"})) {
+      await p.click('nav a[href$="tab='+tab+'"]');
+      await p.waitForSelector('nav [aria-current="page"][href$="tab='+tab+'"]');
+      assert.equal(await p.locator("main h2").first().innerText(),title);
+      assert.equal(await p.locator("nav a").count(),4);
+      if (tab==="users") await p.getByText("Disable access",{exact:true}).click();
+      if (tab==="alerts") await p.getByText("Alert rules",{exact:true}).click();
+      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      if (process.env.ADMIN_SCREEN) await p.screenshot({path:process.env.ADMIN_SCREEN+width+tab+".png"});
+      await p.evaluate(()=>scrollTo(0,document.body.scrollHeight));
+      assert(await p.evaluate(()=>document.querySelector("nav").getBoundingClientRect().top>=0));
+    }
+    await p.goBack();
+    await p.waitForSelector('nav [aria-current="page"][href$="tab=ai"]');
   }
   await p.goto(origin);
   await p.waitForSelector("#note");

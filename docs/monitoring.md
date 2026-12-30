@@ -4,7 +4,16 @@
 
 ## What to check
 
-Open **Admin → Service health**. Reload for current numbers. All displayed times are in Dhaka. The first check can take a full interval after a deployment.
+The Cloud Admin tabs have separate addresses. Only the administrator can open them.
+
+| Tab | Purpose |
+| --- | --- |
+| [Monitoring](https://momentum.nazlab.workers.dev/beta/admin?tab=monitoring) | Check service health, response times and backup verification. |
+| [Users](https://momentum.nazlab.workers.dev/beta/admin?tab=users) | Identify a member by verified email or account code and manage access. |
+| [AI & GPU](https://momentum.nazlab.workers.dev/beta/admin?tab=ai) | Review the daily budget, manage fallback and test the host. |
+| [Alerts](https://momentum.nazlab.workers.dev/beta/admin?tab=alerts) | Review active issues, rules, notification channels and incident history. |
+
+Open **Admin → Monitoring**. Reload for current numbers. All displayed times are in Dhaka. The first check can take a full interval after a deployment.
 
 The Worker measures Google callbacks, sync requests and AI requests. Numbers cover the current and previous 95 quarter-hour buckets. Latency is an average in milliseconds at the Worker. Throttles are separate from service failures. Invalid requests and client conflicts are excluded. Host AI time measures successful local request duration including load and transport. It cannot tell how busy the GPU is in other apps. Failed attempts and client disconnects can be undercounted. Denials on Admin and host routes are sampled at most once per minute per Worker isolate. No IP, account identifier, URL, prompt, answer, journal or email is written to these counters.
 
@@ -54,6 +63,6 @@ Create a [Teams Workflows incoming webhook](https://support.microsoft.com/en-us/
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\ops\connect-monitor.ps1 -Channel Teams
 ```
 
-In Admin expand **Alerts & history** and select **Test direct notifications**. Confirm the message in Teams. Rotate a leaked webhook in Workflows and rerun the command. The Worker supports Microsoft HTTPS endpoints under logic.azure.com and environment.api.powerplatform.com. Redirects are refused.
+In Admin open **Alerts** and select **Test direct notifications**. Confirm the message in Teams. Rotate a leaked webhook in Workflows and rerun the command. The Worker supports Microsoft HTTPS endpoints under logic.azure.com and environment.api.powerplatform.com. Redirects are refused.
 
 Optional direct email uses RESEND_API_KEY and ALERT_EMAIL secrets. The default Resend test sender can only mail the account owner. Leave this off when using the Google trigger to avoid duplicate emails. No addresses, tokens or webhook URLs belong in Git.

@@ -5,7 +5,8 @@ export { GpuRelay } from "./relay.js";
 import { relay, signedHost } from "./relay.js";
 import { store, nameHints, saveMemberEmail, memberEmails } from "./storage.js";
 import { random, digest, loginUrl, exchange } from "./google.js";
-import { page, adminPage } from "./pages.js";
+import { page } from "./pages.js";
+import { adminPage, validTab, userPanel, aiPanel } from "./admin.js";
 
 const hintCookie = "__Host-momentum-profile";
 const session = "__Host-momentum",
@@ -93,59 +94,69 @@ async function readForm(req) {
 }
 
 async function manageAccounts(req, env, url, actor) {
+  const after=url.searchParams.get("after") || "";
+  if (after && !/^[A-Za-z0-9_-]{12}$/.test(after)) return reply(400);
+  const tab=url.searchParams.get("tab") || (after?"users":"monitoring");
+  if (!validTab(tab)) return reply(404);
   if (req.method === "GET") {
-    const after = url.searchParams.get("after") || "";
-    if (after && !/^[A-Za-z0-9_-]{12}$/.test(after)) return reply(400);
-    const rows = await env.DB.prepare(
-      "SELECT a.code,a.created,a.disabled,r.data FROM accounts a LEFT JOIN records r " +
-      "ON r.account=a.code AND r.slot='admin-email' WHERE a.subject<>? AND a.code>? ORDER BY a.code LIMIT 26",
-    )
-      .bind(actor.subject, after)
-      .all();
-    await memberEmails(env, rows.results);
-    let gpu = null;
-    if (env.GPU) {
-      try { gpu = {...await (await relay(env,"status")).json(), paired:!!env.RELAY_TOKEN}; }
-      catch { gpu = {unavailable:true}; }
+    if (tab==="users") {
+      const rows=await env.DB.prepare(
+        "SELECT a.code,a.created,a.disabled,r.data FROM accounts a LEFT JOIN records r " +
+        "ON r.account=a.code AND r.slot='admin-email' WHERE a.subject<>? AND a.code>? ORDER BY a.code LIMIT 26"
+      ).bind(actor.subject,after).all();
+      await memberEmails(env,rows.results);
+      return reply(200,adminPage(tab,userPanel(rows.results,after)));
     }
-    const usage = await env.DB.prepare(
-      "SELECT COALESCE(SUM(used),0)+COALESCE((SELECT used FROM retired_usage WHERE day=?),0) AS total FROM budgets WHERE day=?"
-    ).bind(Math.floor(now()/86400),Math.floor(now()/86400)).first();
-    const health = await dashboard(env).catch(()=>"<article>Monitoring unavailable</article>");
-    return reply(200, adminPage(rows.results, after, gpu, usage.total, health));
+    if (tab==="ai") {
+      let gpu=null;
+      if (env.GPU) {
+        try { gpu={...await (await relay(env,"status")).json(),paired:!!env.RELAY_TOKEN}; }
+        catch { gpu={unavailable:true}; }
+      }
+      const day=Math.floor(now()/86400);
+      const usage=await env.DB.prepare(
+        "SELECT COALESCE(SUM(used),0)+COALESCE((SELECT used FROM retired_usage WHERE day=?),0) AS total FROM budgets WHERE day=?"
+      ).bind(day,day).first();
+      return reply(200,adminPage(tab,aiPanel(gpu,usage.total)));
+    }
+    const content=await dashboard(env,now(),tab).catch(()=>"<article>Service data unavailable. Try again shortly.</article>");
+    return reply(200,adminPage(tab,content));
   }
   const data = await readForm(req);
   if (data instanceof Response) return data;
-  if (data.get("op")==="alertTest") {
-    if (!(await env.ASK_LIMIT.limit({key:"alert-test"})).success) return limited();
+  const op = data.get("op");
+  const section = op==="alertTest" ? "alerts" : op?.startsWith("gpu") ? "ai" : "users";
+  const returnUrl = "/beta/admin?tab="+section+(section==="users" && after ? "&after="+after : "");
+  const feedback = (status,message) => reply(status, adminPage(section,
+    `<article><h2 role="status">${message}</h2><a href="${returnUrl}">Back to ${section==="ai"?"AI &amp; GPU":section==="users"?"Users":"Alerts"}</a></article>`));
+  if (op==="alertTest") {
+    if (!(await env.ASK_LIMIT.limit({key:"alert-test"})).success) return feedback(429,"Please wait before testing again.");
     const names = [env.TEAMS_WEBHOOK && "teams",env.ALERT_EMAIL && env.RESEND_API_KEY && "email"].filter(Boolean);
-    if (!names.length) return reply(409,"No direct channel configured.");
+    if (!names.length) return feedback(409,"No direct channel configured.");
     const results=await Promise.allSettled(names.map(name=>deliver(env,name,"Momentum Cloud · Admin test")));
     const failed=names.filter((_,i)=>results[i].status==="rejected");
-    return reply(failed.length?503:200,
-      (failed.length?"Test failed for "+failed.join(", "):"Test accepted by "+names.join(", "))+
-      '. <a href="/beta/admin">Return to Admin</a>');
+    return feedback(failed.length?503:200,
+      failed.length?"Test failed for "+failed.join(", "):"Test accepted by "+names.join(", "));
   }
   if (data.get("op") === "gpuTest" && env.GPU && env.RELAY_TOKEN) {
-    if (!(await env.ASK_LIMIT.limit({key:actor.subject})).success) return limited();
+    if (!(await env.ASK_LIMIT.limit({key:actor.subject})).success) return feedback(429,"Please wait before testing again.");
     const r = await relay(env,"ask",[{role:"system",content:"Keep it brief."},
-      {role:"user",content:"Give one short reason to keep a training log."}]);
-    return r.ok ? redirect("/beta/admin") : reply(503,"GPU test unavailable. Check the switch and PC status.");
+      {role:"user",content:"Give one short reason to keep a training log."}]).catch(()=>null);
+    return r?.ok ? redirect(returnUrl) : feedback(503,"GPU test unavailable. Check the switch and PC status.");
   }
   if (env.GPU && ["gpuOn","gpuOff"].includes(data.get("op"))) {
-    if (data.get("op") === "gpuOn" && !env.RELAY_TOKEN) return reply(409, "Pair the host PC first.");
-    const response = await relay(env, data.get("op") === "gpuOn" ? "enable" : "disable");
-    return response.ok ? redirect("/beta/admin") : unavailable();
+    if (data.get("op") === "gpuOn" && !env.RELAY_TOKEN) return feedback(409, "Pair the host PC first.");
+    const response = await relay(env, data.get("op") === "gpuOn" ? "enable" : "disable").catch(()=>null);
+    return response?.ok ? redirect(returnUrl) : feedback(503,"Could not update GPU access.");
   }
-  const code = data.get("code"),
-    op = data.get("op");
+  const code = data.get("code");
   if (
     !/^[A-Za-z0-9_-]{12}$/.test(code || "") ||
     !["disable", "enable", "delete"].includes(op)
   )
     return reply(400);
   if (op !== "enable" && data.get("confirm") !== code)
-    return reply(400, "Type the complete account code to confirm.");
+    return feedback(400, "Type the complete account code to confirm.");
   const target = await env.DB.prepare(
     "SELECT subject FROM accounts WHERE code=? AND subject<>?",
   )
@@ -177,7 +188,7 @@ async function manageAccounts(req, env, url, actor) {
       stmt("DELETE FROM sessions WHERE subject="),
     ]);
   }
-  return redirect("/beta/admin");
+  return redirect(returnUrl);
 }
 
 async function beta(req, env, url, identify) {

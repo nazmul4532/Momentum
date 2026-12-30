@@ -33,5 +33,5 @@ if ($Channel -eq "Google") {
     Start-ScheduledTask -TaskName "Momentum - Cloud backup"
     Write-Output "After the backup succeeds run install in Apps Script."
 } else {
-    Write-Output "Open Admin, Alerts and history, then Test direct notifications."
+    Write-Output "Open Admin, Alerts, then Test direct notifications."
 }

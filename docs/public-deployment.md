@@ -58,7 +58,7 @@ The credentials share one Windows trust boundary. Software running as the same W
 
 ### Admin and privacy controls
 
-**Admin → GPU fallback** controls the host. Only the Cloud admin can route requests to the PC. Regular accounts use Cloud AI, even if an older client sends a saved fallback preference. If Cloud AI is unavailable they can use the built-in planner. In admin chat, open **Tools → Admin · My AI requests** to choose Cloud only, fallback to the PC, or a PC-only test for this tab. The test skips Workers AI but still sends requests through Cloudflare. App quotas apply. Use **Test local GPU only** in Admin for a fixed prompt. Monitor job counts, latency and whole-device GPU readings there.
+**Admin → AI & GPU → GPU fallback** controls the host. Only the Cloud admin can route requests to the PC. Regular accounts use Cloud AI, even if an older client sends a saved fallback preference. If Cloud AI is unavailable they can use the built-in planner. In admin chat, open **Tools → Admin · My AI requests** to choose Cloud only, fallback to the PC, or a PC-only test for this tab. The test skips Workers AI but still sends requests through Cloudflare. App quotas apply. Use **Test local GPU only** in Admin for a fixed prompt. Monitor job counts, latency and whole-device GPU readings there.
 
 The signed-in helper starts a dedicated low-integrity Ollama process on loopback for each job. It accepts bounded text, fixes the model to Qwen3 4B Instruct and offers no file, shell or browsing tools. The model job closes on completion, disconnect, pause or timeout. The local deadline is 55 seconds. After three failures the relay can cool down for five minutes. A busy or unavailable host can leave AI temporarily unavailable.
 

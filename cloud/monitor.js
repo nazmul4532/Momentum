@@ -112,13 +112,13 @@ export async function sample(env,t=now(),send=fetch) {
   }
 }
 
-export async function dashboard(env,t=now()) {
+export async function dashboard(env,t=now(),tab="monitoring") {
   const db=env.DB;
-  const stats=await all(db,`SELECT service,sum(requests) n,sum(errors) errors,sum(limited) limited,
+  const stats=tab==="monitoring" ? await all(db,`SELECT service,sum(requests) n,sum(errors) errors,sum(limited) limited,
       sum(duration) duration,sum(local_ms) local_ms FROM service_metrics WHERE bucket>=?
-      GROUP BY service`,bucket(t)-85500);
-  const history=await all(db,`SELECT time,kind,active,email,teams FROM service_events
-    WHERE time>=? ORDER BY time DESC,id DESC LIMIT 12`,t-2592000);
+      GROUP BY service`,bucket(t)-85500) : [];
+  const history=tab==="alerts" ? await all(db,`SELECT time,kind,active,email,teams FROM service_events
+    WHERE time>=? ORDER BY time DESC,id DESC LIMIT 12`,t-2592000) : [];
   const health=await all(db,"SELECT * FROM service_health WHERE checked<=?",t);
   const find=name=>health.find(row=>row.name===name);
   const issues=Object.keys(rules).filter(k=>find("rule/"+k)?.status==="on");
@@ -126,29 +126,52 @@ export async function dashboard(env,t=now()) {
   const status=!monitor?"Waiting for first check":t-monitor.checked>2100?"Checks overdue":
     issues.length?issues.length+" active":"No active alerts";
   const channelText=v=>["sent","failed","retry","pending","sending","off"].includes(v)?v:"unknown";
-  const channelStatus=Object.entries(channels(env)).map(([key,enabled])=>
-    (key==="teams"?"Teams":"Email")+(enabled?" configured":key==="email" && env.PICKUP_HASH?" via Google":" off")).join(" · ");
+  const enabled=channels(env);
+  const checkLine=monitor?"Last check · "+stamp(monitor.checked)+" Dhaka":"Checks every 15 minutes";
+  const summary=`<div class="row"><h2>${tab==="alerts"?"Active alerts":"Service health"}</h2>
+    <span role="status" class="pill ${monitor?(issues.length||t-monitor.checked>2100?"warn":"ok"):""}">${status}</span></div>
+    <small>${checkLine}</small>`;
+  if (tab==="alerts") {
+    return `<article>${summary}
+      ${issues.map(k=>'<p class="warn">'+rules[k]+'</p>').join("")}
+      <details><summary>Alert rules</summary><ul>${Object.values(rules).map(r=>"<li>"+r+"</li>").join("")}</ul></details>
+    </article>
+    <article><h2>Notifications</h2>
+      <div class="entry row"><b>Email</b><span class="pill">${enabled.email?"Configured":env.PICKUP_HASH?"Google Apps Script":"Not connected"}</span></div>
+      <div class="entry row"><b>Microsoft Teams</b><span class="pill">${enabled.teams?"Configured":"Not connected"}</span></div>
+      ${Object.values(enabled).some(Boolean)?'<form method="post" action="/beta/admin"><button name="op" value="alertTest">Test direct notifications</button></form>':""}
+      <details><summary>Connection help</summary>
+        <p>Use the private Google script for email. Check delivery in Apps Script executions.</p>
+        <p>For Teams, run connect-monitor.ps1 with the Teams option on your PC. Keep webhook URLs private.</p>
+      </details>
+    </article>
+    <article><div class="row"><h2>Alert history</h2><small>Latest 12 · 30 days</small></div>
+      ${history.map(row=>`<div class="entry"><div class="row"><span class="pill ${row.active?"warn":"ok"}">${row.active?"Triggered":"Resolved"}</span>
+      <small>${stamp(row.time)} Dhaka</small></div>
+      <p>${Object.hasOwn(rules,row.kind)?rules[row.kind]:"Service change"}</p>
+      <small>Direct email ${channelText(row.email)} · Teams ${channelText(row.teams)}</small></div>`).join("")||"<p>No alerts recorded.</p>"}
+    </article>`;
+  }
   const checked=key=>{
     const r=find(key);
     if (!r) return key==="drive"?"Not connected":"No check yet";
     return (r.status!=="ok"?"Failed":t-r.checked>129600?"Overdue":"Verified")+" · "+stamp(r.checked);
   };
-  return `<article class="monitor"><h2>Service health</h2>
-   <p role="status"><strong>${status}</strong>${monitor?" · "+stamp(monitor.checked)+" Dhaka":""}</p>
-   ${issues.map(k=>'<p class="warn">'+rules[k]+'</p>').join("")}
-   <div class="metrics">${["AI","Sync","Sign-in"].map(service=>{
-     const x=stats.find(row=>row.service===service);
-     return `<div><small>${service}</small><strong>${x?.n||0}</strong><small>${x?Math.round(x.duration/x.n)+" ms avg":"No traffic"}</small>
-       ${x?.errors?"<br>"+x.errors+" failed":""}${x?.limited?"<br>"+x.limited+" limited":""}</div>`;
-   }).join("")}</div>
-   <small>Last 24 hours · ${stats.find(x=>x.service==="Access")?.n||0} access denials sampled · Host AI wait time ${Math.round((stats.find(x=>x.service==="AI")?.local_ms||0)/1000)} s</small>
-   <p>Cloud snapshot · ${checked("backup")}<br>Google Drive · ${checked("drive")}</p>
-   <details><summary>Alerts &amp; history · ${channelStatus}</summary>
-   <small>Checks every 15 minutes. Times in Dhaka.</small>
-   ${history.map(row=>`<p>${row.active?"Alert":"Resolved"} · ${Object.hasOwn(rules,row.kind)?rules[row.kind]:"Service change"}<br>
-   <small>${stamp(row.time)} · Direct email ${channelText(row.email)} · Teams ${channelText(row.teams)}</small></p>`).join("")||"<p>No recent events.</p>"}
-   <details><summary>Alert rules</summary><ul>${Object.values(rules).map(r=>"<li>"+r+"</li>").join("")}</ul></details>
-   ${Object.values(channels(env)).some(Boolean)?'<form method="post" action="/beta/admin"><button name="op" value="alertTest">Test direct notifications</button></form>':""}
-   <small>7 days of counters · 30 days of alert history. Google email delivery is checked in Apps Script.</small>
-   </details></article>`;
+  return `<article class="monitor">${summary}
+    ${issues.length?'<div><a href="/beta/admin?tab=alerts">Review active alerts →</a></div>':""}
+    <div class="entry row"><b>Service requests</b><small>Last 24 hours</small></div>
+    <div class="metrics">${["AI","Sync","Sign-in"].map(service=>{
+      const x=stats.find(row=>row.service===service);
+      return `<div>${service}<strong>${x?.n||0}</strong><small>${x?Math.round(x.duration/x.n)+" ms avg":"No traffic"}</small>
+        ${x?.errors?'<br><span class="warn">'+x.errors+' failed</span>':""}${x?.limited?"<br>"+x.limited+" limited":""}</div>`;
+    }).join("")}</div>
+    <small>${stats.find(x=>x.service==="Access")?.n||0} sampled access denials</small></article>
+    <div class="grid"><article><h2>Backups</h2>
+      <div class="entry row"><b>Cloud snapshot</b><small>${checked("backup")}</small></div>
+      <div class="entry row"><b>Google Drive</b><small>${checked("drive")}</small></div>
+    </article>
+    <article><h2>AI activity</h2>
+      <p>${Math.round((stats.find(x=>x.service==="AI")?.local_ms||0)/1000)} seconds waiting on the host PC in the last 24 hours.</p>
+      <a href="/beta/admin?tab=ai">View usage and GPU →</a>
+    </article></div>`;
 }

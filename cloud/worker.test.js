@@ -183,7 +183,7 @@ test("open signup, admin isolation, disable, restore, delete and fresh registrat
     );
   assert.equal((await manage("delete", person)).status, 403);
   assert.match(
-    await (await request("/beta/admin", owner)).text(),
+    await (await request("/beta/admin?tab=users", owner)).text(),
     new RegExp(code),
   );
   assert.equal((await ask(person)).status, 200);
@@ -479,7 +479,7 @@ test("verified email backfills only on sign-in and stays in admin", async () => 
   env.ADMIN_SUBJECT = await digest("synthetic:admin");
   const admin = await login("admin");
   await login("member");
-  const page = async () => (await request("/beta/admin", admin)).text();
+  const page = async () => (await request("/beta/admin?tab=users", admin)).text();
   assert.match(await page(), /Email unavailable/);
   const {code} = db.prepare("SELECT code FROM accounts WHERE subject<>?").get(env.ADMIN_SUBJECT);
   email = "member@example.org";
@@ -567,7 +567,7 @@ test("service counters, 15 minute alerts, recovery, no personal context, bounded
   assert.equal(sent.length,4);
   assert.match(sent[2][1],/Resolved/);
   await sample(env,t+2700000,transport);
-  assert.doesNotMatch(await dashboard(env,t+2700000),/Resolved/);
+  assert.doesNotMatch(await dashboard(env,t+2700000,"alerts"),/Resolved/);
   const admin=await login("owner"), member=await login("second");
   env.ADMIN_SUBJECT=await digest("synthetic:owner");
   assert.equal((await request("/beta/admin",member)).status,403);
@@ -654,4 +654,33 @@ test("private Google trigger verifies a copy, rotates only tagged snapshots and 
   assert.equal(sent.length,2);
   down=false;info.active=[];check();
   assert.match(sent[2],/resolved/);
+});
+
+test("admin tab isolation, direct navigation, pagination and action return targets",async()=>{
+  const {env,request,login,db}=harness();
+  env.ADMIN_SUBJECT=await digest("synthetic:owner");
+  const owner=await login("owner"), member=await login("other");
+  const page=tab=>request("/beta/admin?tab="+tab,owner);
+  for(const tab of ["monitoring","users","ai","alerts"])
+    assert.equal((await request("/beta/admin?tab="+tab,member)).status,403);
+  assert.equal((await page("constructor")).status,404);
+  let gpuReads=0;
+  env.GPU={idFromName:n=>n,get:()=>({fetch:async()=>{gpuReads++;return Response.json({connected:false});}})};
+  env.RELAY_TOKEN="test";
+  for(let i=0;i<28;i++)db.prepare("INSERT INTO accounts(subject,code,created) VALUES(?,?,?)")
+    .run("test"+i,"M"+String(i).padStart(11,"0"),1);
+  const users=await (await page("users")).text();
+  assert.match(users,/Next page/);
+  const after=users.match(/after=([a-zA-Z0-9_-]{12})/)[1];
+  assert.doesNotMatch(await (await page("users&after="+after)).text(),/Next page/);
+  assert.match(await (await page("alerts")).text(),/Alert history/);
+  assert.equal(gpuReads,0);
+  const ai=await (await page("ai")).text();
+  assert.match(ai,/GPU fallback/);
+  assert.equal(gpuReads,1);
+  for(const html of [ai,await (await page("alerts")).text(),await (await page("monitoring")).text()])
+    assert.doesNotMatch(html,/Account code|Disable access/);
+  assert.equal((await request("/beta/admin",owner,"op=gpuOn")).headers.get("Location"),"/beta/admin?tab=ai");
+  const change=await request("/beta/admin?tab=users&after="+after,owner,"op=disable&code=M00000000027&confirm=M00000000027");
+  assert.equal(change.headers.get("Location"),"/beta/admin?tab=users&after="+after);
 });
