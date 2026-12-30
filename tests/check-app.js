@@ -60,6 +60,7 @@ for (const name of [
   "habits",
   "personal",
   "training",
+  "help",
   "views",
   "editor",
   "coach-tools",

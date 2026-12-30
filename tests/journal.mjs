@@ -29,14 +29,45 @@ export async function checkJournal(page) {
   await page.keyboard.press("Escape");
   await page.click("#aboutShortcut");
   await page.waitForSelector("#aboutPanel[open]");
-  await page.click("#aboutPanel .close");
+  const help=page.locator("#aboutPanel");
+  for(const width of [320,390,1280]){
+    await page.setViewportSize({width,height:width===320?560:760});
+    await help.locator(".helpNav [data-help=Guide]").click();
+    assert(await help.locator("summary").count()>=20);
+    if (width===320 && process.env.ROUTINE_SCREEN)
+      await help.screenshot({path:process.env.ROUTINE_SCREEN+"guide.png"});
+    assert(await help.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    await help.locator("#helpSearch").fill("kg each");
+    assert.equal(await help.locator("summary").count(),1);
+    await help.locator("#helpSearch").fill("<img src=x>");
+    assert(await help.getByText(/No matches/).isVisible());
+    await help.locator("[data-help=Terms]").click();
+    assert.match(await help.innerText(),/legal rights/);
+    await help.locator("#helpResults").evaluate(e=>e.scrollTop=e.scrollHeight);
+    assert((await help.locator(".close").boundingBox()).y>=0);
+    await help.locator("[data-help=Tour]").click();
+    for(let i=1;i<=6;i++){
+      assert.match(await help.locator(".helpTour h3").innerText(),new RegExp(i+" of 6"));
+      if(i===3) assert(await help.locator(".tourArt svg").count()>=2);
+      await help.locator(".tourActions .primary").click();
+    }
+    await help.locator("[data-help=FAQ]").click();
+    assert(await help.locator("summary").count()>=15);
+  }
+  await page.setViewportSize(viewport);
+  await help.locator("[data-help=Tour]").click();
+  await help.locator("[data-jump=settings]").click();
+  assert.equal(await help.isVisible(),false);
+  assert(await page.locator("#settingsForm").isVisible());
+  await page.click(".nav[data-view=today]");
   await page.click("#coachButton");
   await page.fill("#prompt","Unsent draft");
   await page.click("#chatTools");
   assert(await page.locator("#coachOptions .reportPicker").isVisible());
   assert(await page.locator("#coachOptions #dictate").isVisible());
   await page.click("#coachOptions [data-about]");
-  await page.locator("#aboutPanel summary").filter({hasText:"journal"}).click();
+  await help.locator("[data-help=FAQ]").click();
+  await help.locator("summary").filter({hasText:"Can my companion read my journal?"}).click();
   await page.click('[data-explain="journal"]');
   assert.equal(await page.inputValue("#prompt"),"Unsent draft");
   assert.match(await page.innerText("#chatLog"),/stay out of automatic AI prompts/);
