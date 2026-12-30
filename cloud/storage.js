@@ -213,7 +213,7 @@ export async function store(req, env, user, sessionId) {
             .prepare(
               "INSERT INTO records(account,slot,revision,data) SELECT ?,?,?,? WHERE " +
                 active +
-                " AND (SELECT count(*) FROM records WHERE account=? AND slot NOT IN ('admin-email','support'))<5001 ON CONFLICT(account,slot) DO NOTHING RETURNING revision",
+                " AND (SELECT count(*) FROM records WHERE account=? AND slot NOT IN ('admin-email','support','terms'))<5001 ON CONFLICT(account,slot) DO NOTHING RETURNING revision",
             )
             .bind(code, slot, next, blob, code, sessionId, code)
             .first()
@@ -243,7 +243,7 @@ export async function store(req, env, user, sessionId) {
   }
   const days = await db
     .prepare(
-      "SELECT slot FROM records WHERE account=? AND slot NOT IN ('fitness','admin-email','support') ORDER BY slot DESC",
+      "SELECT slot FROM records WHERE account=? AND slot NOT IN ('fitness','admin-email','support','terms') ORDER BY slot DESC",
     )
     .bind(code)
     .all();

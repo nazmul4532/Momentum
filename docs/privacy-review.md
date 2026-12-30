@@ -8,7 +8,7 @@ Use the [public home page](https://momentum.nazlab.workers.dev/beta), [privacy p
 
 | What was checked | Evidence and conclusion |
 | --- | --- |
-| Sign-in | cloud/google.js requests openid, email and profile. cloud/worker.js issues an eight-hour session, creates an account on first login and can pass short-lived name suggestions. Google sign-in is independent of Drive backup authorization. |
+| Sign-in | cloud/google.js requests openid, email and profile. cloud/worker.js issues an eight-hour session, requires first-time users to agree before creating an account and can pass short-lived name suggestions. Google sign-in is independent of Drive backup authorization. |
 | Data in storage | cloud/storage.js and cloud/support.js encrypt content with service-controlled keys. The operator can decrypt it. Support retains a thread even in tab-only mode. No end-to-end confidentiality promise is appropriate. |
 | AI | cloud/browser.js builds context. Chat tools allow members to decline owner-PC processing when offered. Weight logs and journal entries are excluded from automatic prompts. Users can still type sensitive information. Check provider terms before changing models. |
 | Deletion and recovery | A request requires review. Disabling leaves records intact. Deletion removes live records. Retired usage totals, operational events and historical snapshots have separate lifetimes. See [recovery](recovery.md) before reopening a restored database. |
@@ -20,7 +20,7 @@ Use the [public home page](https://momentum.nazlab.workers.dev/beta), [privacy p
 2. **Sensitive information.** Treat health-related records as potentially sensitive. Map processing purposes to an applicable legal basis, document what optional choices cover and record consent versions where needed. Test withdrawal and review cross-border processing by Google, Cloudflare, the owner’s PC and any backup operator. Confirm ongoing requirements with Bangladesh counsel.
 3. **Contact and user rights.** Identify the responsible operator and establish a monitored contact that works without login. The signed-in support inbox cannot serve locked-out users. Define identity checks, handling times and escalation. A fitness export alone omits journal and account information. Never disclose account data based only on an account code.
 4. **Retention and incidents.** Confirm database recovery windows and backup deletion timelines. Three snapshots is a count, not a fixed erasure deadline. Keep deletion decisions available during recovery and test that deleted accounts do not return. Document breach escalation, user notification decisions and provider contacts.
-5. **Terms changes.** Save each release in Git. Before a new use of Google data, notify users and obtain any required fresh permission. The current login form does not create a per-user legal acceptance history.
+5. **Terms changes.** Save each release in Git. Before a new use of Google data, notify users and obtain any required fresh permission. New registrations store an encrypted receipt with the terms version and timestamp. Update signupVersion in cloud/worker.js when publishing revised terms. Older accounts have no retroactive receipt. Re-acceptance for material changes is a separate decision. A checkbox does not establish guardian authority or consent for optional data processing.
 
 ## References
 

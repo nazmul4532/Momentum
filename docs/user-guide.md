@@ -8,6 +8,8 @@ This guide uses Personal labels. For Cloud, see [which features and saves carry 
 
 Open the account menu, then **Profile → Edit profile**. First and last name are optional, each up to 40 characters. A nickname of up to 18 characters takes priority in the menu. A long name wraps in Profile and can be shortened visually in the header. These limits use browser text units, so some emoji count twice. Older display names remain until you choose a replacement. The Personal username is separate and stays at 3 to 32 characters.
 
+Choose **Continue with Google**. Returning Cloud users go straight to Momentum. New users have 15 minutes to review the terms, check the agreement box and choose **Create account**. Cancel to leave without registering.
+
 Cloud automatically fills in your first and last names during initial setup when Google provides them. Edit or clear them before saving. Personal can use names supplied during new Google family registration. Existing links and future sign-ins do not overwrite edits. No names are inferred from email addresses.
 
 Cloud uses Google authentication without another Momentum password. Consider enabling [Google two-step verification](https://support.google.com/accounts/answer/185839). Personal still supports password sign-in.

@@ -2,7 +2,7 @@
 
 [Cloud quick start](../README.md) · [How hosting works](../docs/public-deployment.md) · [Storage choices](../docs/editions.md)
 
-[Momentum Cloud](https://momentum.nazlab.workers.dev/) is live. The deployed Worker uses the shared training interface and a cloud-only browser adapter. Google sign-in creates an account without an invitation. The account menu shows a code under Cloud account. Choose cloud sync for cross-device progress, or tab-only use for temporary workouts. Cloud and Personal databases are independent. The shared dashboard includes Profile, workouts, Progress, Journal, reminders and Neko. The mobile web manifest uses the shared black headband mascot.
+[Momentum Cloud](https://momentum.nazlab.workers.dev/) is live. The deployed Worker uses the shared training interface and a cloud-only browser adapter. Google verifies the identity. First-time users accept the terms on a separate signup page. No invitation is required. The account menu shows a code under Cloud account. Choose cloud sync for cross-device progress, or tab-only use for temporary workouts. Cloud and Personal databases are independent. The shared dashboard includes Profile, workouts, Progress, Journal, reminders and Neko. The mobile web manifest uses the shared black headband mascot.
 
 Keep the checked-in configuration closed. The live configuration uses the ignored wrangler.local.jsonc, workers_dev enabled, previews disabled, the DB and AI bindings, both beta flags set to yes and hourly cleanup. Bind the SAVE_LIMIT rate limiter alongside the login and AI limits. Use that configuration explicitly for approved updates. Deploying the checked-in defaults over the live Worker would turn off service.
 

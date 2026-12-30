@@ -5,9 +5,9 @@ import { explain, event, markHost, record, sample, dashboard, rejected, deliver 
 import { cleanText, preferences, plainAnswer } from "./inference.js";
 export { GpuRelay } from "./relay.js";
 import { relay, signedHost } from "./relay.js";
-import { store, nameHints, saveMemberEmail } from "./storage.js";
+import { dataKey, seal, open, store, nameHints, saveMemberEmail } from "./storage.js";
 import { random, digest, loginUrl, exchange } from "./google.js";
-import { page, policyPage } from "./pages.js";
+import { page, policyPage, signupPage } from "./pages.js";
 import { adminPage, validTab, aiPanel } from "./admin.js";
 
 const hintCookie = "__Host-momentum-profile";
@@ -201,11 +201,79 @@ async function manageAccounts(req, env, url, actor) {
   return redirect(returnUrl);
 }
 
+// New identities get a short-lived encrypted registration cookie, never a session.
+const signupVersion = "2026-12-30.2";
+const signupScope = "signup/"+signupVersion;
+
+async function beginSignup(env, subject, hints, contact) {
+  const payload = await seal(await dataKey(env),signupScope,JSON.stringify({subject,hints,contact}));
+  const pending = btoa(String.fromCharCode(...payload));
+  await env.DB.prepare("INSERT INTO flows(id,expires) VALUES(?,?)")
+    .bind(await digest(signupScope+pending),now()+900).run();
+  return redirect("/beta/signup",[cookie(flow,pending,900)]);
+}
+
+async function signup(req, env) {
+  const pending = readCookie(req,flow);
+  const expired = () => redirect("/beta?expired=1",[cookie(flow,"",0)]);
+  if (!pending || pending.length>3600) return expired();
+  const id = await digest(signupScope+pending);
+  const found = await env.DB.prepare("SELECT id FROM flows WHERE id=? AND expires>?").bind(id,now()).first();
+  if (!found) return expired();
+  const key = await dataKey(env);
+  const bytes = Uint8Array.from(atob(pending), c=>c.charCodeAt(0));
+  const {subject,contact,hints} = JSON.parse(await open(key,signupScope,{data:bytes}));
+  const display = (error="")=>reply(error?400:200,signupPage(id,contact.email,error));
+  if (req.method==="GET") return display();
+  const form = await readForm(req);
+  if (form instanceof Response) return form;
+  // Bind the visible account and terms version to this form across tabs.
+  if (form.get("registration")!==id) return redirect("/beta/signup");
+  if (form.get("action")==="cancel") {
+    await env.DB.prepare("DELETE FROM flows WHERE id=?").bind(id).run();
+    return redirect("/beta",[cookie(flow,"",0)]);
+  }
+  if (form.getAll("agree").length!==1 || form.get("agree")!=="yes")
+    return display("Read and accept the terms to create your account.");
+  const consumed = await env.DB.prepare("DELETE FROM flows WHERE id=? AND expires>? RETURNING id").bind(id,now()).first();
+  if (!consumed) return expired();
+  const code = random().slice(0,12), accepted = now();
+  const receipt = await seal(key,code+"/terms",JSON.stringify({version:signupVersion,accepted}));
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO accounts(subject,code,created) VALUES(?,?,?) ON CONFLICT(subject) DO NOTHING")
+      .bind(subject,code,accepted),
+    env.DB.prepare("INSERT INTO records(account,slot,revision,data) SELECT code,'terms',1,? FROM accounts WHERE subject=? AND code=?")
+      .bind(receipt,subject,code)
+  ]);
+  return issueSession(env,subject,hints,contact);
+}
+
+async function issueSession(env,subject,hints,contact) {
+  const token = random();
+  const issued = await env.DB.prepare(
+    "INSERT INTO sessions(id,subject,expires) SELECT ?,subject,? FROM accounts WHERE subject=? AND disabled=0 RETURNING id",
+  )
+    .bind(await digest(token), now() + 28800, subject)
+    .first();
+  if (!issued)
+    return reply(
+      403,
+      page(false, false, "Access disabled. Contact the administrator."),
+      [cookie(flow, "", 0)],
+    );
+  if (subject !== env.ADMIN_SUBJECT) await saveMemberEmail(env, issued.id, contact.email);
+  const cookies = [cookie(flow, "", 0), cookie(session, token, 28800)];
+  if (env.DATA_KEY && (hints?.firstName || hints?.lastName))
+    cookies.push(cookie(hintCookie, await nameHints(env, token, hints, true), 120));
+  return redirect("/", cookies);
+}
+
 async function beta(req, env, url, identify) {
   if (
     ![
       "/beta",
       "/beta/login",
+      "/beta/signup",
       "/beta/callback",
       "/beta/ask",
       "/beta/logout",
@@ -243,6 +311,7 @@ async function beta(req, env, url, identify) {
     )
       return reply(415);
   } else if (req.method !== "GET") return reply(405);
+  if (path === "/beta/signup") return signup(req,env);
   if (path === "/beta/login" || path === "/beta/callback") {
     const key = await digest(
       "edge:" + (req.headers.get("CF-Connecting-IP") || "unknown"),
@@ -308,28 +377,9 @@ async function beta(req, env, url, identify) {
       );
     }
     if (!valid(subject)) return failed();
-    const token = random();
-    await env.DB.prepare(
-      "INSERT INTO accounts(subject,code,created) VALUES(?,?,?) ON CONFLICT(subject) DO NOTHING",
-    )
-      .bind(subject, random().slice(0, 12), now())
-      .run();
-    const issued = await env.DB.prepare(
-      "INSERT INTO sessions(id,subject,expires) SELECT ?,subject,? FROM accounts WHERE subject=? AND disabled=0 RETURNING id",
-    )
-      .bind(await digest(token), now() + 28800, subject)
-      .first();
-    if (!issued)
-      return reply(
-        403,
-        page(false, false, "Access disabled. Contact the administrator."),
-        [cookie(flow, "", 0)],
-      );
-    if (subject !== env.ADMIN_SUBJECT) await saveMemberEmail(env, issued.id, contact.email);
-    const cookies = [cookie(flow, "", 0), cookie(session, token, 28800)];
-    if (env.DATA_KEY && (hints?.firstName || hints?.lastName))
-      cookies.push(cookie(hintCookie, await nameHints(env, token, hints, true), 120));
-    return redirect("/", cookies);
+    const known=await env.DB.prepare("SELECT code FROM accounts WHERE subject=?").bind(subject).first();
+    if (!known) return beginSignup(env,subject,hints,contact);
+    return issueSession(env,subject,hints,contact);
   }
   const user = await currentUser(req, env);
   const admin = !!user && user.subject === env.ADMIN_SUBJECT;
@@ -344,7 +394,7 @@ async function beta(req, env, url, identify) {
       page(
         !!user,
         aiOn(env),
-        url.searchParams.has("retry")
+        url.searchParams.has("expired") ? "Signup expired. Continue with Google to restart." : url.searchParams.has("retry")
           ? "Sign-in didn’t finish. Please try again. Reference " +
               (/^[CGKV][1-6]$/.test(url.searchParams.get("retry"))
                 ? url.searchParams.get("retry")

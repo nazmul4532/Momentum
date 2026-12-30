@@ -6,7 +6,7 @@ Momentum Cloud is the hosted fitness companion. It runs in your browser on a pho
 
 ## Start and keep your progress
 
-1. Sign in with Google. New Cloud accounts register automatically.
+1. Sign in with Google. New users review the terms and select Create account. Returning users go straight to the app.
 2. Choose **Sync my progress** to keep workouts, weight, habits, settings, saved memories and journal entries across devices. **Use this tab only** clears temporary work on reload. You can enable sync from the banner before leaving.
 3. Open **Today** and choose **Begin workout**. After finishing, select **Save note** for any workout note. Journal entries autosave separately.
 4. Check **Cloud account** in the top-right menu for **Synced** before switching devices. Use the same Google account on the other device. Work on one device at a time.

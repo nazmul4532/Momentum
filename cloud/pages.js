@@ -4,6 +4,34 @@ export const escapeText = (text) =>
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
+const authStyle = `*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:linear-gradient(150deg,#191c3a 10%,#544fa4 68%,#8fbcd5);font:15px/1.5 var(--ui-font, system-ui);color:#1c203f;padding:52px 18px 22px}main{background:#fff;border-radius:24px;box-shadow:0 16px 55px #14132d40;position:relative;padding:clamp(24px,6vw,38px);width:min(440px,100%)}img{position:absolute;right:20px;top:-44px;width:90px}strong{letter-spacing:.1em;text-transform:uppercase;color:#6556bc;font-size:11px}h1{font-size:30px;margin:14px 0 4px;letter-spacing:-.04em}p{margin:0 0 20px;color:#575e79}button{font:inherit;font-weight:650;width:100%;padding:14px;background:#604bd9;color:white;border:none;border-radius:13px;cursor:pointer}summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700}details[open]{margin-bottom:16px}h3{font-size:1rem;margin-bottom:5px}button:hover{background:#513cc4}a{color:inherit}small a{display:inline-block;padding:10px 3px}small{display:block;font-size:.875rem;margin-top:10px;color:#596179}p[role]{color:#b52b46}@media(prefers-color-scheme:dark){main{background:#1d2139;color:#fafaff}strong{color:#c7bbff}p,small{color:#c3c8dc}p[role]{color:#ffb3c2}}`;
+export function signupPage(registration,email,error) {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1"><title>Momentum</title>
+  <link rel="stylesheet" href="/font.css"><link rel="icon" href="/buddy.svg">
+  <style>${authStyle}
+  main{width:min(570px,100%);padding-bottom:18px}h1{font-size:1.65rem}
+  h2{font-size:1.1rem;margin-bottom:6px}h3{margin:16px 0 3px}
+  article{font-size:.94rem;border-block:1px solid #8885;padding:4px 0 16px;margin:14px 0}
+  article p{margin:0}label{display:flex;align-items:center;gap:12px;min-height:48px;cursor:pointer;margin:8px 0}
+  input{accent-color:#6753db;width:22px;height:22px;flex:none;margin:0}
+  .cancel,.cancel:hover{background:transparent;color:inherit;font-weight:500}
+  .identity{overflow-wrap:anywhere;margin-bottom:8px}
+  </style></head><body><main><img src="/buddy.svg" alt=""><strong>Momentum · Signup</strong>
+  <h1>Create your account</h1>
+  ${email?'<p class="identity">'+escapeText(email)+'</p>':""}
+  <article><h2>Terms of Use</h2><p>Revised ${termsDate}</p>
+  ${termsSections(true).map(([heading,copy])=>`<h3>${escapeText(heading)}</h3><p>${escapeText(copy)}</p>`).join("")}</article>
+  <a href="/privacy" target="_blank" rel="noopener">Privacy policy ↗</a>
+  <form method="post" action="/beta/signup" autocomplete="off">
+  <input type="hidden" name="registration" value="${registration}">
+  ${error?'<p role="alert">'+escapeText(error)+'</p>':""}
+  <label><input type="checkbox" name="agree" value="yes" required>I’ve read and agree to the Terms of Use.</label>
+  <button type="submit">Create account</button>
+  <button class="cancel" type="submit" name="action" value="cancel" formnovalidate>Cancel and return to sign-in</button>
+  </form></main></body></html>`;
+}
+
 export function page(
   signed,
   enabled,
@@ -14,15 +42,14 @@ export function page(
 ) {
   if (!signed)
     return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Momentum</title><link rel="stylesheet" href="/font.css"><link rel="icon" href="/buddy.svg">
-  <style>*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:linear-gradient(150deg,#191c3a 10%,#544fa4 68%,#8fbcd5);font:15px/1.5 var(--ui-font, system-ui);color:#1c203f;padding:52px 18px 22px}main{background:#fff;border-radius:24px;box-shadow:0 16px 55px #14132d40;position:relative;padding:clamp(24px,6vw,38px);width:min(440px,100%)}img{position:absolute;right:20px;top:-44px;width:90px}strong{letter-spacing:.1em;text-transform:uppercase;color:#6556bc;font-size:11px}h1{font-size:30px;margin:14px 0 4px;letter-spacing:-.04em}p{margin:0 0 20px;color:#575e79}button{font:inherit;font-weight:650;width:100%;padding:14px;background:#604bd9;color:white;border:none;border-radius:13px;cursor:pointer}summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700}details[open]{margin-bottom:16px}h3{font-size:1rem;margin-bottom:5px}button:hover{background:#513cc4}a{color:inherit}small{display:block;margin-top:16px;color:#596179}p[role]{color:#b52b46}@media(prefers-color-scheme:dark){main{background:#1d2139;color:#fafaff}strong{color:#c7bbff}p,small{color:#c3c8dc}p[role]{color:#ffb3c2}}</style></head>
-  <body><main><img src="/buddy.svg" alt=""><strong>Momentum · Home fitness</strong><h1>Welcome to Momentum</h1>
-  <p>Plan workouts, follow exercise guides, track habits and keep a journal. AI coaching is optional.</p>
-  <details><summary>Terms of Use</summary><p>Revised ${termsDate}</p>
-  ${termsSections(true).map(([heading,copy])=>`<h3>${escapeText(heading)}</h3><p>${escapeText(copy)}</p>`).join("")}</details>
-  <p>By continuing, you agree to the <a href="/terms">Terms of Use</a>. Read the <a href="/privacy">privacy policy</a> before signing in. Google shares your name and verified email.</p>
+  <style>${authStyle}</style></head>
+  <body><main><img src="/buddy.svg" alt=""><strong>Home fitness</strong><h1>Momentum</h1>
+  <p>Plan workouts, track habits and keep a journal with optional AI coaching.</p>
   ${notice ? '<p role="alert">' + escapeText(notice) + "</p>" : ""}
   <form method="post" action="/beta/login"><button class="primary">Continue with Google</button></form>
-  <small>The site admin can see your verified Google email to manage access, even if you train in this tab only.</small></main></body></html>`;
+  <small>New here? You’ll review the terms before joining.</small>
+  <small>Google shares your name and verified email. The admin can see your email.</small>
+  <small><a href="/terms">Terms of Use</a> · <a href="/privacy">Privacy policy</a></small></main></body></html>`;
   const form = enabled
     ? `<h1>Ask a question</h1><p>Get a short explanation or a workout idea.</p>
  <form action="/beta/ask" method="post"><label for="question">Your training question</label>
@@ -49,7 +76,7 @@ ${notice ? '<p role="alert">' + escapeText(notice) + "</p>" : ""}
 // Public without a session. Keep this page independent of account and AI services.
 const privacy = [
   ["Who operates Momentum", "The Momentum Cloud site owner operates this fitness service and manages accounts. This notice covers the Cloud edition. Personal runs separately on its host PC."],
-  ["Google sign-in", "Google supplies an account identifier, verified email when available and profile information. We use a derived identifier to recognize you, encrypt the email for account administration and support, and use given and family names to suggest an editable profile. We also store a generated account code, creation time and access status. App sign-in does not grant access to Gmail messages or Drive files."],
+  ["Google sign-in", "Google supplies an account identifier, verified email when available and profile information. We use a derived identifier to recognize you, encrypt the email for account administration and support, and use given and family names to suggest an editable profile. First-time signup uses a temporary encrypted cookie for up to 15 minutes. When you join we store an account code, creation time, access status and the accepted terms version and time. App sign-in does not grant access to Gmail messages or Drive files."],
   ["Cookies and security", "Essential cookies protect the Google sign-in flow, pass short-lived profile suggestions and keep you signed in for up to eight hours. We use request information such as IP addresses for abuse prevention. Daily usage counters enforce limits. Our service event log covers approximately 48 hours of operational data. Aggregate alerts can be sent to the operator through Microsoft Teams."],
   ["Your records", "Cloud sync stores your profile, preferences, workouts, notes, habits, check-ins, weight, journal revisions and saved memories when you use those features. These records can reveal health information. Leave optional fields blank if you prefer. Tab-only progress can disappear on reload. Tab-only mode still uses an account, security checks, support storage and any online features you choose."],
   ["AI and speech", "Cloudflare processes AI requests. Context can include recent questions, the last AI reply, training preferences, available weights, workout constraints, buddy settings, enabled memories and, if enabled, goal names and energy. Journal text and body weight logs are excluded from automatic prompts. Anything you type into chat can be processed. Your browser may send speech to its voice service."],

@@ -7,7 +7,7 @@ The public site runs on Cloudflare Workers with a dedicated Google client, D1 da
 ## From sign-in to a saved workout
 
 1. **Browser.** The Worker handles requests before static assets. It serves public branding and sign-in, checks sessions for protected files and delivers the shared dashboard with Cloud account controls.
-2. **Google.** Sign-in starts at `/beta/login`. Google returns to `/beta/callback`. The Worker verifies the identity, registers new accounts automatically and issues an eight-hour session. Renewing a session does not reset progress.
+2. **Google.** Sign-in starts at `/beta/login`. Google returns to `/beta/callback`. The Worker issues an eight-hour session to returning users. First-time users continue to `/beta/signup` with an encrypted cookie and single-use registration valid for 15 minutes. The account and acceptance receipt are created together only after explicit agreement. Renewing a session does not reset progress.
 3. **Storage.** The browser requests existing data at `/beta/store`. A saved fitness record enables sync automatically. Otherwise the user chooses sync or temporary tab use. The server identifies the account by session. A tab's account code is a consistency check only.
 4. **Coaching.** Requests to `/beta/ask` use Gemma 4 on Workers AI when available. The browser validates workout blocks and equipment. The administrator controls whether members can opt in to host processing during outages. Regular members receive no per-request hardware status. The privacy FAQ identifies the processing service.
 5. **Administration.** A separately configured admin manages accounts at `/beta/admin`. Disabling revokes sessions and preserves records. Deleting removes live account data, sessions and personal counters. An aggregate daily count remains. Later registration starts fresh.
@@ -21,6 +21,7 @@ See the [privacy review and Google branding checklist](privacy-review.md).
 | Account | Pseudonymous Google identifier, account code, creation time, disabled status and encrypted verified email when available |
 | Fitness | One encrypted snapshot of profile, training days, weights and personal settings, including habits, notes and saved memories |
 | Diary | One encrypted record per date with its own revision, current entry and up to five earlier versions |
+| Terms | Encrypted signup receipt with version and acceptance time for new accounts |
 | Support | One encrypted thread per account, including tab-only users. Replaced after reply or expired 30 days after its last update |
 | Operations | Sign-in flows, sessions and AI counters |
 
@@ -28,7 +29,7 @@ The Worker encrypts fitness and diary contents with AES-GCM bound to account and
 
 Fitness writes start on change. Cloud also checks on returning to the tab and about every two minutes while visible. Conflicts can occur even for different workout dates because fitness saves share a revision. Journal conflicts are per date. Follow the [device handoff steps](editions.md#before-switching-devices).
 
-**Capacity.** The handler accepts up to 900,000 bytes per storage request and 5,001 training and journal records per account including the fitness snapshot, excluding support and admin email. Each diary entry allows 20,000 UTF-16 code units. A long training history can eventually exceed the request limit because the whole fitness snapshot travels on save. Monitor payload size and split history into smaller records before reaching that limit.
+**Capacity.** The handler accepts up to 900,000 bytes per storage request and 5,001 training and journal records per account including the fitness snapshot, excluding support, terms receipts and admin email. Each diary entry allows 20,000 UTF-16 code units. A long training history can eventually exceed the request limit because the whole fitness snapshot travels on save. Monitor payload size and split history into smaller records before reaching that limit.
 
 ## AI and availability
 

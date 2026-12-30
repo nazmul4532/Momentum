@@ -12,6 +12,7 @@ export function harness(identity, database = ":memory:") {
   db.exec(readFileSync(new URL("schema.sql", import.meta.url), "utf8"));
   db.exec(readFileSync(new URL("monitor.sql", import.meta.url), "utf8"));
   const env = {
+    DATA_KEY:Buffer.alloc(32,11).toString("base64"),
     BETA_ENABLED: "yes",
 
     ORIGIN: origin,
@@ -78,9 +79,16 @@ export function harness(identity, database = ":memory:") {
       cookie,
     };
   }
+  async function finish(response) {
+    if (response.headers.get("Location")!=="/beta/signup") return response;
+    const cookie=response.headers.get("set-cookie").split(";")[0];
+    const html=await (await request("/beta/signup",cookie)).text();
+    const registration=html.match(/name="registration" value="([^"]+)"/)[1];
+    return request("/beta/signup",cookie,"agree=yes&registration="+registration);
+  }
   async function login(id) {
     const { path, cookie } = await start();
-    const response = await request(path + id, cookie);
+    const response = await finish(await request(path + id, cookie));
     assert.equal(response.headers.get("Location"), "/");
     const line = response.headers.getSetCookie()[1];
     assert.match(line, /Secure; Path=\/; HttpOnly; SameSite=Lax/);
@@ -88,5 +96,5 @@ export function harness(identity, database = ":memory:") {
   }
   const ask = (id, text = "test") =>
     request("/beta/ask", id, "question=" + encodeURIComponent(text));
-  return { db, env, worker, request, start, login, ask };
+  return { db, env, worker, request, start, login, finish, ask };
 }

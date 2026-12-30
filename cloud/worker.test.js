@@ -7,13 +7,11 @@ import {harness,origin,ok} from "./fixtures.js";
 import {page} from "./pages.js";
 import {termsDate, termsSections} from "../web/terms.mjs";
 
-test("sign-in shows the current Cloud terms before Google authorization", () => {
+test("returning sign-in keeps legal links without a registration form", () => {
   const html = page(false, true);
-  assert(html.includes(termsDate));
-  assert(html.indexOf("Terms of Use") < html.indexOf("Continue with Google"));
-  for (const [heading] of termsSections(true)) assert(html.includes(heading));
-  assert.match(html, /verified email/);
-  assert.doesNotMatch(html, /The host PC stores account/);
+  assert.match(html,/Continue with Google/);
+  assert.match(html,/verified email/);
+  assert.doesNotMatch(html,/type="checkbox"|<details>|By continuing/);
 });
 
 test("signed synthetic Google token checks issuer, audience, age, nonce and subject", async () => {
@@ -71,7 +69,7 @@ test("session bound flow, single use, expiry and account-scoped logout", async (
     (await callback(b.cookie)).headers.get("Location"),
     "/beta?retry=1",
   );
-  assert.equal((await callback(a.cookie)).headers.get("Location"), "/");
+  assert.equal((await callback(a.cookie)).headers.get("Location"), "/beta/signup");
   assert.equal(
     (await callback(a.cookie)).headers.get("Location"),
     "/beta?retry=1",
@@ -375,7 +373,7 @@ test("encrypted saves, revision conflicts, diary isolation, disable and erasure"
   );
   assert.deepEqual(
     db
-      .prepare("SELECT account FROM records")
+      .prepare("SELECT account FROM records WHERE slot!='terms'")
       .all()
       .map((r) => r.account),
     [second],
@@ -416,7 +414,7 @@ test("Legacy routing headers are restricted to the administrator",async()=>{
 });
 
 test("Google name hints are automatic, temporary and session bound", async()=>{
-  const {env,request,login}=harness(async (_env,code,v,n,hints)=>{
+  const {env,request,login,finish}=harness(async (_env,code,v,n,hints)=>{
     if(hints) Object.assign(hints,{firstName:"Sam",lastName:"Roy"});
     return digest("synthetic:"+code);
   });
@@ -428,7 +426,7 @@ test("Google name hints are automatic, temporary and session bound", async()=>{
   assert.equal(params.get("scope"),"openid email profile");
   const result=await request("/beta/callback?state="+params.get("state")+"&code=test",
     first.headers.get("Set-Cookie").split(";")[0]);
-  const [,session,hint]=result.headers.getSetCookie().map(c=>c.split(";")[0]);
+  const [,session,hint]=(await finish(result)).headers.getSetCookie().map(c=>c.split(";")[0]);
   assert.ok(hint && !hint.includes("Sam"));
   const response=await request("/",session+"; "+hint);
   assert.equal(JSON.parse(decodeURIComponent(await response.text())).firstName,"Sam");
@@ -498,7 +496,7 @@ test("verified email backfills only on sign-in and stays in admin", async () => 
   const member = await login("member");
   assert.equal((await request("/beta/admin", member)).status, 403);
   assert.match(await page(), /member@example.org/);
-  const record = db.prepare("SELECT data FROM records WHERE account=?");
+  const record = db.prepare("SELECT data FROM records WHERE account=? AND slot='admin-email'");
   assert.ok(!Buffer.from(record.get(code).data).includes(email));
   const response = await request("/beta/store",member,JSON.stringify({kind:"diary",day:"2026-12-30"}),
     {"X-Momentum-Account":code,"Content-Type":"application/json"});
@@ -1014,4 +1012,43 @@ test("legal pages are public without a Google session and set no cookies",async(
     } else for(const [heading] of termsSections(true)) assert(html.includes(heading));
     assert.equal((await request(path,"test","")).status,405);
   }
+});
+
+test("only an explicit, current registration creates a new account and terms receipt",async()=>{
+  const {start,request,db,env}=harness();
+  const signup="/beta/signup";
+  async function google(name){
+    const flow=await start();
+    return request(flow.path+name,flow.cookie);
+  }
+  async function registration(name){
+    const result=await google(name);
+    assert.equal(result.headers.get("location"),signup);
+    const cookie=result.headers.get("set-cookie").split(";")[0];
+    const html=await (await request(signup,cookie)).text();
+    for(const [heading] of termsSections(true)) assert(html.includes(heading));
+    assert.match(html,/type="checkbox" name="agree" value="yes" required/);
+    return {cookie,body:"registration="+html.match(/name="registration" value="([^"]+)"/)[1]};
+  }
+  const a=await registration("new"),b=await registration("cancel");
+  assert.equal((await request(signup,a.cookie,a.body)).status,400);
+  assert.equal((await request(signup,a.cookie,a.body+"&agree=yes&agree=no")).status,400);
+  assert.equal((await request(signup,b.cookie,a.body+"&agree=yes")).headers.get("location"),signup);
+  assert.equal((await request(signup,b.cookie,b.body+"&action=cancel")).headers.get("location"),"/beta");
+  const submit=r=>request(signup,r.cookie,r.body+"&agree=yes");
+  assert.match((await submit(b)).headers.get("location"),/expired/);
+  db.exec("UPDATE flows SET expires=0");
+  assert.match((await submit(a)).headers.get("location"),/expired/);
+  for (const table of ["accounts","records","sessions"])
+    assert.equal(db.prepare("SELECT count(*) AS n FROM "+table).get().n,0);
+  const approved=await registration("new");
+  assert.equal((await submit(approved)).headers.get("location"),"/");
+  assert.match((await submit(approved)).headers.get("location"),/expired/);
+  const {open,dataKey}=await import("./storage.js");
+  const receipt=db.prepare("SELECT account,data FROM records WHERE slot='terms'").get();
+  const record=JSON.parse(await open(await dataKey(env),receipt.account+"/terms",receipt));
+  assert.equal(record.accepted,db.prepare("SELECT created FROM accounts").get().created);
+  assert.ok(record.version);
+  assert.equal((await google("new")).headers.get("location"),"/");
+  assert.equal(db.prepare("SELECT count(*) n FROM records WHERE slot='terms'").get().n,1);
 });

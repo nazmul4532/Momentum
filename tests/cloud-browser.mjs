@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import {harness,origin} from "../cloud/fixtures.js";
 import {digest} from "../cloud/google.js";
 
-const {db,env,login,worker,start} = harness(async (_, id, verifier, nonce, hints, contact) => {
+const {db,env,login,worker,start,finish} = harness(async (_, id, verifier, nonce, hints, contact) => {
   if (id.startsWith("member")) contact.email=id+"@example.org";
   if (id === "owner") Object.assign(hints, {firstName:"Sam", lastName:"Roy"});
   return digest("synthetic:" + id);
@@ -25,7 +25,7 @@ env.ASSETS = {fetch:async req=>{
 }};
 async function ownerLogin() {
   const flow = await start();
-  const signed = await worker.fetch(new Request(origin + flow.path + "owner", {headers:{cookie:flow.cookie}}), env);
+  const signed = await finish(await worker.fetch(new Request(origin + flow.path + "owner", {headers:{cookie:flow.cookie}}), env));
   return signed.headers.getSetCookie().slice(1).map(c=>c.split(";")[0]).join("; ");
 }
 let cookie = await ownerLogin();
@@ -46,6 +46,20 @@ try{
       res=await worker.fetch(new Request(origin+"/beta/admin?tab=support",{headers:{cookie}}),env);
     await route.fulfill({status:res.status,headers:Object.fromEntries(res.headers),body:Buffer.from(await res.arrayBuffer())});
   });
+  const flow=await start();
+  const pending=await worker.fetch(new Request(origin+flow.path+"signup-test",{headers:{cookie:flow.cookie}}),env);
+  const pendingCookie=pending.headers.get("set-cookie").split(";")[0];
+  const html=await (await worker.fetch(new Request(origin+"/beta/signup",{headers:{cookie:pendingCookie}}),env)).text();
+  for (const width of [320,390,1280]) {
+    await p.setViewportSize({width,height:740});
+    await p.setContent(html);
+    const agreement=p.locator("[name=agree]");
+    assert.equal(await agreement.isChecked(),false);
+    assert.equal(await p.evaluate(()=>document.querySelector("form").checkValidity()),false);
+    await agreement.check();
+    assert(await p.evaluate(()=>document.querySelector("form").checkValidity() && document.documentElement.scrollWidth<=innerWidth+1));
+  }
+  await p.setViewportSize({width:360,height:740});
   await p.goto(origin);
   const setup=async(edit=false)=>{
     await p.click("#tabOnly");
