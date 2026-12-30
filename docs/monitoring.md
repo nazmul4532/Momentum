@@ -2,6 +2,8 @@
 
 [Admin](https://momentum.nazlab.workers.dev/beta/admin) · [Hosting](public-deployment.md) · [Recovery](recovery.md#cloud-archives)
 
+[Observability plan and proposed thresholds](observability-plan.md)
+
 ## Investigate a Teams alert
 
 Choose **Open monitoring** while signed in as the Cloud admin. This opens the service log from one hour before the incident check through 15 minutes after it, limited to available history. The chart still covers the selected 24 or 48 hours. Mixed alerts open all services around the latest change. For a single rule use **Alert history → View incident log**. Select **Show full log** to widen the time range. If the incident has expired the page shows recent events with a notice. Delivery history lasts 30 days.
@@ -25,9 +27,9 @@ The Cloud Admin tabs have separate addresses. Only the administrator can open th
 | Tab | Purpose |
 | --- | --- |
 | [Monitoring](https://momentum.nazlab.workers.dev/beta/admin?tab=monitoring) | Check service health, response times and backup verification. |
-| [Users](https://momentum.nazlab.workers.dev/beta/admin?tab=users) | Identify a member by verified email or account code and manage access. |
-| [AI & GPU](https://momentum.nazlab.workers.dev/beta/admin?tab=ai) | Review the daily budget, manage fallback and test the host. |
 | [Alerts](https://momentum.nazlab.workers.dev/beta/admin?tab=alerts) | Review active issues, rules, notification channels and incident history. |
+| [AI & GPU](https://momentum.nazlab.workers.dev/beta/admin?tab=ai) | Review the daily budget, manage fallback and test the host. |
+| [Users](https://momentum.nazlab.workers.dev/beta/admin?tab=users) | Identify a member by verified email or account code and manage access. |
 
 Open **Admin → Monitoring**. Reload for current numbers. All displayed times are in Dhaka. The first check can take a full interval after a deployment.
 
