@@ -129,7 +129,7 @@ function welcomePrivacy() {
     </details>
     ${settingToggle("daily", p.remind, "Daily reminder", "Check-ins, workouts, habits and a Sunday recap.")}
     <label id="welcomeTime" ${p.remind ? "" : "hidden"}>Local time <input type="time" name="time" required value="${p.remind || "19:00"}"></label>
-    <p>Plans use recent training. Change these choices in Settings.</p>
+    <p>Plans use recent training.</p>
     </div>
     <footer><button type="button" class="secondary" id="privacySkip">Keep current settings</button><button class="primary">Save choices</button></footer></form>`;
   const form = d.querySelector("form");

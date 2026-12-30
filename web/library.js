@@ -118,7 +118,7 @@ function openLibrary() {
       shelf === "Push-ups"
         ? "Choose one to practise. Start at the wall for less load, or try tabletop on a mat. Use a stable, fixed support for inclines."
         : shelf === "Weight options"
-          ? "Open a movement to compare weighted and bodyweight versions. You can also swap it in Edit routine."
+          ? "Compare variations or swap in Edit routine."
           : "";
     note.hidden = !note.textContent;
     const matches = shelves[shelf];
