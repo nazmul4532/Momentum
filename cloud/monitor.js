@@ -66,16 +66,49 @@ const channels = env => ({
   teams: Boolean(env.TEAMS_WEBHOOK)
 });
 
-export async function deliver(env,channel,message,send=fetch) {
+const guidance = {
+  host: ["GPU connection", "Check the helper and PC connection in AI & GPU."],
+  failover: ["GPU failures", "Check host availability and recent failed requests."],
+  security: ["Access rejections", "Review denied events in Monitoring for unusual bursts."],
+  errors: ["Service failures", "Filter the service log by Issues to locate the failing service."],
+  slow: ["Slow AI replies", "Review AI latency and host availability."],
+  busy: ["Sustained GPU use", "Check host utilization and pause fallback if needed."],
+  limits: ["Rate limiting", "Compare throttling with request volume in Monitoring."],
+  quota: ["AI budget", "Check remaining capacity in AI & GPU before the UTC reset."],
+  backup: ["Cloud backup", "Check the Windows backup task and last verified snapshot."],
+  drive: ["Drive backup", "Check the Google trigger and latest snapshot verification."]
+};
+
+function teamsCard(env,message,incident) {
+  const line=(text,style={})=>({type:"TextBlock",wrap:true,text,...style});
+  const card={type:"AdaptiveCard",version:"1.2",body:[line(message)]};
+  if (incident) {
+    const {changes,t}=incident;
+    const active=changes.filter(x=>x.active).length;
+    card.body=[line("Momentum Cloud · "+(active ? active+" active in this update" : "Recovery"),{weight:"Bolder",size:"Medium"}),
+      line(stamp(t)+" Dhaka",{isSubtle:true,spacing:"Small"})];
+    for(const {kind,active,time} of changes) {
+      const [title,action]=guidance[kind];
+      const urgent=["backup","drive","errors","security"].includes(kind);
+      const status=!active?"Resolved":urgent?"High":"Warning";
+      card.body.push(line(status+" · "+title,{separator:true,weight:"Bolder",color:!active?"Good":urgent?"Attention":"Warning"}),
+        line((active?"Trigger: ":"Cleared: ")+rules[kind],{spacing:"Small"}),
+        line(stamp(time)+" Dhaka",{isSubtle:true,spacing:"Small"}));
+      if(active) card.body.push(line("Next step: "+action,{spacing:"Small"}));
+    }
+    card.actions=[{type:"Action.OpenUrl",title:"Review alerts",url:env.ORIGIN+"/beta/admin?tab=alerts"}];
+  }
+  return {type:"message",attachments:[{contentType:"application/vnd.microsoft.card.adaptive",contentUrl:null,content:card}]};
+}
+
+export async function deliver(env,channel,message,send=fetch,incident) {
   const email = channel==="email";
   const url = new URL(email ? "https://api.resend.com/emails" : env.TEAMS_WEBHOOK);
   if (!email && (url.protocol!=="https:" || url.username || url.password || url.port ||
       !/\.(?:logic\.azure\.com|environment\.api\.powerplatform\.com)$/.test(url.hostname)))
     throw Error("Invalid Teams endpoint");
   const body=email ? {from:"Momentum <onboarding@resend.dev>",to:[env.ALERT_EMAIL],
-    subject:"Momentum Cloud alert",text:message} : {
-    type:"message", attachments:[{contentType:"application/vnd.microsoft.card.adaptive",
-      content:{type:"AdaptiveCard",version:"1.2",body:[{type:"TextBlock",wrap:true,text:message}]}}]};
+    subject:"Momentum Cloud alert",text:message} : teamsCard(env,message,incident);
   const response=await send(url,{method:"POST",redirect:"error",signal:AbortSignal.timeout(6000),
     headers:{"Content-Type":"application/json",...(email?{Authorization:"Bearer "+env.RESEND_API_KEY}:{})},
     body:JSON.stringify(body)});
@@ -137,7 +170,7 @@ export async function sample(env,t=now(),send=fetch) {
     const message=changes.map(x=>(x.active?"Alert":"Resolved")+" · "+rules[x.kind]).join("\n")+
       "\n"+stamp(t)+" Dhaka\n"+env.ORIGIN+"/beta/admin";
     let ok=false;
-    try { await deliver(env,channel,message,send); ok=true; } catch {}
+    try { await deliver(env,channel,message,send,{changes,t}); ok=true; } catch {}
     await db.batch(changes.map(x=>db.prepare(`UPDATE service_events SET ${channel}=? WHERE id=?`)
       .bind(ok?"sent":end-x.time>=1800?"failed":"retry",x.id)));
   }

@@ -61,6 +61,10 @@ To disconnect, disable the script trigger, revoke its Google authorization, remo
 
 ## Teams
 
+Every 15 minutes the Worker batches new incidents and recoveries into one Adaptive Card. Each item includes the rule, Dhaka time and severity. High priority covers failed backup checks, repeated access denials and service failures. Warnings cover GPU availability, latency, usage and limits. Active items include a suggested response. The Review alerts button opens the authenticated Admin page. Cards exclude user content, addresses and account identifiers.
+
+Unchanged conditions stay quiet. Failed deliveries get up to two more attempts on successive checks while the event is current. A sent status means the webhook accepted the request. Check the Workflows run history if the chat has no message. The manual test sends a short connectivity message without triggering a real incident.
+
 Create a [Teams Workflows incoming webhook](https://support.microsoft.com/en-us/office/create-incoming-webhooks-with-workflows-for-microsoft-teams-8ae491c7-0394-4861-ba59-055e33f75498) for the private chat. Use a workflow that accepts Adaptive Cards from an external webhook. Tenant policy may restrict this. The URL is a secret. Enter it only in the hidden local prompt.
 
 ```powershell
