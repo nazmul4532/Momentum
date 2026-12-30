@@ -21,7 +21,7 @@ function habitWeek(day) {
 
 function habitRows(tracks, dates, now) {
   if (!tracks.length)
-    return '<div class="habitEmpty"><h3>What would you like to do more often?</h3><p>Start small, like reading for 10 minutes or taking a walk.</p><button class="primary" data-add-habit>Add your first habit</button></div>';
+    return '<div class="habitEmpty"><h3>Try a 10-minute walk or a daily read</h3><button class="primary" data-add-habit>Add your first habit</button></div>';
   return tracks
     .map((track, i) => {
       const { hits, best, current } = habitStats(track, now);

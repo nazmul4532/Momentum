@@ -63,7 +63,7 @@ function weightChart(rows) {
   if (!rows.length)
     return '<p class="weightEmpty">No entries in this range. Try a longer range or add a weigh-in.</p>';
   if (rows.length === 1)
-    return '<p class="weightEmpty">One weigh-in in this range. Add another date or choose a longer range to see a trend.</p>';
+    return '<p class="weightEmpty">Add another weigh-in or widen the range to see a trend.</p>';
   let lo = Infinity,
     hi = 0;
   for (const r of rows) {
