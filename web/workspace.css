@@ -1144,7 +1144,7 @@ button, .nav {line-height:1.25}
 #session .step-actions,#editor .modal-actions,#catStudio .catActions,#weekResult .step-actions,#ripple footer {padding-block:5px}
 #session .modal-head,#guide .modal-head,#personalPanel .modal-head {margin-block:0 6px}
 @media(min-width:1050px){
-  main .layout.daily {grid-template-columns:minmax(0,1.9fr) minmax(320px,1fr)}
+  main .layout.daily {grid-template-columns:minmax(0,1.45fr) minmax(335px,1fr)}
   main > .top {padding-block:5px;margin-bottom:8px}
   main .hero {min-height:132px;padding-block:12px}
   main .hero-actions {margin-top:8px}
@@ -1232,3 +1232,27 @@ button, .nav {line-height:1.25}
   line-height:44px;
 }
 #workout .routineActions .changeWorkout {margin:0;min-height:44px;overflow-wrap:anywhere}
+
+/* Group the day log with the visible routine. Reflow without replacing draft inputs. */
+@media (min-width:791px) {
+  .daily {
+    grid-template-areas: "routine overview" "tracking overview";
+    grid-template-rows: max-content 1fr;
+  }
+  .day-main {grid-area:routine}
+  .day-tracking {grid-area:tracking}
+  .day-overview {grid-area:overview}
+  .daily:has(#routineRows > .exercise:nth-child(6)) {
+    grid-template-areas: "routine tracking" "routine overview";
+  }
+  .daily:has(#routineRows > .exercise:nth-child(4)):not(:has(#routineRows > .exercise:nth-child(6))) {
+    grid-template-areas: "routine notes" "routine overview" "activity overview";
+    grid-template-rows: max-content max-content 1fr;
+  }
+  .daily:has(#routineRows > .exercise:nth-child(4)):not(:has(#routineRows > .exercise:nth-child(6))) .day-tracking {
+    display:contents;
+  }
+  .day-tracking .workoutNotes {grid-area:notes}
+  .day-tracking .goals {grid-area:activity}
+  .day-tracking {grid-template-areas:"notes" "activity"}
+}
