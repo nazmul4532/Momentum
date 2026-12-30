@@ -214,14 +214,13 @@ async function beta(req, env, url, identify) {
     if (path === "/beta/login" && req.method === "POST") {
       const form = req.body ? await readForm(req) : new URLSearchParams();
       if (form instanceof Response) return form;
-      const profile = form.get("profile") === "yes";
-      const state = (profile ? "P" : "N") + random().slice(1),
+      const state = random(),
         verifier = random(),
         nonce = random();
       await env.DB.prepare("INSERT INTO flows(id,expires) VALUES(?,?)")
         .bind(await digest(state + "." + verifier + "." + nonce), now() + 300)
         .run();
-      return redirect(loginUrl(env, state, nonce, await digest(verifier), profile), [
+      return redirect(loginUrl(env, state, nonce, await digest(verifier)), [
         cookie(flow, verifier + "." + nonce, 300),
       ]);
     }
@@ -249,7 +248,7 @@ async function beta(req, env, url, identify) {
       .bind(await digest(state + "." + verifier + "." + nonce), now())
       .first();
     if (!consumed) return failed();
-    const hints = state.startsWith("P") ? {} : undefined;
+    const hints = {};
     const contact = {};
     let subject;
     try {

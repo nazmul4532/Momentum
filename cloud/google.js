@@ -12,13 +12,13 @@ export const digest = async (value) =>
     ),
   );
 
-export function loginUrl(env, state, nonce, challenge, profile = false) {
+export function loginUrl(env, state, nonce, challenge) {
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   url.search = new URLSearchParams({
     client_id: env.GOOGLE_CLIENT_ID,
     redirect_uri: env.ORIGIN + "/beta/callback",
     response_type: "code",
-    scope: profile ? "openid email profile" : "openid email",
+    scope: "openid email profile",
     nonce,
     state,
     code_challenge: challenge,

@@ -206,14 +206,16 @@ function profileNameFields(p) {
   const names = profileNames(p);
   const legacy = !names.firstName && !names.lastName && !names.nickname &&
     p.name && p.name !== "You" && p.name !== identity.name ? p.name : "";
-  const hints = identity.suggestions || {};
+  if (!p.setup && !legacy && !Object.values(names).some(Boolean) && identity.suggestions) {
+    const {firstName, lastName} = profileNames(identity.suggestions);
+    Object.assign(names, {firstName, lastName});
+  }
   const field = (key, title, type, limit) =>
     '<label class="profileNameField">' + title + '<input name="' + key + '" autocomplete="' + type +
     '" maxlength="' + limit + '" dir="auto" value="' + esc(names[key] || "") +
     '" placeholder="' + esc(key === "nickname" ? "Up to 18 characters" : "Optional") + '"></label>';
   return '<fieldset class="profileNames"><legend>Your name</legend>' +
     (legacy ? '<small>Current display name · ' + esc(legacy) + '</small>' : "") +
-    (hints.firstName || hints.lastName ? '<button type="button" class="link" data-fill-name>Fill from Google</button>' : "") +
     '<div>' + field("firstName","First name","given-name",40) + field("lastName","Last name","family-name",40) +
     '</div>' + field("nickname","Nickname","nickname",18) +
     '<small>We show your nickname or first name in the menu. Your sign-in stays the same.</small></fieldset>';
@@ -324,13 +326,6 @@ function openProfile(first = false, inventory = null) {
     update(message);
   };
   form.onclick = (e) => {
-    if (e.target.hasAttribute("data-fill-name")) {
-      const hints = profileNames(identity.suggestions);
-      for (const key of ["firstName", "lastName"])
-        if (hints[key]) fields[key].value = hints[key];
-      fields.firstName.focus();
-      return;
-    }
     if (e.target.hasAttribute("data-cancel")) box.close();
     if (e.target.hasAttribute("data-preview")) {
       workoutAudio.unlock();

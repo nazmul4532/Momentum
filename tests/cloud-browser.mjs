@@ -6,7 +6,10 @@ import assert from "node:assert/strict";
 import {harness,origin} from "../cloud/fixtures.js";
 import {digest} from "../cloud/google.js";
 
-const {db,env,login,worker} = harness();
+const {db,env,login,worker,start} = harness(async (_, id, verifier, nonce, hints) => {
+  if (id === "owner") Object.assign(hints, {firstName:"Sam", lastName:"Roy"});
+  return digest("synthetic:" + id);
+});
 env.GPU = {};
 env.RELAY_TOKEN = "fixture";
 env.DATA_KEY = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64");
@@ -18,7 +21,12 @@ env.ASSETS = {fetch:async req=>{
   return new Response(await readFile("cloud-build/"+file),
     {headers:{"Content-Type":mime[file.split(".").at(-1)] || "application/octet-stream"}});
 }};
-let cookie=await login("owner");
+async function ownerLogin() {
+  const flow = await start();
+  const signed = await worker.fetch(new Request(origin + flow.path + "owner", {headers:{cookie:flow.cookie}}), env);
+  return signed.headers.getSetCookie().slice(1).map(c=>c.split(";")[0]).join("; ");
+}
+let cookie = await ownerLogin();
 const b=await chromium.launch({channel:"chrome"});
 try{
   const p=await b.newPage({viewport:{width:360,height:740},serviceWorkers:"block"});
@@ -34,24 +42,39 @@ try{
     await route.fulfill({status:res.status,headers:Object.fromEntries(res.headers),body:Buffer.from(await res.arrayBuffer())});
   });
   await p.goto(origin);
-  const setup=async()=>{
+  const setup=async(edit=false)=>{
     await p.click("#tabOnly");
-    await p.click("#customProfile [data-cancel].secondary");
+    if (cookie.includes("; ")) {
+      assert.equal(await p.inputValue('#customProfile [name="firstName"]'), "Sam");
+      assert.equal(await p.inputValue('#customProfile [name="lastName"]'), "Roy");
+      cookie = cookie.split("; ")[0];
+    }
+    if (edit) {
+      await p.fill('#customProfile [name="firstName"]', "Sunny");
+      await p.click("#preferencesForm footer .primary");
+    } else await p.click("#customProfile [data-cancel].secondary");
     await p.click("#privacySkip");
   };
   await setup();
   await p.fill("#note","temporary");
   await p.click("#noteForm button");
   await p.reload();
-  await setup();
+  await setup(true);
   assert.equal(await p.inputValue("#note"),"");
   await p.fill("#note","private workout");
   await p.click("#noteForm button");
   p.once("dialog",d=>d.accept());
   await p.click("#enableCloud");
   await p.waitForFunction(()=>document.querySelector("#cloudNotice").hidden);
+  cookie = await ownerLogin();
   await p.reload();
   assert.equal(await p.inputValue("#note"),"private workout");
+  await p.click("#userButton");
+  await p.click('#userMenu [data-view="settings"]');
+  await p.click("#customize");
+  assert.equal(await p.inputValue('#customProfile [name="firstName"]'), "Sunny");
+  await p.click("#customProfile [data-cancel].secondary");
+  await p.reload();
   assert(await p.locator("#adminTab").isVisible());
   async function checkAccount(admin) {
     await p.click("#userButton");

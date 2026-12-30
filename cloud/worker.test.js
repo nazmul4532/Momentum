@@ -403,14 +403,15 @@ test("Only the signed-in admin can request fallback after a provider failure",as
   assert.equal((await request("/beta/admin",owner,"op=gpuOn")).status,303);
 });
 
-test("Google name hints are optional, temporary and session bound", async()=>{
+test("Google name hints are automatic, temporary and session bound", async()=>{
   const {env,request,login}=harness(async (_env,code,v,n,hints)=>{
     if(hints) Object.assign(hints,{firstName:"Sam",lastName:"Roy"});
     return digest("synthetic:"+code);
   });
   env.DATA_KEY=Buffer.alloc(32,7).toString("base64");
   env.ASSETS={fetch:async()=>new Response("__HINTS__")};
-  const first=await request("/beta/login","","profile=yes");
+  assert.doesNotMatch(await (await request("/beta")).text(), /Suggest my name|name="profile"/);
+  const first=await request("/beta/login","","");
   const params=new URL(first.headers.get("location")).searchParams;
   assert.equal(params.get("scope"),"openid email profile");
   const result=await request("/beta/callback?state="+params.get("state")+"&code=test",
