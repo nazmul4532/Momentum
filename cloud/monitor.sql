@@ -20,3 +20,10 @@ CREATE TABLE IF NOT EXISTS archive_stage (
   version TEXT NOT NULL, part INTEGER NOT NULL, payload TEXT NOT NULL,
   PRIMARY KEY(version,part)
 );
+
+-- Short-lived, allowlisted event metadata. Never log a request body, URL or identity.
+CREATE TABLE IF NOT EXISTS service_log (
+  id INTEGER PRIMARY KEY, time INTEGER NOT NULL, service TEXT NOT NULL,
+  outcome TEXT NOT NULL, ms INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS service_log_time ON service_log(time);

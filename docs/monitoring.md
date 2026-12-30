@@ -15,14 +15,18 @@ The Cloud Admin tabs have separate addresses. Only the administrator can open th
 
 Open **Admin → Monitoring**. Reload for current numbers. All displayed times are in Dhaka. The first check can take a full interval after a deployment.
 
-The Worker measures Google callbacks, sync requests and AI requests. Numbers cover the current and previous 95 quarter-hour buckets. Latency is an average in milliseconds at the Worker. Throttles are separate from service failures. Invalid requests and client conflicts are excluded. Host AI time measures successful local request duration including load and transport. It cannot tell how busy the GPU is in other apps. Failed attempts and client disconnects can be undercounted. Denials on Admin and host routes are sampled at most once per minute per Worker isolate. No IP, account identifier, URL, prompt, answer, journal or email is written to these counters.
+The Worker measures Google callbacks, sync requests and AI requests. Select 24h or 48h. The chart groups the latest 96 or 192 quarter-hour buckets into 24 bars. Use Refresh to load the latest counters. Latency is an average in milliseconds at the Worker. Throttles are separate from service failures. Invalid requests and client conflicts are excluded. Host AI time measures local request duration including load and transport. It cannot tell how busy the GPU is in other apps. Failed attempts and client disconnects can be undercounted. Denials on Admin and host routes are sampled at most once per minute per Worker isolate. No IP, account identifier, URL, prompt, answer, journal or email is written to these counters.
 
-D1 stores 7 days of aggregate counters and 30 days of state changes. The panel shows the latest 12. No external log or dashboard server is required. Monitoring uses the same Worker, Cron and D1 quotas as production. There is one counter upsert per measured request and 96 scheduled invocations per day. [Cloudflare D1 usage](https://developers.cloudflare.com/d1/platform/pricing/) is metered by rows and storage. Check account usage as traffic grows.
+The service log holds up to 48 hours of timestamped service names, fixed outcome labels and elapsed milliseconds. Filter by service or Issues, then use Older events to page through the results. AI requests that reach the PC have a separate GPU event. The log excludes raw messages, exception text, IP addresses, user identifiers and URLs. Earlier counters cannot reconstruct events from before log collection started.
+
+D1 stores 7 days of aggregate counters and 30 days of state changes. The panel shows the latest 12. No external log or dashboard server is required. Monitoring uses the same Worker, Cron and D1 quotas as production. There is one counter upsert and one event insert per measured request, with an additional event for host processing and 96 scheduled invocations per day. [Cloudflare D1 usage](https://developers.cloudflare.com/d1/platform/pricing/) is metered by rows and storage. Check account usage as traffic grows.
 
 | Alert | Trigger |
 | --- | --- |
 | Service failures | 3 in the last two complete 15-minute buckets |
 | Slow AI | 3 requests over 15 seconds in those buckets |
+| Host unavailable | Enabled but disconnected for two checks |
+| Host request failures | 3 in the last two complete 15-minute buckets |
 | Prolonged host requests | 10 cumulative minutes in those buckets |
 | Rate limits or sampled access denials | 5 of either in those buckets |
 | Daily AI cap | 200 of 250 requests since midnight UTC |

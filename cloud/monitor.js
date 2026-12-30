@@ -1,6 +1,9 @@
+import { relay } from "./relay.js";
 // Operational counters only. Never pass URLs, request bodies, IDs or exceptions to storage.
 const services = {"/denied":"Access","/beta/ask":"AI", "/beta/store":"Sync", "/beta/callback":"Sign-in"};
 export const rules = {
+  host: "GPU fallback enabled but host unavailable for two checks",
+  failover: "3 or more failed host requests in 30 minutes",
   security: "Repeated rejected access attempts in 30 minutes",
   errors: "3 or more service failures in 30 minutes",
   slow: "3 or more AI replies over 15 seconds in 30 minutes",
@@ -32,17 +35,30 @@ export function rejected(db,ctx,response) {
   return response;
 }
 
+const routing = new WeakMap();
+export function markHost(response,ok,ms) {
+  routing.set(response,{ok,ms:Math.max(0,ms)});
+  return response;
+}
+export function event(db,service,outcome,ms=0,t=now()) {
+  return db.prepare("INSERT INTO service_log(time,service,outcome,ms) VALUES(?,?,?,?)")
+    .bind(t,service,outcome,ms);
+}
 export async function record(db,path,response,ms,t=now()) {
   if (!Object.hasOwn(services,path)) return;
   const status=response.status;
   if (path!=="/denied" && status>=400 && status<500 && status!==429) return;
   const failed = status>=500 || (path==="/beta/callback" && response.headers.get("Location")?.startsWith("/beta?retry="));
-  const local = response.headers.get("X-Momentum-Provider")==="local";
-  await db.prepare(`INSERT INTO service_metrics VALUES(?,?,1,?,?,?,?,?)
+  const host=routing.get(response);
+  const outcome=path==="/denied"?"Denied":status===429?"Limited":failed?"Failed":
+    host?.ok?"Host reply":ms>15000?"Slow":"OK";
+  const events=[event(db,services[path],outcome,ms,t)];
+  if(host) events.push(event(db,"GPU",host.ok?"OK":"Failed",host.ms,t));
+  await db.batch([...events,db.prepare(`INSERT INTO service_metrics VALUES(?,?,1,?,?,?,?,?)
     ON CONFLICT(bucket,service) DO UPDATE SET requests=requests+1, errors=errors+excluded.errors,
     limited=limited+excluded.limited, duration=duration+excluded.duration, slow=slow+excluded.slow,
     local_ms=local_ms+excluded.local_ms`).bind(bucket(t),services[path],failed?1:0,status===429?1:0,
-    ms,ms>15000?1:0,local?ms:0).run();
+    ms,ms>15000?1:0,host?.ms||0)]);
 }
 
 const channels = env => ({
@@ -79,7 +95,21 @@ export async function sample(env,t=now(),send=fetch) {
     const entry=health.find(x=>x.name===name);
     return entry ? entry.status!=="ok" || t-entry.checked>129600 : name==="backup" || (name==="drive" && !!env.PICKUP_HASH);
   };
-  const flags={security:recent.denied>=5,errors:recent.errors>=3,slow:recent.slow>=3,busy:recent.busy>=600000,
+  let disconnected=false;
+  if(env.GPU && env.RELAY_TOKEN) {
+    try {
+      const state=await (await relay(env,"status")).json();
+      disconnected=state.enabled && !state.connected;
+    } catch { disconnected=true; }
+  }
+  const previous=health.find(x=>x.name==="host-check");
+  const host=disconnected && previous?.status==="offline";
+  if(disconnected!== (previous?.status==="offline")) {
+    await setHealth(db,"host-check",t,disconnected?"offline":"ok");
+    await event(db,"GPU",disconnected?"Unavailable":"Recovered",0,t).run();
+  }
+  const misses=await first(db,"SELECT count(*) AS n FROM service_log WHERE time>=? AND time<? AND service='GPU' AND outcome='Failed'",end-1800,end);
+  const flags={host,failover:misses.n>=3,security:recent.denied>=5,errors:recent.errors>=3,slow:recent.slow>=3,busy:recent.busy>=600000,
     limits:recent.limited>=5,quota:usage.used>=200,backup:stale("backup"),drive:stale("drive")};
   const enabled=channels(env);
   for (const [kind,on] of Object.entries(flags)) {
@@ -93,6 +123,7 @@ export async function sample(env,t=now(),send=fetch) {
   }
   await setHealth(db,"scheduler",t,"ok");
   await db.batch([
+    db.prepare("DELETE FROM service_log WHERE time<?").bind(t-172800),
     db.prepare("DELETE FROM service_metrics WHERE bucket<?").bind(t-604800),
     db.prepare("DELETE FROM service_events WHERE time<?").bind(t-2592000),
   ]);
@@ -112,11 +143,13 @@ export async function sample(env,t=now(),send=fetch) {
   }
 }
 
-export async function dashboard(env,t=now(),tab="monitoring") {
+export async function dashboard(env,t=now(),tab="monitoring",params=new URLSearchParams()) {
+  const hours=params.get("hours")==="48"?48:24;
+  const since=bucket(t)-(hours*4-1)*900;
   const db=env.DB;
   const stats=tab==="monitoring" ? await all(db,`SELECT service,sum(requests) n,sum(errors) errors,sum(limited) limited,
       sum(duration) duration,sum(local_ms) local_ms FROM service_metrics WHERE bucket>=?
-      GROUP BY service`,bucket(t)-85500) : [];
+      GROUP BY service`,since) : [];
   const history=tab==="alerts" ? await all(db,`SELECT time,kind,active,email,teams FROM service_events
     WHERE time>=? ORDER BY time DESC,id DESC LIMIT 12`,t-2592000) : [];
   const health=await all(db,"SELECT * FROM service_health WHERE checked<=?",t);
@@ -157,21 +190,61 @@ export async function dashboard(env,t=now(),tab="monitoring") {
     if (!r) return key==="drive"?"Not connected":"No check yet";
     return (r.status!=="ok"?"Failed":t-r.checked>129600?"Overdue":"Verified")+" · "+stamp(r.checked);
   };
+  const {picker,chart,log}=await serviceHistory(db,params,t,hours,since);
   return `<article class="monitor">${summary}
+    ${picker}
     ${issues.length?'<div><a href="/beta/admin?tab=alerts">Review active alerts →</a></div>':""}
-    <div class="entry row"><b>Service requests</b><small>Last 24 hours</small></div>
+    <div class="entry row"><b>Service requests</b><small>Last ${hours} hours</small></div>
     <div class="metrics">${["AI","Sync","Sign-in"].map(service=>{
       const x=stats.find(row=>row.service===service);
       return `<div>${service}<strong>${x?.n||0}</strong><small>${x?Math.round(x.duration/x.n)+" ms avg":"No traffic"}</small>
         ${x?.errors?'<br><span class="warn">'+x.errors+' failed</span>':""}${x?.limited?"<br>"+x.limited+" limited":""}</div>`;
     }).join("")}</div>
-    <small>${stats.find(x=>x.service==="Access")?.n||0} sampled access denials</small></article>
+    <small>${stats.find(x=>x.service==="Access")?.n||0} sampled access denials</small>${chart}</article>
     <div class="grid"><article><h2>Backups</h2>
       <div class="entry row"><b>Cloud snapshot</b><small>${checked("backup")}</small></div>
       <div class="entry row"><b>Google Drive</b><small>${checked("drive")}</small></div>
     </article>
     <article><h2>AI activity</h2>
-      <p>${Math.round((stats.find(x=>x.service==="AI")?.local_ms||0)/1000)} seconds waiting on the host PC in the last 24 hours.</p>
+      <p>${Math.round((stats.find(x=>x.service==="AI")?.local_ms||0)/1000)} seconds waiting on the host PC in the last ${hours} hours.</p>
       <a href="/beta/admin?tab=ai">View usage and GPU →</a>
-    </article></div>`;
+    </article></div>${log}`;
+}
+
+async function serviceHistory(db,params,t,hours,since) {
+  const types=["All","Issues","AI","GPU","Sync","Sign-in","Access"];
+  const filter=types.includes(params.get("filter"))?params.get("filter"):"All";
+  const before=Number(params.get("before"));
+  const base="/beta/admin?tab=monitoring&amp;hours="+hours;
+  const picker=`<div class="period"><span>Time range</span>
+    ${[24,48].map(n=>`<a href="/beta/admin?tab=monitoring&amp;hours=${n}&amp;filter=${filter}" ${hours===n?'aria-current="true"':""}>${n}h</a>`).join("")}
+    <a class="refresh" href="${base}&amp;filter=${filter}">Refresh</a></div>`;
+  const span=hours*150;
+  const bars=await all(db,`SELECT CAST((bucket-?)/? AS INTEGER) AS bin,sum(requests) n,
+    sum(errors+limited) errors FROM service_metrics WHERE bucket>=? AND bucket<=?
+    AND service!='Access' GROUP BY bin ORDER BY bin`,since,span,since,t);
+  const peak=Math.max(1,...bars.map(row=>row.n));
+  const chart=`<div class="entry row"><b>Request volume</b><small>${hours===24?"Hourly":"Every 2 hours"} · Peak ${bars.length?peak:0}</small></div>
+    <div class="bars" role="img" aria-label="Requests over the last ${hours} hours, peak ${bars.length?peak:0}">${Array.from({length:24},(_,i)=>{
+      const x=bars.find(row=>row.bin===i);
+      return `<i title="${stamp(since+span*i)} · ${x?.n||0} requests" class="${x?.errors?"bad":""}" style="height:${x?Math.max(6,Math.round(100*x.n/peak)):2}%"></i>`;
+    }).join("")}</div>
+    <div class="row"><small>${stamp(since)}</small><small>${stamp(t)} Dhaka</small></div>
+    <small>Coral marks failures or throttling. Flat marks mean no recorded traffic.</small>`;
+  const args=[t-hours*3600,t];
+  let where="time>=? AND time<=?";
+  if (filter==="Issues") where+=" AND outcome IN ('Failed','Limited','Denied','Slow','Unavailable')";
+  else if (filter!=="All") { where+=" AND service=?"; args.push(filter); }
+  if(Number.isSafeInteger(before)&&before>0) {where+=" AND id<?";args.push(before);}
+  const entries=await all(db,"SELECT id,time,service,outcome,ms FROM service_log WHERE "+where+" ORDER BY id DESC LIMIT 31",...args);
+  const log=`<article id="logs"><div class="row"><h2>Service log</h2><small>Last ${hours}h · Dhaka</small></div>
+    <div class="period" aria-label="Log filters">${types.map(name=>`<a href="${base}&amp;filter=${name}#logs" ${filter===name?'aria-current="true"':""}>${name}</a>`).join("")}</div>
+    ${entries.slice(0,30).map(row=>{
+      const outcome=["OK","Failed","Limited","Denied","Slow","Host reply","Admin only","Off","All members","Unavailable","Recovered"].includes(row.outcome)?row.outcome:"Other";
+      return `<div class="entry row"><span><b>${types.includes(row.service)?row.service:"Service"}</b> · ${outcome}${row.ms?" · "+Number(row.ms)+" ms":""}</span><small>${stamp(row.time)}</small></div>`;
+    }).join("")||"<p>No matching events in this period.</p>"}
+    <div class="pager">${before?`<a href="${base}&amp;filter=${filter}#logs">Latest</a>`:""}
+    ${entries.length>30?`<a href="${base}&amp;filter=${filter}&amp;before=${Number(entries[29].id)}#logs">Older events →</a>`:""}</div>
+    <small>Event details expire after 48 hours. No message content or account identifiers.</small></article>`;
+  return {picker,chart,log};
 }

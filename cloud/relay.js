@@ -6,6 +6,7 @@ export class GpuRelay {
     this.pending = null;
     ctx.blockConcurrencyWhile(async () => {
       this.enabled = (await ctx.storage.get("enabled")) === true;
+      this.shared = this.enabled && (await ctx.storage.get("shared")) === true;
       this.stats = await ctx.storage.get("stats") || {};
     });
   }
@@ -43,10 +44,17 @@ export class GpuRelay {
       pair[1].send(JSON.stringify({enabled:this.enabled}));
       return new Response(null, {status:101,webSocket:pair[0]});
     }
-    if (path === "/enable" || path === "/disable") {
-      const on = path === "/enable";
+    if (["/enable","/share","/disable"].includes(path)) {
+      const on = path !== "/disable";
+      const shared = path === "/share";
       await this.ctx.blockConcurrencyWhile(async () => {
-        await this.ctx.storage.put("enabled",on);
+        await this.ctx.storage.put({enabled:on,shared});
+        this.shared = shared;
+        if (!shared && this.pending?.member) {
+          const job=this.pending;
+          this.finish();
+          try { job.ws.send(JSON.stringify({cancel:job.id})); } catch {}
+        }
         this.enabled = on;
         if (!on) this.finish();
         for (const socket of this.ctx.getWebSockets(this.hostTag)) {
@@ -55,15 +63,18 @@ export class GpuRelay {
       });
       return new Response("OK");
     }
+    if (path === "/audience") return Response.json({shared:this.enabled && this.shared});
     if (path === "/status")
-      return Response.json({enabled:this.enabled, connected:!!ws, busy:!!this.pending, stats:this.stats.day === Math.floor(Date.now()/86400000) ? this.stats : {}});
-    if (path !== "/ask") return new Response(null, {status:404});
+      return Response.json({enabled:this.enabled, shared:this.shared, connected:!!ws, busy:!!this.pending, stats:this.stats.day === Math.floor(Date.now()/86400000) ? this.stats : {}});
+    const member = path === "/member";
+    if (!member && path !== "/ask") return new Response(null, {status:404});
     const messages = await req.json();
+    if (member && !this.shared) return new Response(null,{status:403});
     if (!this.enabled || !ws || this.pending || ws.readyState !== 1)
       return new Response(null, {status:503});
     const id = crypto.randomUUID();
     const result = await new Promise(resolve => {
-      this.pending = {id, ws, start:Date.now(), resolve, timer:setTimeout(() => {
+      this.pending = {id, ws, member, start:Date.now(), resolve, timer:setTimeout(() => {
         this.finish();
         try { ws.send(JSON.stringify({cancel:id})); } catch {}
       }, 60000)};

@@ -96,7 +96,7 @@ try{
   await checkAccount(true);
   await login("adminFixture");
   env.GPU={idFromName:n=>n,get:()=>({fetch:async()=>Response.json({
-    enabled:true,connected:true,stats:{ok:12,failed:1,ms:5400,vram:2010,load:70}
+    enabled:true,shared:true,connected:true,stats:{ok:12,failed:1,ms:5400,vram:2010,load:70}
   })})};
   await p.goto(origin+"/beta/admin");
   await p.waitForSelector(".monitor");
@@ -108,6 +108,12 @@ try{
       await p.waitForSelector('nav [aria-current="page"][href$="tab='+tab+'"]');
       assert.equal(await p.locator("main h2").first().innerText(),title);
       assert.equal(await p.locator("nav a").count(),4);
+      if(tab==="monitoring"){
+        await p.click('.period a[href*="hours=48"]');
+        await p.waitForSelector('#logs');
+        assert.match(await p.innerText("#logs"),/48h/);
+      }
+      if(tab==="ai") assert(await p.locator('input[value="gpuShare"]').isChecked());
       if (tab==="users") await p.getByText("Disable access",{exact:true}).click();
       if (tab==="alerts") await p.getByText("Alert rules",{exact:true}).click();
       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
@@ -137,9 +143,15 @@ try{
   await p.selectOption("#coachMode","chat");
   await p.fill("#prompt","Can you suggest a name for my cactus?");
   await p.click("#chatForm button");
+  await p.waitForSelector("#backupTitle");
+  await p.click('dialog[open] button[value="no"]');
   await p.waitForFunction(()=>document.querySelector("#chatLog")?.innerText.includes("Hello <b>friend</b>!"));
   assert.equal(received.question,"Can you suggest a name for my cactus?");
   assert.equal(await p.locator("#chatLog b").count(),0);
+  await p.click("#chatTools");
+  await p.click("#adminOptions button");
+  await p.click('dialog[open] button[value="yes"]');
+  await p.click("#coachOptions .close");
   await p.click("#coachPanel [data-close]");
   await p.click("#openDiary");
   await p.waitForSelector("#pageText:enabled");

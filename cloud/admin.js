@@ -32,9 +32,15 @@ export function aiPanel(gpu,total) {
     ${!gpu||gpu.unavailable?'<p>GPU controls unavailable.</p>':`
     <p role="status"><b class="pill ${gpu.enabled?"ok":""}">${gpu.enabled?"Enabled":"Disabled"}</b>
     ${gpu.connected?(gpu.busy?"Processing":"PC connected"):gpu.paired?"PC offline":"PC not paired"}</p>
-    <p>Admin only. Choose your route in Chat tools. Disabling stops active inference.</p>
     <form method="post" action="/beta/admin">
-      <button name="op" ${!gpu.paired&&!gpu.enabled?"disabled":""} value="${gpu.enabled?"gpuOff":"gpuOn"}">${gpu.enabled?"Disable":"Enable"} GPU fallback</button>
+      <fieldset><legend>Who can use the host?</legend>
+      ${[["gpuOff","Off"],["gpuOn","Admin only"],["gpuShare","All members"]].map(([key,label])=>
+        `<label><input type="radio" name="op" value="${key}" ${key===(!gpu.enabled?"gpuOff":gpu.shared?"gpuShare":"gpuOn")?"checked":""} ${!gpu.paired&&key!=="gpuOff"?"disabled":""}>${label}</label>`).join("")}
+      </fieldset>
+      <p>Members can opt in to backup processing if Cloud AI fails. Off stops active inference.</p>
+      <button>Save access</button>
+    </form>
+    <form method="post" action="/beta/admin">
       ${gpu.connected&&gpu.enabled?'<button class="secondary" name="op" value="gpuTest">Test local GPU only</button>':""}
     </form>`}
     </article></div>
@@ -46,6 +52,15 @@ export function aiPanel(gpu,total) {
 }
 
 const styles = `
+.period{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:12px}
+.period a{padding:0 12px;border-radius:12px;background:var(--bg);font-size:.9rem}
+.period a[aria-current]{background:#6150d3;color:white}
+.period .refresh{margin-left:auto}
+.bars{display:flex;align-items:end;gap:4px;height:88px;margin:12px 0}
+.bars i{flex:1;min-width:1px;background:var(--accent);border-radius:5px 5px 0 0}
+.bars i.bad{background:var(--bad)}
+#logs .entry{font-size:.93rem}
+
 *{box-sizing:border-box}
 :root{color-scheme:dark;--bg:#101224;--panel:#1c2039;--line:#333956;--ink:#f5f5ff;--soft:#bdc4df;--accent:#c3baff;--good:#79e0c5;--bad:#ffb29f;scroll-padding-top:148px}
 @media(prefers-color-scheme:light){:root{color-scheme:light;--bg:#f5f6fc;--panel:#fff;--line:#dee1f1;--ink:#191e37;--soft:#535c78;--accent:#5142bc;--good:#056858;--bad:#a33228}}
@@ -78,8 +93,14 @@ button,input{min-height:44px;max-width:100%;border:0;border-radius:10px;padding:
 button{font-weight:700;cursor:pointer}button:disabled{opacity:.55;cursor:default}
 .secondary,input{color:var(--ink);background:var(--bg);border:1px solid var(--line)}
 input{display:block;width:100%;max-width:340px}
+fieldset{border:0;padding:0;margin:12px 0}
+legend{font-weight:700}
+fieldset label{display:flex;gap:10px;min-height:44px;align-items:center;cursor:pointer}
+input[type=radio]{margin:0;width:20px;min-height:20px;height:20px;accent-color:#8776ee}
+fieldset label:has(:checked){color:var(--accent);font-weight:750}
 .danger button{background:#a62e48}code{user-select:all;font-size:.92rem}
 @media(max-width:650px){
+ .period>span{display:none}
  body{padding-inline:10px}.grid{grid-template-columns:1fr}article{padding:14px}
  nav{gap:2px;padding:4px}nav a{flex-direction:column;gap:2px;min-height:56px;font-size:clamp(.72rem,3.4vw,.88rem)}
  .metrics{gap:5px}.metrics div{padding:9px 7px}.metrics small{font-size:.78rem}

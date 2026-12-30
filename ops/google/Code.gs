@@ -75,7 +75,7 @@ function check() {
     let alerts=[];
     try {
       const info=JSON.parse(read_().getContentText());
-      const reasons={security:"repeated access denials",errors:"service failures",slow:"slow AI replies",
+      const reasons={host:"GPU host offline",failover:"repeated GPU request failures",security:"repeated access denials",errors:"service failures",slow:"slow AI replies",
         busy:"prolonged host inference",limits:"multiple throttled requests",quota:"AI budget above 80%",
         backup:"snapshot verification overdue or failed",drive:"Drive verification overdue or failed"};
       alerts=info.active.filter(x=>Object.prototype.hasOwnProperty.call(reasons,x)).map(x=>reasons[x]);

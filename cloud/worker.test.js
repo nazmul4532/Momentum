@@ -370,7 +370,7 @@ test("encrypted saves, revision conflicts, diary isolation, disable and erasure"
   );
 });
 
-test("Only the signed-in admin can request fallback after a provider failure",async()=>{
+test("Legacy routing headers are restricted to the administrator",async()=>{
   const {env,db,request,login}=harness();
   const member=await login("gpu"), owner=await login("admin");
   env.ADMIN_SUBJECT=await digest("synthetic:admin");
@@ -683,4 +683,83 @@ test("admin tab isolation, direct navigation, pagination and action return targe
   assert.equal((await request("/beta/admin",owner,"op=gpuOn")).headers.get("Location"),"/beta/admin?tab=ai");
   const change=await request("/beta/admin?tab=users&after="+after,owner,"op=disable&code=M00000000027&confirm=M00000000027");
   assert.equal(change.headers.get("Location"),"/beta/admin?tab=users&after="+after);
+});
+
+test("shared relay requires admin policy, current opt-in, provider failure and a live session",async()=>{
+  const {GpuRelay}=await import("./relay.js");
+  const {env,login,request,db}=harness();
+  const owner=await login("owner"), user=await login("guest");
+  env.ADMIN_SUBJECT=await digest("synthetic:owner");
+  env.RELAY_TOKEN="mock";
+  const data=new Map(), jobs=[], client={
+    readyState:1,
+    send(raw){
+      const msg=JSON.parse(raw);
+      if(!msg.messages) return;
+      jobs.push(msg);
+      if(!hold) queueMicrotask(()=>host.webSocketMessage(client,JSON.stringify({id:msg.id,answer:"example"})));
+      else scheduled();
+    }
+  };
+  let hold=false,scheduled,starting;
+  const host=new GpuRelay({storage:{get:key=>data.get(key),put:(key,v)=>{
+    if(typeof key==="string")data.set(key,v);
+    else Object.entries(key).forEach(([k,val])=>data.set(k,val));
+  }},blockConcurrencyWhile:fn=>starting=fn(),getWebSockets:()=>[client]},env);
+  await starting;
+  env.GPU={idFromName:()=>0,get:()=>({fetch:(url,opts)=>host.fetch(new Request(url,opts))})};
+  const code=db.prepare("SELECT code FROM accounts WHERE subject<>?").get(env.ADMIN_SUBJECT).code;
+  const ask=(choice="member-v1")=>request("/beta/ask",user,"question=private",{
+    Accept:"application/json","X-Momentum-Account":code,"X-Momentum-Fallback":choice});
+  const set=op=>request("/beta/admin",owner,"op="+op);
+  assert.equal((await request("/beta/admin",user,"op=gpuShare")).status,403);
+  assert.equal((await set("gpuShare")).status,303);
+  assert.equal((await ask()).status,200);
+  assert.equal(jobs.length,0);
+  env.AI.run=async()=>{throw Error()};
+  assert.equal((await ask("only")).status,403);
+  assert.equal((await ask("")).status,503);
+  assert.equal((await ask("allow")).status,503);
+  const answer=await ask();
+  assert.equal(answer.headers.has("X-Momentum-Provider"),false);
+  assert.equal((await answer.json()).reply,"example");
+  assert.equal(jobs.length,1);
+  hold=true;
+  const ready=new Promise(resolve=>scheduled=resolve);
+  const running=ask();
+  await ready;
+  await set("gpuOn");
+  assert.equal((await running).status,503);
+  assert.equal((await ask()).status,503);
+  await set("gpuOff");
+  assert.equal((await ask()).status,503);
+  assert.equal(jobs.length,2);
+  assert.equal(data.get("shared"),false);
+});
+
+test("service history switches windows, limits event data, and alerts on offline GPU",async()=>{
+  const {env,db}=harness();
+  const {record,sample,dashboard,markHost}=await import("./monitor.js");
+  const t=1800000000;
+  let connected=false;
+  env.RELAY_TOKEN="mock";
+  env.GPU={idFromName:()=>0,get:()=>({fetch:async()=>Response.json({enabled:true,connected})})};
+  const html=hours=>dashboard(env,t,"monitoring",new URLSearchParams({hours}));
+  await record(env.DB,"/beta/ask",new Response("private"),345,t-120000);
+  assert.doesNotMatch(await html("24"),/345 ms/);
+  assert.match(await html("48"),/345 ms/);
+  assert.doesNotMatch(await html("48"),/private/);
+  for(let i=0;i<3;i++) await record(env.DB,"/beta/ask",markHost(new Response(null,{status:503}),false,48),55,t-10);
+  await sample(env,t);
+  await sample(env,t+900);
+  assert.match(await dashboard(env,t+900,"alerts"),/host unavailable for two checks/);
+  const state=key=>db.prepare("SELECT status FROM service_health WHERE name=?").get("rule/"+key).status;
+  assert.equal(state("host"),"on");
+  assert.equal(state("failover"),"on");
+  connected=true;
+  await sample(env,t+1800);
+  assert.equal(state("host"),"off");
+  assert.equal(state("failover"),"off");
+  await sample(env,t+172801);
+  assert.equal(db.prepare("SELECT count(*) n FROM service_log WHERE time<=?").get(t).n,0);
 });

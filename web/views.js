@@ -164,7 +164,7 @@ function helpTopics() {
   return [
     ["privacy", "What does AI receive?", cloud
       ? "Cloudflare receives your message, recent questions, the last AI reply, companion name and training preferences. Enabled memories and permitted goals or energy can also be included. " +
-        (admin ? "Your admin routing choice can also send this context to your PC through Cloudflare." : "Keep sensitive information out of chat.")
+        (admin ? "Your admin routing choice can also send this context to your PC through Cloudflare." : "If you allow backup processing, the site owner’s PC can receive and read the same context during outages. Change this in Chat tools when available.")
       : "AI runs on the host PC. It can use recent chat, training preferences, workout context and enabled memories. Sharing goals and energy is optional."],
     ["journal", "Can my companion read my journal?",
       "Journal entries, earlier versions and weigh-ins stay out of automatic AI prompts. Anything you type or paste into chat is part of your message. Keep sensitive details out of chat."],

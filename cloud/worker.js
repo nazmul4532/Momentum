@@ -1,5 +1,5 @@
 import { pickup } from "./pickup.js";
-import { record, sample, dashboard, rejected, deliver } from "./monitor.js";
+import { event, markHost, record, sample, dashboard, rejected, deliver } from "./monitor.js";
 import { cleanText, preferences, plainAnswer } from "./inference.js";
 export { GpuRelay } from "./relay.js";
 import { relay, signedHost } from "./relay.js";
@@ -119,7 +119,7 @@ async function manageAccounts(req, env, url, actor) {
       ).bind(day,day).first();
       return reply(200,adminPage(tab,aiPanel(gpu,usage.total)));
     }
-    const content=await dashboard(env,now(),tab).catch(()=>"<article>Service data unavailable. Try again shortly.</article>");
+    const content=await dashboard(env,now(),tab,url.searchParams).catch(()=>"<article>Service data unavailable. Try again shortly.</article>");
     return reply(200,adminPage(tab,content));
   }
   const data = await readForm(req);
@@ -144,9 +144,10 @@ async function manageAccounts(req, env, url, actor) {
       {role:"user",content:"Give one short reason to keep a training log."}]).catch(()=>null);
     return r?.ok ? redirect(returnUrl) : feedback(503,"GPU test unavailable. Check the switch and PC status.");
   }
-  if (env.GPU && ["gpuOn","gpuOff"].includes(data.get("op"))) {
-    if (data.get("op") === "gpuOn" && !env.RELAY_TOKEN) return feedback(409, "Pair the host PC first.");
-    const response = await relay(env, data.get("op") === "gpuOn" ? "enable" : "disable").catch(()=>null);
+  if (env.GPU && ["gpuOn","gpuOff","gpuShare"].includes(data.get("op"))) {
+    if (op !== "gpuOff" && !env.RELAY_TOKEN) return feedback(409, "Pair the host PC first.");
+    const response = await relay(env, op==="gpuShare"?"share":op==="gpuOn"?"enable":"disable").catch(()=>null);
+    if(response?.ok) await event(env.DB,"GPU",({gpuOn:"Admin only",gpuOff:"Off",gpuShare:"All members"})[op]).run().catch(()=>{});
     return response?.ok ? redirect(returnUrl) : feedback(503,"Could not update GPU access.");
   }
   const code = data.get("code");
@@ -419,22 +420,28 @@ async function beta(req, env, url, identify) {
             : question,
         },
       ];
+  let hostStart;
   const tryGpu = async () => {
-    if (admin && env.GPU && env.RELAY_TOKEN && asJSON && (localOnly || req.headers.get("X-Momentum-Fallback") === "allow")) {
+    const choice = req.headers.get("X-Momentum-Fallback");
+    const allowed = admin ? localOnly || choice==="allow" : choice==="member-v1";
+    if (allowed && env.GPU && env.RELAY_TOKEN && asJSON) {
       try {
         const active = await currentUser(req, env);
         if (active?.subject === user.subject) {
-          const local = await relay(env, "ask", messages);
+          hostStart=Date.now();
+          const local = await relay(env, admin?"ask":"member", messages);
+          if (local.status===403) hostStart=undefined;
           if (local.ok && (await currentUser(req, env))?.subject === user.subject)
             return Response.json({reply:plainAnswer(await local.text())}, {
-              headers:{"Cache-Control":"private, no-store", "X-Momentum-Provider":"local"}
+              headers:{"Cache-Control":"private, no-store", ...(admin?{"X-Momentum-Provider":"local"}:{})}
             });
         }
       } catch { /* Fall back to the built-in planner. */ }
     }
     return null;
   };
-  return routeInference(env, messages, localOnly, tryGpu, asJSON, user, admin);
+  const response=await routeInference(env,messages,localOnly,tryGpu,asJSON,user,admin);
+  return hostStart===undefined ? response : markHost(response,response.ok,Date.now()-hostStart);
 }
 
 async function routeInference(env, messages, localOnly, tryGpu, asJSON=true, user=null, admin=false) {
@@ -588,7 +595,12 @@ export function makeWorker(identify = exchange) {
               hints = await nameHints(env, readCookie(req, session), pending, false);
             } catch { /* Ignore stale hints from a different login. */ }
           }
+          let offer=false;
+          if (member.subject!==env.ADMIN_SUBJECT && env.GPU && env.RELAY_TOKEN && aiOn(env)) {
+            try { offer=(await (await relay(env,"audience")).json()).shared===true; } catch {}
+          }
           const html = (await asset.text())
+            .replace("__OFFER__",offer?"yes":"no")
             .replace("__HINTS__", hints)
             .replace("__RELAY__", member.subject === env.ADMIN_SUBJECT && env.GPU && env.RELAY_TOKEN ? "yes" : "no")
             .replace("__CODE__", member.code)

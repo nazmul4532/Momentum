@@ -14,6 +14,32 @@ const ownerPC = false,
 const cloudAI = document.body.dataset.coach === "yes";
 const gpuAvailable = document.body.dataset.admin === "yes" && document.body.dataset.relay === "yes";
 let localOnly = false;
+const backupOffered = document.body.dataset.admin !== "yes" && document.body.dataset.offer === "yes";
+let pendingChoice;
+function chooseBackup() {
+  if (pendingChoice) return pendingChoice;
+  pendingChoice = new Promise(resolve=>{
+    const dialog=document.createElement("dialog");
+    dialog.setAttribute("aria-labelledby","backupTitle");
+    dialog.innerHTML=`<form method="dialog" class="card">
+      <h2 id="backupTitle">Keep AI available during outages?</h2>
+      <p>If Cloud AI fails, the site owner’s PC can process your message and the same chat context. The owner could read that text.</p>
+      <p>Change this anytime in Chat tools.</p>
+      <div class="actions"><button class="secondary" value="no" autofocus>Cloud only</button>
+      <button class="primary" value="yes">Allow backup</button></div></form>`;
+    dialog.addEventListener("submit",e=>e.stopPropagation());
+    dialog.addEventListener("close",()=>{
+      state.profile.hostChoice=dialog.returnValue==="yes"?"yes":"no";
+      dialog.remove();
+      persist();
+      pendingChoice=null;
+      resolve();
+    },{once:true});
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+  return pendingChoice;
+}
 // Avoid splitting a supplementary character at a context boundary.
 function clipPrompt(value, limit) {
   const s = String(value);
@@ -150,11 +176,13 @@ async function api(path, opts = {}) {
     delete details.lastReply;
     body.set("details", JSON.stringify(details));
   }
+  if (backupOffered && !state.profile.hostChoice) await chooseBackup();
   const start = performance.now();
   const r = await fetch("/beta/ask", {
     method: "POST",
     headers: { Accept: "application/json", "X-Momentum-Account": accountCode,
-      ...(localOnly ? {"X-Momentum-Fallback":"only"} : gpuAvailable && state.profile.gpuFallback === true ? {"X-Momentum-Fallback":"allow"} : {}) },
+      ...(localOnly ? {"X-Momentum-Fallback":"only"} : gpuAvailable && state.profile.gpuFallback === true ? {"X-Momentum-Fallback":"allow"} :
+        backupOffered && state.profile.hostChoice==="yes" ? {"X-Momentum-Fallback":"member-v1"} : {}) },
     body,
     redirect: "manual",
   });
@@ -242,6 +270,14 @@ function installCloudUI() {
     () => location.replace("/beta"),
     Math.max(0, identity.expires * 1000 - Date.now()),
   );
+  if (cloudAI && backupOffered) {
+    const button=document.createElement("button");
+    button.className="link";
+    button.type="button";
+    button.textContent="AI privacy · Backup processing";
+    button.onclick=chooseBackup;
+    el("adminOptions").append(button);
+  }
   if (cloudAI && gpuAvailable) {
     const label = document.createElement("label");
     label.textContent = "Admin · My AI requests";
