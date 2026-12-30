@@ -91,6 +91,16 @@ Before restoring or moving the recovery kit to another PC, connect G:, open Mome
 
 ## Independent Cloud backups
 
-The Windows task **Momentum - Cloud backup** runs at 8 PM Dhaka time daily with missed-run catch-up and two retries at 30-minute intervals. It needs a signed-in Windows session, internet, valid Wrangler access and the registered G: drive. Check `%LOCALAPPDATA%\MomentumCloudBackup\status` and Task Scheduler after an outage. If authorization expires, renew Wrangler access and rerun the task.
+The Windows task **Momentum - Cloud backup** runs daily at 8 PM Dhaka time with missed-run catch-up and two retries at 30-minute intervals. It needs a signed-in Windows session, internet, valid Wrangler access and local recovery material. Personal backups have their own schedule.
 
-The job retains the latest three verified changed snapshots under `G:\Momentum\CloudBackups`. Unchanged checks may leave older files in place. Previous copies can contain deleted accounts until rotation. Protect both the drive and a separate copy of the keys. See [Cloud archives](recovery.md#cloud-archives) for scope and verification.
+1. The task verifies an encrypted snapshot under `%LOCALAPPDATA%\MomentumCloudBackup\CloudBackups`. Up to three changed snapshots are retained locally.
+2. When the registered disk is present, it copies missing snapshots to `G:\Momentum\CloudBackups`. It checks the volume and registration marker, verifies the encrypted records, then rotates the mirror to the newest three snapshot filenames. File modification time can reflect copying. The UTC timestamp in the filename identifies the snapshot.
+3. If G: is missing, the local task still runs. Reconnect the registered disk for the next check or use the command below. If a copy fails verification, keep existing files and investigate. The task reports failure on a mirror error. A successful Cloud heartbeat alone does not prove G: was attached.
+
+```powershell
+& "$env:LOCALAPPDATA\MomentumCloudBackup\MomentumCloudBackup.exe" --mirror-only
+```
+
+This only mirrors existing local archives. Look for **G: verified**. The regular task writes its result to `%LOCALAPPDATA%\MomentumCloudBackup\status`. Also check Task Scheduler after an outage. Unchanged checks do not create new snapshots. Earlier copies can contain deleted accounts until rotation. Follow [Cloud recovery](recovery.md#cloud-archives) before reopening access.
+
+G: is a removable copy. It is not independent offsite storage while attached to the PC. A person with the drive and its matching keys can recover private data. Keep it physically secure and retain a second protected key copy separately. Google Drive remains optional and separate.
