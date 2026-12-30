@@ -9,6 +9,12 @@ export async function checkRoutine(page) {
   for (const [width,height] of [[320,660],[390,820],[791,900],[1024,860],[1280,800],[1680,960]]) {
     await page.setViewportSize({width,height});
     await page.waitForTimeout(280);
+    const help=await page.locator("#aboutShortcut").boundingBox();
+    assert(help && help.x>=0 && help.x+help.width<=width);
+    if(width<=900){
+      const account=await page.locator("#userButton").boundingBox();
+      assert(account.x+account.width<=width && account.x>help.x+help.width,JSON.stringify({width,account,help}));
+    }
     assert.equal(await rows.count(),1);
     const card = page.locator("#workout");
     const compact = await card.boundingBox();
@@ -113,6 +119,9 @@ export async function checkRest(page) {
   await page.click(".nav[data-view=today]");
   await page.locator(".day").filter({hasText:"Mon"}).first().click();
   await page.click('[data-act="session"]');
+  const load=page.locator('#session [data-kg="1"]');
+  await load.fill("4.5");
+  assert(await page.locator("#session .lineup").evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   await page.click('[data-step="go"]');
   assert.equal(await page.locator('[data-step="extend"]').count(),0);
   page.once("dialog",dialog=>dialog.accept());
@@ -136,7 +145,40 @@ export async function checkRest(page) {
   await page.click('[data-step="go"]');
   assert.equal(await page.getAttribute("#timeBar","max"),"80000");
   assert.equal(await timer.innerText(),"Pause");
+  const bell=page.locator('#session [data-step="bell"]');
+  await page.click('#session [data-sound="mute"]');
+  assert.equal(await page.getAttribute("#muteShortcut","aria-pressed"),"true");
+  await bell.click();
+  assert.equal(await bell.getAttribute("aria-pressed"),"false");
+  // Sample the actual gain output, with the music channel muted.
+  await page.evaluate(()=>{
+    const proto=AudioContext.prototype, create=proto.createOscillator;
+    window.pulses=[];
+    proto.createOscillator=function(){
+      const node=create.call(this), connect=node.connect.bind(node);
+      node.connect=gain=>{
+        const result=connect(gain), analyser=this.createAnalyser();
+        gain.connect(analyser);
+        const samples=new Float32Array(analyser.fftSize), pulse={peak:0};
+        window.pulses.push(pulse);
+        const id=setInterval(()=>{
+          analyser.getFloatTimeDomainData(samples);
+          pulse.peak=Math.max(pulse.peak,...samples);
+        },20);
+        node.addEventListener("ended",()=>clearInterval(id));
+        return result;
+      };
+      return node;
+    };
+    window.restoreSound=()=>{proto.createOscillator=create};
+  });
+  await bell.click();
+  await page.waitForFunction(()=>window.pulses[0]?.peak>0.04,null,{timeout:3000});
+  assert.deepEqual(await page.evaluate(()=>window.pulses.map(p=>p.peak>0)),[true,false]);
+  await page.evaluate(()=>window.restoreSound());
+  await page.click('#session [data-sound="mute"]');
   await page.click('[data-step="done"]');
+  assert.equal(await load.inputValue(),"4.5");
   assert.equal(await add.count(),0);
   await page.click("#session .close");
   await page.setViewportSize({width:1280,height:760});

@@ -528,3 +528,14 @@ main {
 #session .restTools {display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
 #session .restTools .set-label {margin:0}
 #session .restTools button {min-height:44px;padding:8px 14px}
+
+.lineup li > div:first-child {
+  display: flex; flex: 1; flex-wrap: wrap; align-items: center;
+  justify-content: space-between; gap: 0 8px; padding-block: 4px;
+}
+.lineup li:has(.loadField) > div:first-child { display: grid; }
+#session .lineup .loadField { flex-direction: column; gap: 0; }
+#session .lineup .loadField label { flex-wrap: wrap; justify-content: center; }
+@media (max-width: 480px) {
+  #session .lineup .loadField label { flex-direction: column; gap: 2px; font-size: 12px; }
+}
