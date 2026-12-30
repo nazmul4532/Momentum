@@ -142,6 +142,28 @@ export async function checkJournal(page) {
   await page.click("#openDiary");
   await page.waitForSelector("#pageEdit:visible");
   assert.equal(await page.inputValue("#pageText"),"Saved on tab switch");
+  // Cross a month boundary and leave a partial last page.
+  for (let n=1;n<=11;n++) {
+    const date=n===11?"2020-02-01":"2020-01-"+String(n).padStart(2,"0");
+    await page.fill("#pageDate",date);
+    await page.waitForSelector("#pageText:not([readonly]):enabled");
+    await page.fill("#pageText","Fixture "+date);
+    await page.click("#pageSave");
+    await page.waitForSelector("#pageEdit:visible");
+  }
+  await page.setViewportSize({width:320,height:650});
+  await page.click("#pageArchive");
+  const list=page.locator("#pageList");
+  assert.equal(await list.locator("[data-page]").count(),10);
+  await list.locator('[aria-label="Older entries"]').click();
+  assert.equal(await list.locator("[data-page]").count(),2);
+  await list.locator("select").selectOption("2020-02");
+  assert.equal(await list.locator("[data-page]").count(),1);
+  assert(await list.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  await list.locator("[data-page]").click();
+  await page.waitForSelector("#pageEdit:visible");
+  assert.equal(await page.inputValue("#pageText"),"Fixture 2020-02-01");
+  await page.setViewportSize({width:1280,height:760});
   await page.click("#openHabits");
   await page.waitForSelector('#habitBoard [aria-current="date"][aria-pressed="true"]');
   await page.setViewportSize({width:320,height:650});

@@ -162,6 +162,16 @@ assert.doesNotMatch(run("JSON.stringify(state)"),/Updated in recap/);
 run("noteDrafts.clear()");
 console.log("PASS: workout note draft isolation, escaping and focus after checking an exercise");
 run("navigate('history')");
+run(`(()=>{
+  const saved=state.days;
+  try {
+    state.days={};
+    for(let i=0;i<55;i++){const k=shift(selected,-i);state.days[k]={...getDay(k),touched:true};}
+    if((workoutDays().match(/history-row/g)||[]).length!==10 ||
+       (workoutDays("",5).match(/history-row/g)||[]).length!==5)
+      throw Error("Workout history paging");
+  } finally {state.days=saved;}
+})()`);
 assert.match(document.querySelector("#content").innerHTML, /17 min/);
 run("var ownerPC = false; navigate('today'); navigate('admin')");
 assert.equal(run("view"), "today");

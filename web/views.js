@@ -118,27 +118,59 @@ function activityLog(d) {
     <label><input type="checkbox" id="recovery" ${d.recovery ? "checked" : ""}><span>Recovery & self-care</span></label>
   </section>`;
 }
+// Both archives receive dates newest first. Render only the visible rows.
+function datedRows(dates, row, empty, month = "", index = 0) {
+  const size = 10;
+  if (!dates.length) return `<p class="empty">${empty}</p>`;
+  if (dates.length <= size) return dates.map(row).join("");
+  const months = [...new Set(dates.map(k => k.slice(0,7)))];
+  const filtered = month ? dates.filter(k => k.startsWith(month + "-")) : dates;
+  const count = Math.ceil(filtered.length / size);
+  const page = Math.max(0, Math.min(index, count-1));
+  const start = page * size;
+  return `<div class="datePager">
+    <select aria-label="Filter by month">
+      <option value="">All months</option>
+      ${months.map(m => `<option value="${esc(m)}" ${month===m?"selected":""}>${formatted(m+"-01",{month:"short",year:"numeric"})}</option>`).join("")}
+    </select>
+    <div><button type="button" class="link" data-index="${page-1}" aria-label="Newer entries" ${page===0?"disabled":""}>‹</button>
+      <small aria-live="polite">${start+1} to ${Math.min(start+size,filtered.length)} of ${filtered.length}</small>
+      <button type="button" class="link" data-index="${page+1}" aria-label="Older entries" ${page+1>=count?"disabled":""}>›</button></div>
+  </div>${filtered.slice(start,start+size).map(row).join("")}`;
+}
+
+function bindDatePager(container, rows) {
+  const pager = container.querySelector(".datePager");
+  if (!pager) return;
+  const select = pager.querySelector("select");
+  const update = (index, target) => {
+    container.innerHTML = rows(select.value, index);
+    bindDatePager(container, rows);
+    (container.querySelector(target+":enabled") || container.querySelector("select"))?.focus({preventScroll:true});
+  };
+  select.onchange = () => update(0, "select");
+  pager.onclick = e => {
+    if (e.target.dataset.index !== undefined)
+      update(Number(e.target.dataset.index), '[aria-label="'+e.target.getAttribute("aria-label")+'"]');
+  };
+}
+
+function workoutDays(month, index) {
+  const dates = Object.keys(state.days).filter(k => state.days[k].touched && k <= selected).sort().reverse();
+  return datedRows(dates, k => {
+    const d = getDay(k);
+    return `<div class="history-row"><div><h3>${formatted(k)}</h3><p>${planName(d)} · ${clockLabel(activeTime(d))} active · ${clockLabel(timedLog(d,"rest"))} rest · ${completed(d)}/${d.plan.length} exercises${d.note ? " · " + esc(d.note.slice(0, 80)) : ""}</p>${(d.sessions || []).map((v) => `<small class="log">${new Date(v.start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · ${duration(v.work)} work · ${duration(v.rest)} rest</small>`).join("")}</div><button data-act="open-day" data-date="${k}">Open ›</button></div>`;
+  }, "Your logged workouts will appear here.", month, index);
+}
+
 function renderHistory() {
   let ks = Array.from({ length: 7 }, (_, i) => shift(selected, i - 6)),
     values = ks.map((k) => activeMinutes(getDay(k))),
     max = Math.max(state.profile.goal, ...values, 1);
-  let entries = Object.keys(state.days)
-      .filter((k) => state.days[k].touched && k <= selected)
-      .sort()
-      .reverse(),
-    sum = Math.floor(ks.reduce((total, k) => total + activeTime(getDay(k)), 0) / 60000),
+  const sum = Math.floor(ks.reduce((total, k) => total + activeTime(getDay(k)), 0) / 60000),
     activeDays = ks.filter((k) => activeTime(getDay(k)) > 0).length,
     sessions = ks.filter((k) => isSession(getDay(k))).length;
-  return `<div class="stats">${stat("7-day movement", sum, "min", ratio(sum, state.profile.goal * 7), "Ending " + formatted(selected, { month: "short", day: "numeric" }))}${stat("7-day workouts", sessions, "sessions", ratio(sessions, 7), "Fully completed routines")}${stat("Active days", activeDays, "/ 7", ratio(activeDays, 7), "Any logged activity")}</div><section class="card"><div class="card-head"><div><h2>Daily minutes</h2></div></div><div class="history-bars">${ks.map((k, i) => `<div class="history-col"><b>${values[i]}</b><div class="track" title="${values[i]} minutes"><i style="height:${ratio(values[i], max)}%"></i></div><span>${formatted(k, { weekday: "short" })}</span></div>`).join("")}</div></section><div class="progress-extras">${weightCard()}<section class="card"><h2>Achievements</h2>${journey()}${badgeShelf(progressFor(), true)}</section></div><section class="card history-list"><h2>Workout history</h2><h3 class="elapsed">${timeLabel({ sessions: ks.flatMap((k) => getDay(k).sessions || []) })} tracked in 7 days, including rest</h3>${
-    entries.length
-      ? entries
-          .map((k) => {
-            let d = getDay(k);
-            return `<div class="history-row"><div><h3>${formatted(k)}</h3><p>${planName(d)} · ${clockLabel(activeTime(d))} active · ${clockLabel(timedLog(d,"rest"))} rest · ${completed(d)}/${d.plan.length} exercises${d.note ? " · " + esc(d.note.slice(0, 80)) : ""}</p>${(d.sessions || []).map((v) => `<small class="log">${new Date(v.start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · ${duration(v.work)} work · ${duration(v.rest)} rest</small>`).join("")}</div><button data-act="open-day" data-date="${k}">Open ›</button></div>`;
-          })
-          .join("")
-      : '<div class="empty">Your logged workouts will appear here.</div>'
-  }</section>`;
+  return `<div class="stats">${stat("7-day movement", sum, "min", ratio(sum, state.profile.goal * 7), "Ending " + formatted(selected, { month: "short", day: "numeric" }))}${stat("7-day workouts", sessions, "sessions", ratio(sessions, 7), "Fully completed routines")}${stat("Active days", activeDays, "/ 7", ratio(activeDays, 7), "Any logged activity")}</div><section class="card"><div class="card-head"><div><h2>Daily minutes</h2></div></div><div class="history-bars">${ks.map((k, i) => `<div class="history-col"><b>${values[i]}</b><div class="track" title="${values[i]} minutes"><i style="height:${ratio(values[i], max)}%"></i></div><span>${formatted(k, { weekday: "short" })}</span></div>`).join("")}</div></section><div class="progress-extras">${weightCard()}<section class="card"><h2>Achievements</h2>${journey()}${badgeShelf(progressFor(), true)}</section></div><section class="card history-list"><h2>Workout history</h2><h3 class="elapsed">${timeLabel({ sessions: ks.flatMap((k) => getDay(k).sessions || []) })} tracked in 7 days, including rest</h3><div id="workoutDays">${workoutDays()}</div></section>`;
 }
 function coachPunctuation(text) {
   return text

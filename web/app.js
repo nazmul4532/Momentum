@@ -265,6 +265,7 @@ function render() {
       settings: renderSettings,
       admin: () => (ownerPC ? adminPage() : ""),
     }[view]();
+  if (view === "history") bindDatePager(el("workoutDays"), workoutDays);
   if (journal) journalPage.open();
   if (habits) showHabitPage();
   if (view === "admin" && ownerPC) bindAdmin();

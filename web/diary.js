@@ -63,13 +63,12 @@ const journalPage = (() => {
     el("discardPage").disabled = loading || !!writing;
   }
   function archive() {
-    el("pageList").innerHTML =
-      days
-        .map(
-          (k) =>
-            `<button data-page="${esc(k)}" aria-pressed="${k === day}">${formatted(k, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</button>`,
-        )
-        .join("") || "<p>Saved days will appear here.</p>";
+    const list = el("pageList");
+    const rows = (month, index) => datedRows(days, k =>
+      `<button data-page="${esc(k)}" aria-pressed="${k === day}">${formatted(k, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</button>`,
+      "Saved days will appear here.", month, index);
+    list.innerHTML = rows();
+    bindDatePager(list, rows);
     el("pageCount").textContent = days.length;
   }
   async function save() {
