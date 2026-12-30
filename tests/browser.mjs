@@ -1,3 +1,4 @@
+import {checkRoutine} from "./routine.mjs";
 import {checkJournal} from "./journal.mjs";
 import {chromium} from "playwright-core";
 import {spawn} from "node:child_process";
@@ -27,6 +28,7 @@ try {
   await page.fill("#customProfile [name=nickname]","Coach <3");
   await page.click("#preferencesForm footer .primary");
   await page.click("#privacySkip");
+  await checkRoutine(page);
   await page.fill("#note","Sample <workout>");
   await page.click("#noteForm button");
   await page.waitForFunction(()=>document.querySelector("#noteStatus")?.textContent==="Saved on PC");
