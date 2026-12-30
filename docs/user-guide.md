@@ -201,3 +201,7 @@ On **Today**, choose **Weight** to log a weigh-in or see your trend. If hidden, 
 After signing in, open **Help center → Contact us**. Select a topic and send up to 1,000 characters. Return there to read the reply. You can replace an answered thread with a new request. Deletion requests require admin review.
 
 The admin sees the request and your verified email in **Admin → Support**. Leave out passwords and sensitive details. Even in tab-only mode, the service keeps one encrypted thread per account for 30 days after the last update or until replaced. Older copies can remain in backups. Check the inbox manually. Email notifications are off.
+
+### If you cannot sign in
+
+Choose [Help](https://momentum.nazlab.workers.dev/beta/help) on the sign-in screen. Describe the problem without private details. Keep the private code and use **Help → Check a reply** within 14 days. Anyone with that code can see the reply. It cannot grant account access.

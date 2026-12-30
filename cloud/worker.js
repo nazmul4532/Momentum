@@ -1,3 +1,4 @@
+import {visitorHelp,visitorInbox,answerVisitor} from "./visitor.js";
 import { inbox, replyToTicket, support } from "./support.js";
 import { directory } from "./directory.js";
 import { pickup } from "./pickup.js";
@@ -100,7 +101,7 @@ async function manageAccounts(req, env, url, actor) {
   if (!validTab(tab)) return reply(404);
   const users=async params=>reply(200,adminPage("users",await directory(env,actor.subject,params)));
   if (req.method === "GET") {
-    if (tab==="support") return reply(200,adminPage(tab,await inbox(env,url.searchParams)));
+    if (tab==="support") return reply(200,adminPage(tab,await (url.searchParams.has("visitors")?visitorInbox:inbox)(env,url.searchParams)));
     if (tab==="users") return users(new URLSearchParams({
       status:url.searchParams.get("status")||"all",page:url.searchParams.get("page")||"0"
     }));
@@ -123,6 +124,9 @@ async function manageAccounts(req, env, url, actor) {
   if (data instanceof Response) return data;
   const op = data.get("op");
   if (tab==="support") {
+    if(op==="visitor") return await answerVisitor(env,data)
+      ? redirect("/beta/admin?tab=support&visitors=1")
+      : reply(409,adminPage(tab,'<article>Request unavailable or already answered. <a href="/beta/admin?tab=support&amp;visitors=1">Refresh</a></article>'));
     if(op!=="reply" || !await replyToTicket(env,data))
       return reply(409,adminPage(tab,'<article>Request unavailable or already answered. <a href="/beta/admin?tab=support">Refresh</a></article>'));
     return redirect("/beta/admin?tab=support");
@@ -274,6 +278,7 @@ async function beta(req, env, url, identify) {
       "/beta",
       "/beta/login",
       "/beta/signup",
+      "/beta/help",
       "/beta/callback",
       "/beta/ask",
       "/beta/logout",
@@ -311,6 +316,11 @@ async function beta(req, env, url, identify) {
     )
       return reply(415);
   } else if (req.method !== "GET") return reply(405);
+  if (path === "/beta/help") {
+    const form=req.method==="POST"?await readForm(req):null;
+    if(form instanceof Response) return form;
+    return visitorHelp(req,env,form,reply);
+  }
   if (path === "/beta/signup") return signup(req,env);
   if (path === "/beta/login" || path === "/beta/callback") {
     const key = await digest(
@@ -688,6 +698,7 @@ export function makeWorker(identify = exchange) {
       const tasks=[sample(env,t)];
       if (!_event.cron || new Date(t*1000).getUTCMinutes()<15) tasks.push(env.DB.batch([
         env.DB.prepare("DELETE FROM records WHERE slot='support' AND revision<=?").bind(t-30*86400),
+        env.DB.prepare("DELETE FROM visitor_help WHERE expires<=?").bind(t),
         env.DB.prepare("DELETE FROM flows WHERE expires<=?").bind(t),
         env.DB.prepare("DELETE FROM sessions WHERE expires<=?").bind(t),
         env.DB.prepare("DELETE FROM retired_usage WHERE day<?").bind(

@@ -25,3 +25,10 @@ CREATE TABLE IF NOT EXISTS records (
   slot TEXT NOT NULL, revision INTEGER NOT NULL, data BLOB NOT NULL,
   PRIMARY KEY(account,slot)
 );
+
+-- Unverified visitor tickets are independent of accounts and never restored from app snapshots.
+CREATE TABLE IF NOT EXISTS visitor_help (
+  id TEXT PRIMARY KEY, expires INTEGER NOT NULL, data BLOB NOT NULL,
+  answered INTEGER NOT NULL DEFAULT 0 CHECK(answered IN (0,1))
+);
+CREATE INDEX IF NOT EXISTS visitor_expiry ON visitor_help(expires);

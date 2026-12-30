@@ -23,6 +23,7 @@ See the [privacy review and Google branding checklist](privacy-review.md).
 | Diary | One encrypted record per date with its own revision, current entry and up to five earlier versions |
 | Terms | Encrypted signup receipt with version and acceptance time for new accounts |
 | Support | One encrypted thread per account, including tab-only users. Replaced after reply or expired 30 days after its last update |
+| Signed-out support | Separate visitor_help table, encrypted ticket and reply, 14-day expiry. Excluded from application snapshots. Reapply cloud/schema.sql before deploying to an existing database. |
 | Operations | Sign-in flows, sessions and AI counters |
 
 The Worker encrypts fitness and diary contents with AES-GCM bound to account and slot. The service can decrypt them. Account metadata, record dates and revisions remain visible to the database. Hourly cleanup near the top of the hour removes expired flows and sessions and past-day counters. It leaves saved workouts and journals intact and creates no backups.

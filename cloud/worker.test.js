@@ -1053,3 +1053,36 @@ test("only an explicit, current registration creates a new account and terms rec
   assert.equal((await google("new")).headers.get("location"),"/");
   assert.equal(db.prepare("SELECT count(*) n FROM records WHERE slot='terms'").get().n,1);
 });
+
+test("signed-out Help keeps replies separate and expires unverified requests",async()=>{
+  const {request,env,db,worker,login}=harness();
+  env.ADMIN_SUBJECT=await digest("synthetic:owner");
+  const path="/beta/help",admin="/beta/admin?tab=support&visitors=1";
+  const body=new URLSearchParams({op:"send",topic:"Guardian question",message:"private <visitor>"}).toString();
+  assert.match(await (await request("/beta")).text(),/href="\/beta\/help"/);
+  assert.equal((await request(path,"",body,{Origin:"https://example.org"})).status,403);
+  const result=await request(path,"",body);
+  assert.equal(result.status,201);
+  const code=(await result.text()).match(/<code>([\w-]{43})<\/code>/)[1];
+  const row=db.prepare("SELECT id,data FROM visitor_help").get();
+  assert.notEqual(row.id,code);
+  assert(!Buffer.from(row.data).includes("private"));
+  assert.equal(db.prepare("SELECT count(*) n FROM accounts").get().n,0);
+  const read=secret=>request(path,"","op=read&ticket="+secret);
+  assert.equal((await read(row.id)).status,404);
+  assert.match(await (await read(code)).text(),/Waiting/);
+  const member=await login("member"),owner=await login("owner");
+  assert.equal((await request(admin,member)).status,403);
+  const html=await (await request(admin,owner)).text();
+  assert.match(html,/private &lt;visitor&gt;/);
+  assert(!html.includes(code));
+  const reply=id=>request(admin,id,new URLSearchParams({op:"visitor",id:row.id,answer:"Check <settings>"}).toString());
+  assert.equal((await reply(member)).status,403);
+  assert.equal((await reply(owner)).status,303);
+  assert.equal((await reply(owner)).status,409);
+  assert.match(await (await read(code)).text(),/Check &lt;settings&gt;/);
+  db.exec("UPDATE visitor_help SET expires=0");
+  assert.equal((await read(code)).status,404);
+  await worker.scheduled({},env);
+  assert.equal(db.prepare("SELECT count(*) n FROM visitor_help").get().n,0);
+});

@@ -76,6 +76,6 @@ export async function inbox(env,params) {
           <button name="op" value="reply">Send reply</button></form>`}</details>`;
   }));
   const link=(n,label)=>`<a href="/beta/admin?tab=support&amp;page=${n}">${label}</a>`;
-  return `<article><h2>Support</h2><p>Replies appear in Help center. Review deletion requests separately in Users.</p>
+  return `<article><h2>Support</h2><a href="/beta/admin?tab=support&amp;visitors=1">Signed-out requests</a><p>Replies appear in Help center. Review deletion requests separately in Users.</p>
     ${items.join("")||"<p>No requests on this page.</p>"}<div class="row">${page?link(page-1,"Previous page"):""}${results.length>10?link(page+1,"Next page"):""}</div></article>`;
 }
