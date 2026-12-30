@@ -4,6 +4,18 @@ import { generateKeyPair, SignJWT } from "jose";
 import { digest, verifyIdentity, exchange } from "./google.js";
 import {harness,origin,ok} from "./fixtures.js";
 
+import {page} from "./pages.js";
+import {termsDate, termsSections} from "../web/terms.mjs";
+
+test("sign-in shows the current Cloud terms before Google authorization", () => {
+  const html = page(false, true);
+  assert(html.includes(termsDate));
+  assert(html.indexOf("Terms of Use") < html.indexOf("Continue with Google"));
+  for (const [heading] of termsSections(true)) assert(html.includes(heading));
+  assert.match(html, /verified email/);
+  assert.doesNotMatch(html, /The host PC stores account/);
+});
+
 test("signed synthetic Google token checks issuer, audience, age, nonce and subject", async () => {
   assert.notEqual(await digest("a"), await digest("b"));
   assert.equal((await digest("a")).length, 43);

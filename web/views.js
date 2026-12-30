@@ -201,51 +201,6 @@ function coachSource() {
   if (gpuAvailable && localOnly) return "PC via Cloud";
   return gpuAvailable && state.profile.gpuFallback ? "Cloud + PC" : "AI";
 }
-function helpTopics() {
-  const cloud = typeof cloudAI !== "undefined";
-  const admin = cloud && gpuAvailable;
-  return [
-    ["privacy", "What does AI receive?", cloud
-      ? "Cloudflare receives your message, recent questions, the last AI reply, companion name and training preferences. Enabled memories and permitted goals or energy can also be included. " +
-        (admin ? "Your admin routing choice can also send this context to your PC through Cloudflare." : "If you allow backup processing, the site owner’s PC can receive and read the same context during outages. Change this in Chat tools when available.")
-      : "AI runs on the host PC. It can use recent chat, training preferences, workout context and enabled memories. Sharing goals and energy is optional."],
-    ["journal", "Can my companion read my journal?",
-      "Journal entries, earlier versions and weigh-ins stay out of automatic AI prompts. Anything you type or paste into chat is part of your message. Keep sensitive details out of chat."],
-    ["saves", "Where is my progress saved?", cloud
-      ? "With sync on, your workouts and journal are saved to your Cloud account. Wait for Synced before changing devices. Tab-only data disappears on reload. Personal and Cloud have separate histories."
-      : "Your Windows PC stores your workouts and private journal. Wait for Saved on PC. To use the same account on a phone, connect through your private phone address while Momentum is running."],
-    ["limits", "What are the AI limits?", cloud
-      ? "Cloud allows up to 40 AI attempts per account and 250 across the site per UTC day. Failed attempts can count. Provider capacity can run out sooner. The built-in planner and these help answers work without AI."
-      : "Personal uses the host PC’s model when available. The built-in planner and these help answers work even if AI is off."],
-    ["memory", "How do I manage saved memories?",
-      "Open Chat tools, then Companion settings. Use Forget beside a memory to remove it, or pause saved memories to keep them for later. Older backups may retain copies."],
-    ["voice", "What happens to voice input?",
-      "Your browser may send audio to its speech provider. Check the transcript before sending. Voice controls are in Chat tools."],
-    ["terms", "How should I use Momentum?",
-      "Use Momentum for personal fitness planning and tracking. Review suggestions before applying them. AI can make mistakes and cannot diagnose or treat health conditions. Protect your account and only enter information you have permission to share."],
-    ["about", "What is Momentum?",
-      "Momentum is a fitness companion for planning workouts, logging habits and keeping a private journal. You’re using Momentum " + (cloud ? "Cloud." : "Personal.") + " You can use the core trackers without AI."],
-  ];
-}
-function helpReply(text) {
-  const q = text.trim().toLowerCase().replace(/[?!.,]+$/,"");
-  const topics = helpTopics();
-  const exact = topics.find(([,title]) => title.toLowerCase().replace(/\?$/,"") === q);
-  if (exact) return exact[2];
-  if (!/^(?:please |can |could |does |do |is |are |who |where |what|how |tell |explain |show |privacy|terms|about )/.test(q)) return "";
-  if (/\b(?:exercise|workout plan|heart rate|calories|speed|weight limit|lifting)\b/.test(q)) return "";
-  const app = /\b(momentum|this app|your|you|coach|companion|chat|ai|cloudflare)\b/.test(q);
-  const topic =
-    /\bjournal\b/.test(q) && /\b(read|see|access|share|shared|private|privacy|sent)\b/.test(q) ? "journal" :
-    /\b(terms of (use|service)|terms and conditions)\b/.test(q) && (app || /^(?:terms|explain (?:the )?terms|what are (?:the )?terms)/.test(q)) ? "terms" :
-    /^(?:what is|tell me about|about) momentum(?: app)?$/.test(q) ? "about" :
-    app && /\b(voice|audio|microphone)\b/.test(q) && /\b(send|sent|privacy|record|share)\b/.test(q) ? "voice" :
-    /\b(ai|cloud|messages?|chat|requests?|quota)\b/.test(q) && /\b(limit|limits|quota|messages per day)\b/.test(q) ? "limits" :
-    /\b(memories|ai memory)\b/.test(q) && /\b(forget|delete|remove|manage|disable)\b/.test(q) ? "memory" :
-    /\b(saved|stored|sync|backed up)\b/.test(q) && /\b(workouts?|progress|journal|momentum)\b/.test(q) ? "saves" :
-    (app || q.startsWith("privacy")) && /\b(privacy|what data|what information|what do you send|who can see my (messages|chats)|who receives my (messages|data)|data sharing)\b/.test(q) ? "privacy" : "";
-  return topics.find(([id]) => id === topic)?.[2] || "";
-}
 function coachUtilities() {
   const model =aiBlock()?"Offline mode":
     state.profile.mode === "ai"

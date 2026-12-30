@@ -26,7 +26,7 @@ class LocalOnly(HTTPRedirectHandler):
 opener = build_opener(ProxyHandler({}), LocalOnly())
 # Explicit public assets, shared by HEAD and GET.
 ASSETS = frozenset(
-    """Paw-Power-Loop.wav Paw-Power.mp3 access.js analytics.js app.js font.css nunito-sans.woff2 OFL.md atlas.css atlas.js auth.js buddy.svg app192.png app512.png app.webmanifest worker.js habits.js personal.js personal.css weight.js checkins.js coach.js coach-tools.js cats.js companion.js density.css diary.css diary.js editor.js family.css figure.js angles.js guides.js home.js index.html journey.css library.js motion.js movements.js music.js phone.js planner.js profile.css workspace.css schedule.js profile.js refine.css replan.js session.js sound.js studio.css studio.js style.css trail.svg training.css training.js transitions.css views.js""".split()
+    """Paw-Power-Loop.wav Paw-Power.mp3 access.js analytics.js app.js font.css nunito-sans.woff2 OFL.md atlas.css atlas.js auth.js buddy.svg app192.png app512.png app.webmanifest worker.js habits.js personal.js personal.css weight.js checkins.js coach.js coach-tools.js cats.js companion.js density.css diary.css diary.js editor.js family.css figure.js angles.js guides.js help.js terms.mjs home.js index.html journey.css library.js motion.js movements.js music.js phone.js planner.js profile.css workspace.css schedule.js profile.js refine.css replan.js session.js sound.js studio.css studio.js style.css trail.svg training.css training.js transitions.css views.js""".split()
 )
 
 
@@ -657,6 +657,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     extensions_map = {
         **SimpleHTTPRequestHandler.extensions_map,
+        ".mjs": "text/javascript",
         ".webmanifest": "application/manifest+json",
     }
 

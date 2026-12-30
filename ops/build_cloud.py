@@ -35,8 +35,9 @@ html = html.replace("Reload PC version","Reload cloud version").replace("Local &
 html = html.replace('<div id="content">','<p id="cloudNotice" class="cloudNotice" hidden>Tab only · Reloading clears progress. <button class="link" id="enableCloud">Sync my progress</button></p><div id="content">')
 html = html.replace("Account &amp; security","Cloud account").replace("local AI","AI")
 parts = ["(async()=>{", (root/"cloud/browser.js").read_text(encoding="utf8"), (root/"cloud/sync.js").read_text(encoding="utf8")]
+parts.append(web("terms.mjs").replace("export ", ""))
 modules = """studio guides planner session movements atlas home figure angles motion library
-weight checkins cats companion sound music profile habits personal training views editor
+weight checkins cats companion sound music profile habits personal training help views editor
 coach-tools analytics coach replan schedule diary app""".split()
 for module in modules:
     text = web(module+".js")
@@ -48,7 +49,7 @@ for module in modules:
         text = text.replace("...profileNames(p),", "...profileNames(p), gpuFallback: p.gpuFallback === true, hostChoice: ['yes','no'].includes(p.hostChoice)?p.hostChoice:'',")
         text = text.replace('model: "",\n      mode: "offline"', 'model: cloudAI?"AI":"",\n      mode: cloudAI?"ai":"offline"')
     if module == "views":
-        text = text[:text.index('<label>Ollama model')]+'<p class="coachPrivacy">AI selects workout blocks. Momentum checks each preview against your equipment.</p>'+text[text.index('$'+'{qualityPanel()}'):]
+        text = text[:text.index('<label>Ollama model')]+text[text.index('$'+'{qualityPanel()}'):]
         text = text.replace("Edit on one device at a time. Exports include saved memories in plain text. Your Journal stays separate from exports and resets.","Exports are plain text. Keep them private.")
     if module == "coach":
         text = text.replace('    !!aiBlock() ||\n    state.profile.mode === "offline" ||','    safe || feedback ||\n    state.profile.mode === "offline" ||')

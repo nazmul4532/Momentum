@@ -17,6 +17,7 @@ let loginToken = sessionStorage.getItem(sessionKey) || "",
   identity = null,
   ownerPC = false,
   phone = false;
+let termsSections, termsDate;
 const assets = [
   "studio",
   "phone",
@@ -40,6 +41,7 @@ const assets = [
   "habits",
   "personal",
   "training",
+  "help",
   "views",
   "editor",
   "coach-tools",
@@ -170,6 +172,7 @@ async function boot() {
   }
   setTimeout(leave, Math.max(0, identity.expires * 1000 - Date.now()));
   const progress = document.getElementById("bootProgress");
+  ({termsSections, termsDate} = await import("./terms.mjs"));
   progress.max = assets.length;
   progress.value = 0;
   for (const name of assets)
