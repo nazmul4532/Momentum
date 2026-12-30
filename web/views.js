@@ -83,10 +83,12 @@ function renderToday() {
  <div id="routinePreview">${routinePreview(d)}</div>
  <div class="routineActions"><button class="link changeWorkout" data-act="coach">Adjust with ${buddyName()} →</button>
  ${strengthPlan(d.plan) ? `<details><summary>Training tips</summary><div class="tip">Warm up 5 min. Start light and rest 60 to 90 sec between sets. Stop for pain, dizziness or unusual breathlessness.</div></details>` : ""}</div></section>
- ${completed(d) || timedLog(d) ? effortPicker(d) : ""} ${total < 4 ? activityLog(d) : ""}
- </div><div class="stack">
+ ${completed(d) || timedLog(d) ? effortPicker(d) : ""}
+ </div><div class="stack day-tracking">
  <section class="card workoutNotes"><div class="card-head"><h2>Workout notes</h2></div>${workoutNoteForm(selected)}</section>
- <div class="card milestones"><div class="card-head"><h2>Next milestone</h2></div>${journey()}${badgeShelf(progressFor(), true)}</div>${weekPanel()}${total >= 4 ? activityLog(d) : ""}</div></div>`;
+ ${activityLog(d)}
+ </div><div class="stack day-overview">
+ <div class="card milestones"><div class="card-head"><h2>Next milestone</h2></div>${journey()}${badgeShelf(progressFor(), true)}</div>${weekPanel()}</div></div>`;
 }
 function workoutNoteForm(date, recap = false) {
   const id = recap ? "recapNote" : "note";

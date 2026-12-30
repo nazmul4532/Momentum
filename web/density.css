@@ -136,21 +136,6 @@ main {
   .preferences {
     grid-template-columns: minmax(0, 1fr);
   }
-  .daily .stack {
-    display: contents;
-  }
-  .daily #workout {
-    order: -4;
-  }
-  .daily .effort {
-    order: -3;
-  }
-  .daily .workoutNotes {
-    order: -2;
-  }
-  .daily .milestones {
-    order: -1;
-  }
   .layout,
   .stack,
   .preferences,

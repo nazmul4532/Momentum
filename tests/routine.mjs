@@ -6,7 +6,7 @@ export async function checkRoutine(page) {
   const toggle = page.locator('#workout [data-act="routine-list"]');
   const rows = page.locator("#workout .exercise");
   const checks = rows.locator(".check");
-  for (const [width,height] of [[320,660],[390,820],[1280,800]]) {
+  for (const [width,height] of [[320,660],[390,820],[791,900],[1024,860],[1280,800],[1680,960]]) {
     await page.setViewportSize({width,height});
     await page.waitForTimeout(280);
     assert.equal(await rows.count(),1);
@@ -14,13 +14,55 @@ export async function checkRoutine(page) {
     const compact = await card.boundingBox();
     assert(await card.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
     if (process.env.ROUTINE_SCREEN) await card.screenshot({path:process.env.ROUTINE_SCREEN+width+".png"});
+    const layout = async () => page.evaluate(() => {
+      const box = selector => {
+        const r=document.querySelector(".daily "+selector).getBoundingClientRect();
+        return [r.left,r.top,r.right,r.bottom].map(Math.round);
+      };
+      return ["#workout",".workoutNotes",".goals",".milestones",".planner"].map(box);
+    });
+    const [routine,notes,activity,milestones,week] = await layout();
+
+    assert.equal(notes[0],routine[0]);
+    assert(notes[1]>=routine[3] && notes[1]-routine[3]<25);
+    assert(activity[1]>=notes[3] && activity[1]-notes[3]<25);
+    if (width>790) {
+      assert(milestones[0]>=routine[2]);
+      assert.equal(milestones[1],routine[1]);
+      assert(Math.abs(activity[3]-week[3])<140,"Large gap under the collapsed routine");
+    } else assert(milestones[1]>=activity[3]);
+    assert(week[1]>=milestones[3] && week[1]-milestones[3]<25);
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    if (process.env.ROUTINE_SCREEN && width===1280) await page.locator(".daily").screenshot({path:process.env.ROUTINE_SCREEN+"daily.png"});
+    if(width===1280) await page.fill("#note","Keep this draft");
     await toggle.click();
     const total = await rows.count();
     assert(total>1);
+    if (width>790 && total>=6) {
+      const [full,tracking,log,awards] = await layout();
+      assert(tracking[0]>=full[2] && tracking[1]===full[1]);
+      assert(awards[1]>=log[3] && awards[1]-log[3]<25);
+    }
     assert.equal(await toggle.getAttribute("aria-expanded"),"true");
     assert.equal(await checks.last().getAttribute("data-i"),String(total-1));
-    console.log("Routine",width,total,Math.round((await card.boundingBox()).height),Math.round(compact.height));
+    if(width===1280){
+      // Check intermediate list sizes without changing the saved fixture plan.
+      for (const count of [5,4,3,2]) {
+        await rows.last().evaluate((row,n)=>{
+          while(row.parentElement.children.length>n) row.parentElement.firstElementChild.remove();
+        },count);
+        const [full,tracking,log,awards,planner] = await layout();
+        assert(awards[0]>=full[2] && planner[1]>=awards[3]);
+        assert(log[0]===full[0] && log[1]>=full[3]);
+        assert(count<4 ? tracking[0]===full[0] : tracking[0]>=full[2]);
+      }
+    }
+    console.log("Routine",width,total,Math.round(compact.height));
     await toggle.click();
+    if(width===1280) {
+      assert.equal(await page.inputValue("#note"),"Keep this draft");
+      await page.fill("#note","");
+    }
   }
   await checks.first().click();
   assert.equal(await checks.first().getAttribute("data-i"),"1");
@@ -30,5 +72,14 @@ export async function checkRoutine(page) {
   assert.equal(await checks.first().getAttribute("aria-pressed"),"false");
   assert.equal(await toggle.getAttribute("aria-expanded"),"true");
   await toggle.click();
+  for (const [day,n] of [["Sun",0],["Tue",1]]) {
+    await page.locator(".day").filter({hasText:day}).first().click();
+    assert.equal(await rows.count(),n);
+    assert.equal(await toggle.count(),0);
+    const workout=await page.locator("#workout").boundingBox();
+    const notes=await page.locator(".workoutNotes").boundingBox();
+    assert.equal(notes.x,workout.x);
+    assert(Math.abs(notes.y-workout.y-workout.height)<25);
+  }
   await page.locator('.day[data-date="'+chosen+'"]').click();
 }
