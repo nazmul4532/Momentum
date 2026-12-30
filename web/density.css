@@ -524,3 +524,7 @@ main {
 .googleOptions .error:empty {
   display: none;
 }
+
+#session .restTools {display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+#session .restTools .set-label {margin:0}
+#session .restTools button {min-height:44px;padding:8px 14px}

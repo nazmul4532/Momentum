@@ -300,6 +300,7 @@ function normalizeState(s) {
     out.days[k] = {
       resume: d.resume && typeof d.resume === "object" ? {
         stage:d.resume.stage, index:d.resume.index, elapsed:d.resume.elapsed,
+        restMs:d.resume.stage==="rest" && Number.isSafeInteger(d.resume.restMs) ? d.resume.restMs : undefined,
         id:d.resume.id, set:d.resume.set, side:d.resume.side === true
       } : undefined,
       effort: efforts.includes(d.effort) ? d.effort : "",

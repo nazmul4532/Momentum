@@ -882,6 +882,12 @@ console.log("PASS: both week starts, all remaining lengths and 128 protected-day
   assert.equal(controls.get("totalElapsed").textContent,"01:15");
   assert.equal(tick("savedStep(getDay()).stage"),"rest");
   assert.equal(tick("savedStep(getDay()).elapsed"),11000);
+  tick("extendRest();extendRest()");
+  assert.equal(tick("remaining"),69000);
+  assert.equal(tick("intervalStart"),0);
+  assert.equal(tick("savedStep(getDay()).restMs"),80000);
+  assert.equal(controls.get("timeBar").max,80000);
+  assert.equal(day.sessions[0].rest,11000);
   day.plan[0].done=true;
   day.plan.push({id:"air",minutes:0,done:false});
   tick('stage="move";index=1;limit=0;intervalStart=Date.now()');
@@ -894,6 +900,29 @@ console.log("PASS: both week starts, all remaining lengths and 128 protected-day
   assert.match(log,/0:11/);
   day.extra=5;
   assert.equal(run("activeMinutes("+JSON.stringify(day)+")"),7);
+  const cues=[];
+  ctx.workoutAudio.cue=ms=>cues.push(ms);
+  ctx.clearInterval=()=>{};
+  ctx.setInterval=()=>1;
+  ctx.state={profile:{cueLevel:0}};
+  controls.get("session").querySelector=()=>node();
+  tick('stage="rest";stepTime=0;limit=remaining=60000;intervalStart=Date.now()');
+  now+=4000;
+  tick("extendRest()");
+  assert.deepEqual(cues,[66000]);
+  now+=56000;
+  tick("updateClock()");
+  assert.equal(tick("clockEnded"),false);
+  assert.equal(controls.get("clock").textContent,"00:10");
+  now+=10000;
+  tick("updateClock()");
+  assert.equal(tick("clockEnded"),true);
+  now+=100000;
+  tick("extendRest()");
+  assert.equal(tick("clockEnded"),false);
+  assert.deepEqual(cues,[66000,10000]);
+  assert.equal(day.sessions[0].rest,81000);
+  assert.equal(day.sessions[0].work,121000);
   console.log("PASS: guided time, checkpoints, pauses, rest, reps and separate manual minutes");
 }
 
