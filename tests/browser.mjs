@@ -77,6 +77,19 @@ try {
   const restored = await page.locator("#timeBar").evaluate(el=>el.value);
   assert(restored >= elapsed && restored < elapsed+1000);
   await page.click("#session .close");
+  const familyCounts=await page.evaluate(()=>{
+    const demo=document.createElement("div");
+    familyDirectory(demo,Array.from({length:50},(_,i)=>({name:"Member"+i})),
+      "Search",r=>"<b>"+r.name+"</b>","Empty");
+    const initial=demo.querySelectorAll("b").length;
+    demo.querySelectorAll("button")[1].click();
+    const second=demo.querySelector("b").textContent;
+    const input=demo.querySelector("input");
+    input.value="member49";
+    input.dispatchEvent(new Event("input"));
+    return [initial,second,demo.querySelector(".familyRows").textContent];
+  });
+  assert.deepEqual(familyCounts,[8,"Member8","Member49"]);
   assert.deepEqual(errors,[]);
   console.log("PASS: sign-up, profile, saved note, 12 responsive dialog checks and full-page tracking");
 } finally {
