@@ -1,5 +1,6 @@
 """Controller for encrypted exports of durable Cloud data. Never export sessions."""
 import argparse
+import hashlib
 import base64
 import json
 import os
@@ -26,12 +27,12 @@ ORDER BY 1,2,3
 """
 
 
-def read_cloud():
+def execute(query):
     # One read statement for a consistent snapshot. Only ciphertext and metadata
     # cross this pipe. Never materialize plaintext SQL or log command output.
     modules = HOME / "node_modules"
     command = [str(modules/"node-win-x64/bin/node.exe"), str(modules/"wrangler/bin/wrangler.js"),
-               "d1", "execute", "momentum-beta", "--remote", "--json", "--command", QUERY,
+               "d1", "execute", "momentum-beta", "--remote", "--json", "--command", query,
                "--config", str(HOME/"wrangler.jsonc")]
     # Restore native DLL lookup for Node when packaged with PyInstaller.
     if getattr(sys, "frozen", False):
@@ -45,8 +46,13 @@ def read_cloud():
     batch, = json.loads(result.stdout)
     if not batch.get("success") or not isinstance(batch["results"],list):
         raise ValueError("Incomplete D1 response")
+    return batch["results"]
+
+
+def read_cloud():
+    batch = execute(QUERY)
     rows = {key:[] for key in TABLES}
-    for r in batch["results"]:
+    for r in batch:
         size = {"accounts":4, "records":4, "budgets":3, "retired_usage":2}[r["t"]]
         rows[r["t"]].append([r[k] for k in "abcd"[:size]])
     return rows
@@ -114,6 +120,26 @@ def publish(rows, folder, key, data_key):
     return "saved and verified"
 
 
+def stage_archive(raw, run=execute):
+    # Only a completed generation becomes visible. SQL contains generated hex only.
+    if not raw.startswith(MAGIC) or len(raw)>2_000_000:
+        raise ValueError("Unsupported offsite archive")
+    version = hashlib.sha256(raw).hexdigest()
+    if run("SELECT status FROM service_health WHERE name='archive'") == [{"status":version}]:
+        return
+    for index, offset in enumerate(range(0,len(raw),12000)):
+        part = raw[offset:offset+12000].hex()
+        run(f"INSERT OR REPLACE INTO archive_stage VALUES('{version}',{index},'{part}')")
+    run(f"INSERT OR REPLACE INTO service_health VALUES('archive',unixepoch(),'{version}')")
+    run(f"DELETE FROM archive_stage WHERE version<>'{version}'")
+
+
+def heartbeat(status):
+    if status not in ("ok","failed"):
+        raise ValueError("Unknown status")
+    execute("INSERT OR REPLACE INTO service_health VALUES('backup',unixepoch(),'"+status+"')")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("archive", nargs="?")
@@ -122,14 +148,11 @@ def main():
     args=parser.parse_args()
     if not args.archive and (args.keys or args.restore_copy):
         parser.error("An archive is required")
-    if args.archive:
+    keys = HOME
+    if args.archive and (args.keys or Path(args.archive).resolve().parent != HOME/"CloudBackups"):
         keys = args.keys or Path(args.archive).resolve().parent.parent/"Keys"
-    else:
-        dest = backup.destination()
-        if not dest:
-            raise RuntimeError("Registered backup disk unavailable")
-        keys = dest.parent/"Keys"
-    master = backup.decode((keys/"Recovery-Key.txt").read_text().strip())
+    key_file = backup.KEY if keys == HOME else keys/"Recovery-Key.txt"
+    master = backup.decode(key_file.read_text().strip())
     sealed = (keys/"Cloud-storage-key.sealed").read_bytes()
     data_key = base64.b64decode(AESGCM(master).decrypt(
         sealed[:12], sealed[12:], b"Momentum Cloud storage key v1"),validate=True)
@@ -137,11 +160,15 @@ def main():
         rows = unseal(Path(args.archive).read_bytes(),master)
         recover(rows,data_key,args.restore_copy or ":memory:")
         return "recovery verified"
-    folder=dest.parent/"CloudBackups"
+    folder=HOME/"CloudBackups"
     folder.mkdir(exist_ok=True)
     if folder.is_symlink() or folder.is_junction():
         raise ValueError("Invalid destination")
-    return publish(read_cloud(),folder,master,data_key)
+    result = publish(read_cloud(),folder,master,data_key)
+    if (HOME/"drive.enabled").is_file():
+        stage_archive(max(folder.glob("cloud-*.mmc")).read_bytes())
+    heartbeat("ok")
+    return result
 
 
 if __name__ == "__main__":
@@ -149,6 +176,10 @@ if __name__ == "__main__":
         outcome = main()
     except Exception as error:
         if len(sys.argv)==1:
+            try:
+                heartbeat("failed")
+            except Exception:
+                pass  # An unreachable D1 is detected by the missing heartbeat.
             backup.atomic(HOME/"status", (backup.now()+" failed: "+type(error).__name__).encode())
         print("Cloud backup failed:",type(error).__name__,file=sys.stderr)
         sys.exit(1)

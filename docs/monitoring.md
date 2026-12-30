@@ -1,0 +1,59 @@
+# Cloud operations
+
+[Admin](https://momentum.nazlab.workers.dev/beta/admin) · [Hosting](public-deployment.md) · [Recovery](recovery.md#cloud-archives)
+
+## What to check
+
+Open **Admin → Service health**. Reload for current numbers. All displayed times are in Dhaka. The first check can take a full interval after a deployment.
+
+The Worker measures Google callbacks, sync requests and AI requests. Numbers cover the current and previous 95 quarter-hour buckets. Latency is an average in milliseconds at the Worker. Throttles are separate from service failures. Invalid requests and client conflicts are excluded. Host AI time measures successful local request duration including load and transport. It cannot tell how busy the GPU is in other apps. Failed attempts and client disconnects can be undercounted. Denials on Admin and host routes are sampled at most once per minute per Worker isolate. No IP, account identifier, URL, prompt, answer, journal or email is written to these counters.
+
+D1 stores 7 days of aggregate counters and 30 days of state changes. The panel shows the latest 12. No external log or dashboard server is required. Monitoring uses the same Worker, Cron and D1 quotas as production. There is one counter upsert per measured request and 96 scheduled invocations per day. [Cloudflare D1 usage](https://developers.cloudflare.com/d1/platform/pricing/) is metered by rows and storage. Check account usage as traffic grows.
+
+| Alert | Trigger |
+| --- | --- |
+| Service failures | 3 in the last two complete 15-minute buckets |
+| Slow AI | 3 requests over 15 seconds in those buckets |
+| Prolonged host requests | 10 cumulative minutes in those buckets |
+| Rate limits or sampled access denials | 5 of either in those buckets |
+| Daily AI cap | 200 of 250 requests since midnight UTC |
+| Backup | Failed local job or no verification for 36 hours |
+| Google Drive | No receipt within 36 hours when paired |
+| Scheduler | Panel marked overdue after 35 minutes. The independent Google check can email during an outage. |
+
+The rolling checks use complete buckets. Events fire on state changes. Direct delivery batches changes per channel and retries failed requests twice at 15-minute intervals. Delivery means a remote service accepted a request. It does not prove a recipient read it. A Worker or D1 outage can also prevent local monitoring. Check the independent script execution history.
+
+## Provisioning
+
+On a fresh deployment apply cloud/schema.sql and cloud/monitor.sql to the matching D1 instance. Set the Cron trigger to `*/15 * * * *` in the ignored live config. Keep Worker logging off. The version-controlled default has no triggers or active routes. Deploy with the same Worker code and schema as production, separate D1, Google client, relay keys and notification destinations for a test environment.
+
+The PC task **Momentum - Cloud backup** runs at 8 PM Dhaka time with missed-run catch-up. Its executable and sealed Cloud key reside in `%LOCALAPPDATA%\MomentumCloudBackup`. The recovery key is in `%LOCALAPPDATA%\MomentumRecovery`. A fresh setup needs the correct sealed key and matching recovery key, authenticated Wrangler installation, the backup executable and ops/install-cloud-backup.ps1. Retain a separate protected offline recovery kit. Never put either key on Drive. Anyone controlling the Windows account can potentially access local key material.
+
+## Private Google backup and email
+
+1. Open [Apps Script](https://script.google.com/home/projects/create) with the intended Drive owner. Keep the project private. Never deploy it as a web app or share editor access.
+2. Copy [Code.gs](../ops/google/Code.gs). In Project Settings show the manifest and replace it with [appsscript.json](../ops/google/appsscript.json). Save. The manifest enables the advanced Drive service. For a custom Cloud project enable the Drive API there too.
+3. Run **pair** and review Google’s consent screen. The script uses [drive.file](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), current account email, outgoing [MailApp](https://developers.google.com/apps-script/reference/mail/mail-app), external HTTP and trigger management. It needs neither Gmail inbox access nor access to the entire Drive. Inspect the source before granting permissions. The token stays in Script Properties. Only its public fingerprint is printed.
+4. In the public checkout run the command below and paste the fingerprint when requested. Check Task Scheduler for a successful backup. The tool sets PICKUP_HASH and starts the Windows job.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\ops\connect-monitor.ps1 -Channel Google
+```
+
+5. Run **install** in Google. Confirm the setup email, private Momentum Cloud backups folder and Drive verification in Admin. The independent check runs every 15 minutes. It sends one email to the executing Google account when the active alert set changes, including resolution. Two consecutive failed polls also trigger an alert. Check Apps Script executions for delivery errors. [Apps Script quotas](https://developers.google.com/apps-script/guides/services/quotas) apply.
+
+The PC stages only the latest encrypted archive in D1 after a local restore check. The pickup credential permits downloading that ciphertext and fixed service summaries, and acknowledging a matching version. Protect it like a secret. The script verifies SHA-256 after download and Drive readback before moving older script-tagged files to Trash. Three current copies are retained. Drive Trash and offline archives can retain previous copies longer. The current staged file limit is 2 MB. An over-limit job reports failure and preserves local snapshots. The job requires Windows sign-in and working Wrangler credentials. A separate Google account takeover could delete Drive files. A compromised PC could affect future exports. Keep offline copies.
+
+To disconnect, disable the script trigger, revoke its Google authorization, remove PICKUP_HASH from Worker secrets and remove the local drive.enabled flag. Remove staged ciphertext and receipts through the operator console after confirming the offsite retention decision. A Google OAuth refresh token or password is never required by Momentum for this integration.
+
+## Teams
+
+Create a [Teams Workflows incoming webhook](https://support.microsoft.com/en-us/office/create-incoming-webhooks-with-workflows-for-microsoft-teams-8ae491c7-0394-4861-ba59-055e33f75498) for the private chat. Use a workflow that accepts Adaptive Cards from an external webhook. Tenant policy may restrict this. The URL is a secret. Enter it only in the hidden local prompt.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\ops\connect-monitor.ps1 -Channel Teams
+```
+
+In Admin expand **Alerts & history** and select **Test direct notifications**. Confirm the message in Teams. Rotate a leaked webhook in Workflows and rerun the command. The Worker supports Microsoft HTTPS endpoints under logic.azure.com and environment.api.powerplatform.com. Redirects are refused.
+
+Optional direct email uses RESEND_API_KEY and ALERT_EMAIL secrets. The default Resend test sender can only mail the account owner. Leave this off when using the Google trigger to avoid duplicate emails. No addresses, tokens or webhook URLs belong in Git.

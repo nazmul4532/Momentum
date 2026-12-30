@@ -82,6 +82,8 @@ For an authorized restore, keep the site closed and restore the correct D1 snaps
 
 ## Cloud archives
 
+The scheduled task now uses the local `MomentumRecovery/Recovery-Key.txt` and `MomentumCloudBackup/Cloud-storage-key.sealed` under local app data. The Windows utility automatically uses those for archives in its local CloudBackups folder. For a downloaded archive, supply `--keys` pointing at a directory containing both recovery files. Keep both files out of Google Drive.
+
 For an offline drill on a trusted Windows PC, use the installed utility or the copy in the recovery kit. Keep the original archive and sibling Keys directory together. Replace the placeholder with the actual filename.
 
 ```powershell
@@ -90,4 +92,4 @@ For an offline drill on a trusted Windows PC, use the installed utility or the c
 
 This verifies the archive, restores into memory and checks that records decrypt. Add `--restore-copy D:\secure\new.sqlite3` for a new isolated SQLite database in a protected folder. This copy contains readable account metadata and encrypted records. Protect it like production data. No command here writes to D1.
 
-The independent archive covers accounts, encrypted synced fitness and journal records, and usage counters. It excludes sessions, pending logins, deployment secrets, relay state and tab-only data. For disaster recovery, provision a clean staging database using the matching Cloud schema. Import the validated tables privately, restore the matching DATA_KEY and configure fresh service credentials. Reconcile deletions and disabled users since the snapshot. Confirm account isolation, sign-in and saves before switching the Worker binding. Preserve the previous database for rollback. This cutover is manual.
+The independent archive covers accounts, encrypted synced fitness and journal records, and usage counters. It excludes sessions, pending logins, deployment secrets, relay state and tab-only data. For disaster recovery, provision a clean staging database using the matching Cloud schema. Apply `cloud/monitor.sql` separately for fresh monitoring tables. Import the validated tables privately, restore the matching DATA_KEY and configure fresh service credentials. Reconcile deletions and disabled users since the snapshot. Confirm account isolation, sign-in and saves before switching the Worker binding. Preserve the previous database for rollback. This cutover is manual.

@@ -40,3 +40,17 @@ with tempfile.TemporaryDirectory() as tmp:
     assert not db.execute("SELECT * FROM sessions").fetchall()
     db.close()
 print("PASS: Cloud backup retention, recovery, authentication and session exclusion")
+
+with sqlite3.connect(":memory:") as db:
+    db.executescript((c.SCHEMA.parent/"monitor.sql").read_text())
+    def execute(sql):
+        result = db.execute(sql)
+        return [{"status":r[0]} for r in result.fetchall()]
+    for i in range(2):
+        encrypted = c.seal({**rows,"extra":secrets.token_hex(15000)},key)
+        c.stage_archive(encrypted,execute)
+        c.stage_archive(encrypted,execute)
+        assert bytes.fromhex("".join(r[0] for r in db.execute(
+            "SELECT payload FROM archive_stage ORDER BY part")))==encrypted
+    assert db.execute("SELECT count(DISTINCT version) FROM archive_stage").fetchone()==(1,)
+print("PASS: verified encrypted pickup staging and rotation")

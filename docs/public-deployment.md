@@ -21,7 +21,7 @@ The public site runs on Cloudflare Workers with a dedicated Google client, D1 da
 | Diary | One encrypted record per date with its own revision, current entry and up to five earlier versions |
 | Operations | Sign-in flows, sessions and AI counters |
 
-The Worker encrypts fitness and diary contents with AES-GCM bound to account and slot. The service can decrypt them. Account metadata, record dates and revisions remain visible to the database. Hourly cleanup at minute 17 UTC removes expired flows and sessions and past-day counters. It leaves saved workouts and journals intact and creates no backups.
+The Worker encrypts fitness and diary contents with AES-GCM bound to account and slot. The service can decrypt them. Account metadata, record dates and revisions remain visible to the database. Hourly cleanup near the top of the hour removes expired flows and sessions and past-day counters. It leaves saved workouts and journals intact and creates no backups.
 
 Fitness writes start on change. Cloud also checks on returning to the tab and about every two minutes while visible. Conflicts can occur even for different workout dates because fitness saves share a revision. Journal conflicts are per date. Follow the [device handoff steps](editions.md#before-switching-devices).
 
