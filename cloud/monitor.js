@@ -232,8 +232,8 @@ export async function dashboard(env,t=now(),tab="monitoring",params=new URLSearc
       <div class="entry row"><b>Microsoft Teams</b><span class="pill">${enabled.teams?"Configured":"Not connected"}</span></div>
       ${Object.values(enabled).some(Boolean)?'<form method="post" action="/beta/admin"><button name="op" value="alertTest">Test '+(enabled.email?(enabled.teams?"direct notifications":"email"):"Teams")+'</button></form>':""}
       <details><summary>Connection help</summary>
-        <p>A poll confirms the script connected. Run testEmail in the private Google script to check your inbox.</p>
-        <p>For Teams, run connect-monitor.ps1 with the Teams option on your PC. Keep webhook URLs private.</p>
+        <p>A poll confirms connectivity. Run testEmail in your Google script to check delivery.</p>
+        <p>Run connect-monitor.ps1 on your PC and choose Teams. Keep webhook URLs private.</p>
       </details>
     </article>
     <article id="incidents"><div class="row"><h2>Alert history</h2><small>30 days</small></div>
@@ -319,6 +319,6 @@ async function serviceHistory(db,params,t,hours,since) {
     }).join("")||"<p>No matching events in this period.</p>"}
     <div class="pager">${before?`<a href="${base}&amp;filter=${filter}#logs">Latest</a>`:""}
     ${entries.length>30?`<a href="${base}&amp;filter=${filter}&amp;before=${Number(entries[29].id)}#logs">Older events →</a>`:""}</div>
-    <small>Event details expire after 48 hours. No message content or account identifiers.</small></article>`;
+    <small>Events expire after 48 hours. Messages and account IDs are excluded.</small></article>`;
   return {picker,chart,log};
 }

@@ -38,7 +38,7 @@ export function aiPanel(gpu,total) {
       ${[["gpuOff","Off"],["gpuOn","Admin only"],["gpuShare","All members"]].map(([key,label])=>
         `<label><input type="radio" name="op" value="${key}" ${key===(!gpu.enabled?"gpuOff":gpu.shared?"gpuShare":"gpuOn")?"checked":""} ${!gpu.paired&&key!=="gpuOff"?"disabled":""}>${label}</label>`).join("")}
       </fieldset>
-      <p>Members can opt in to backup processing if Cloud AI fails. Off stops active inference.</p>
+      <p>Members can opt in to PC fallback. Off stops active requests on the PC.</p>
       <button>Save access</button>
     </form>
     <form method="post" action="/beta/admin">
@@ -104,7 +104,7 @@ fieldset label:has(:checked){color:var(--accent);font-weight:750}
 @media(max-width:650px){
  .period>span{display:none}
  body{padding-inline:10px}.grid{grid-template-columns:1fr}article{padding:14px}
- nav{grid-template-columns:1.4fr 1fr 1fr 1.12fr .9fr;gap:2px;padding:4px}nav a{min-width:0;flex-direction:column;gap:2px;min-height:56px;font-size:clamp(.68rem,3.2vw,.88rem)}
+ nav{grid-template-columns:1.4fr 1fr 1fr 1.12fr .9fr;gap:2px;padding:4px}nav a{min-width:0;white-space:normal;overflow-wrap:anywhere;flex-direction:column;gap:2px;min-height:56px;font-size:clamp(.68rem,3.2vw,.88rem)}
  .metrics{gap:5px}.metrics div{padding:9px 7px}.metrics small{font-size:.78rem}
  .metrics strong{font-size:1.25rem}button{width:100%}
 }

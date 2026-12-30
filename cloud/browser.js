@@ -54,9 +54,9 @@ function profileDialog() {
     esc(accountCode) +
     "</strong></p>" +
     (synced
-      ? "<p>Cloud sync on · " + esc(el("saveStatus").textContent) + "</p>"
+      ? "<p>Sync · " + esc(el("saveStatus").textContent) + "</p>"
       : "<p>Tab only · Export before reloading.</p>") +
-    "<p>Google sign-in · Your Personal account is separate.</p>";
+    "<p>Google sign-in · Separate from Personal</p>";
   box.showModal();
 }
 function leave() {

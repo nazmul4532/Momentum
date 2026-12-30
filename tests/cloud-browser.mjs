@@ -173,6 +173,11 @@ try{
       await p.click('nav a[href$="tab='+tab+'"]');
       await p.waitForSelector('nav [aria-current="page"][href$="tab='+tab+'"]');
       assert.equal(await p.locator("main h2").first().innerText(),title);
+      if(width===390){
+        await p.evaluate(()=>document.documentElement.style.fontSize="200%");
+        assert(await p.locator("nav a").evaluateAll(nodes=>nodes.every(n=>n.scrollWidth<=n.clientWidth+1)),tab);
+        await p.evaluate(()=>document.documentElement.style.fontSize="");
+      }
       assert.deepEqual(await p.locator("nav a").evaluateAll(links=>links.map(a=>new URL(a.href).searchParams.get("tab"))),
         ["monitoring","alerts","ai","support","users"]);
       if(tab==="monitoring"){
