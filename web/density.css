@@ -67,8 +67,10 @@ main {
   margin: 0;
   max-width: none;
 }
-.preferences .setting:last-child {
-  grid-column: 1/-1;
+@media (min-width:791px) {
+  .preferences {align-items:start;grid-template-rows:auto 1fr}
+  .preferences .setting:first-child {grid-row:1 / span 2}
+  .preferences .setting:last-child {grid-column:2}
 }
 .preferences label {
   margin: 10px 0;
@@ -383,10 +385,13 @@ main {
   overflow: auto;
   overscroll-behavior: contain;
 }
+#session:has(.lineup) .tip {margin:6px 0;padding:7px 8px}
+#session:has(.lineup) .mini-player {margin-top:4px;padding-top:4px}
 #session .lineup {
+  margin:6px 0;
   padding: 0;
   overflow: auto;
-  max-height: 27dvh;
+  max-height: 36dvh;
   text-align: left;
 }
 .lineup li {
@@ -491,7 +496,7 @@ main {
     min-height: 44px;
   }
   #session .lineup {
-    max-height: 24dvh;
+    max-height: clamp(160px, calc(100dvh - 430px), 40dvh);
   }
 }
 

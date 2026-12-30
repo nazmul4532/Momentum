@@ -73,12 +73,12 @@ function startSession() {
     `<h2 id="moveName" tabindex="-1">${planName(d)}</h2>
  <p>${formatted(selected)} · ${d.plan.length - completed(d)} left</p>
  ${checkpoint ? `<div class="tip">Saved at ${duration(checkpoint.elapsed)} · ${checkpoint.stage === "move" ? esc(catalog[first.id].name) + " · Set " + (checkpoint.set + 1) : ({warm:"Warm-up",cool:"Cool down",rest:"Rest",bonus:"Extra walk"})[checkpoint.stage]}. Time away is excluded.</div>` : ""}
- <ol class="lineup">${d.plan.map((x, i) => `<li>
+ <ol class="lineup" tabindex="0" aria-label="Workout exercises">${d.plan.map((x, i) => `<li>
    <div><button class="link" data-guide="${x.id}">${esc(catalog[x.id].name)}</button>
    <b>${x.done ? "✓ Done" : dose(x)}</b></div>
    ${x.done ? "" : loadField(x, i, sessionDate)}
  </li>`).join("")}</ol>
- <div class="tip">${resume ? "After a long break, warm up again." : plannedWarm ? "Start easy. The first 5 minutes are your warm-up." : "Warm up gently for 5 minutes."}</div>
+ <div class="tip">${resume ? "After a long break, warm up again." : plannedWarm ? "Go easy for the first 5 min." : "Warm up gently for 5 min."}</div>
  <div class="step-actions">${plannedWarm && !resume ? "" : '<button data-step="warm" class="secondary">Warm up · 5 min</button>'}<button class="primary" data-step="go">${resume ? "Resume session" : plannedWarm ? "Start warm-up" : "Already warm · Start"}</button></div>
  ${!resume ? '<button class="link" data-step="change">Change workout</button>' : ""}
  ${musicBar()}`;

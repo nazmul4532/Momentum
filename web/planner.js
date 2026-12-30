@@ -178,11 +178,13 @@ function openPlanner() {
  <div class="weekStarts"><button class="secondary" type="button" data-start="${today()}">Today</button>
  <button class="secondary" type="button" data-start="" id="nextPlanWeek">Next week</button></div>
  <div id="planRange" aria-live="polite"></div>
- <label>Session target<select name="minutes">${[10, 15, 20, 25, 30].map((n) => `<option ${n === Math.min(30, Math.max(10, Math.round(state.profile.goal / 5) * 5)) ? "selected" : ""} value="${n}">${n} minutes</option>`).join("")}</select></label>
- <label>Weekly strength target<select name="strength">${[1, 2, 3].map((n) => `<option ${n === Math.min(state.profile.weekly, 3) ? "selected" : ""}>${n}</option>`).join("")}</select></label>
- <label>Preference<select name="preference"><option value="profile">My profile · ${esc(styleText(state.profile))}</option><option>Balanced variety</option><option>More cycling</option><option>More walking</option><option>Bodyweight strength</option><option>Supported strength</option><option>Freehand</option><option>Dumbbells</option><option>Leg day</option><option>Arm workout</option><option>Core</option></select></label>
- <p>Completed sessions count toward your goal. Edits and logs stay intact.</p>
- <button class="primary" type="submit">${ai ? "Generate with AI" : "Build offline plan"}</button></form><div id="weekResult" role="status"></div>`;
+ <div class="planTargets"><label>Session length<select name="minutes">${[10, 15, 20, 25, 30].map((n) => `<option ${n === Math.min(30, Math.max(10, Math.round(state.profile.goal / 5) * 5)) ? "selected" : ""} value="${n}">${n} min</option>`).join("")}</select></label>
+ <label>Strength days/week<select name="strength">${[1, 2, 3].map((n) => `<option ${n === Math.min(state.profile.weekly, 3) ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+ </div>
+ <label>Preference<select name="preference" aria-describedby="planStyle"><option value="profile">My profile</option><option>Balanced variety</option><option>More cycling</option><option>More walking</option><option>Bodyweight strength</option><option>Supported strength</option><option>Freehand</option><option>Dumbbells</option><option>Leg day</option><option>Arm workout</option><option>Core</option></select></label>
+ <small id="planStyle">${esc(styleText(state.profile))}</small>
+ <p>Completed workouts count. Edits and logs stay intact.</p>
+ <footer><button class="primary" type="submit">${ai ? "Generate with AI" : "Build offline plan"}</button></footer></form><div id="weekResult" role="status"></div>`;
   dialog.showModal();
   dialog.scrollTop = 0;
   const form = el("planOptions"),
@@ -200,6 +202,9 @@ function openPlanner() {
     for (const b of form.querySelectorAll("[data-start]"))
       b.setAttribute("aria-pressed", String(b.dataset.start === field.value));
   }
+  form.elements.preference.onchange = () => {
+    el("planStyle").hidden = form.elements.preference.value !== "profile";
+  };
   form.elements.weekStart.onchange = field.oninput = update;
   form.onclick = (e) => {
     const b = e.target.closest("[data-start]");

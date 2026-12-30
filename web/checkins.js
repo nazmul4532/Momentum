@@ -151,7 +151,7 @@ function memoryPanel() {
          .join(", ")}</p>`
      : ""
  }
- ${memory.scaleBack ? '<div class="tip">You marked a recent session hard. Your next weekly plan will ease back.</div>' : ""}
+ ${memory.scaleBack ? '<div class="tip">You rated a session hard. Next week’s plan will be lighter.</div>' : ""}
  ${Object.entries(memory.kgPerDumbbell)
    .map(
      ([id, kg]) =>

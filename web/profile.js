@@ -185,7 +185,7 @@ function profileCard() {
       </button>
     </div>
     <div class="profileActions">
-      ${action("goals","M20 12a8 8 0 1 1-5-7.4M8 11l4 4L21 5","Daily check-in",tracks.length?done+" of "+tracks.length+" habits done":personal.energy[day]?"Energy · "+personal.energy[day]:"Energy, habits & journal")}
+      ${action("goals","M20 12a8 8 0 1 1-5-7.4M8 11l4 4L21 5","Daily check-in",tracks.length?done+" of "+tracks.length+" habits done":personal.energy[day]?"Energy · "+personal.energy[day]:"Energy, journal & habits")}
       ${action("buddy","M21 11a9 8 0 0 1-9 8 11 11 0 0 1-4-.8L3 20l1.5-4.6A8 8 0 0 1 3 11a9 8 0 0 1 18 0ZM8 11h.1m3.9 0h.1m3.9 0h.1",buddyLabel()+" · Settings",personal.tone+" · "+(personal.enabled?"Memory on":"Memory off"))}
       ${action("reminders","M6 10a6 6 0 0 1 12 0c0 4 2 5 2 7H4c0-2 2-3 2-7ZM10 20q2 2 4 0M12 2v2","Reminders",time?"Daily at "+time:"Off")}
     </div>

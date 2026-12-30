@@ -221,7 +221,7 @@ function streakMeter({ chain }) {
   const active = chain.recent.at(-1).done;
   return `<div class="streakMeter"><div><b>${chain.current ? chain.current + "-week streak" : "Weekly streak"}</b><small>Best · ${chain.best}</small></div>
     <div class="weekDots">${chain.recent.map(({day,done}) => `<span class="${done?"lit":""}" role="img" aria-label="Week of ${day} · ${done?"completed":"open"}" title="Week of ${day}"></span>`).join("")}</div>
-    <small>${active?"This week counts. Enjoy your rest days!":chain.current?"Finish a workout this week to keep it going.":"One completed workout a week starts your streak."}</small></div>`;
+    <small>${active?"This week counts. Enjoy your rest days!":chain.current?"Finish a workout this week.":"Finish one workout a week."}</small></div>`;
 }
 function medal(i, icon) {
   const palette = [

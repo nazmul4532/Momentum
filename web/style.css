@@ -591,6 +591,7 @@ label select {
   border-top: 1px solid var(--line);
 }
 .history-row button {
+  min-height:44px;
   border: 0;
   background: transparent;
   color: var(--green);
@@ -717,6 +718,7 @@ dialog::backdrop {
   margin-top: 14px;
 }
 #toast {
+  overflow-wrap:anywhere;
   position: fixed;
   bottom: 25px;
   right: 25px;

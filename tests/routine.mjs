@@ -15,6 +15,10 @@ export async function checkRoutine(page) {
   await openBuddy();
   const name = page.locator("#nameCat fieldset [name=cat]");
   assert(await name.isVisible());
+  await page.evaluate(()=>document.documentElement.style.fontSize="200%");
+  await name.fill("Marshmallow Pancak");
+  assert(await page.locator("#catStudio").evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  await page.evaluate(()=>document.documentElement.style.fontSize="");
   await name.fill("Mochi <3");
   await page.click("#nameCat [data-look='2']");
   assert.equal(await name.inputValue(),"Mochi <3");
@@ -38,6 +42,28 @@ export async function checkRoutine(page) {
   await openBuddy();
   assert.equal(await page.locator("#catList option").count(),3);
   await page.click("#catStudio .close");
+  await page.setViewportSize({width:320,height:600});
+  const buddyLabel=page.locator("#buddyButtonName");
+  await buddyLabel.evaluate(e=>{e.dataset.saved=e.textContent;e.textContent="Marshmallow Pancak"});
+  assert(await page.evaluate(()=>{
+    const coach=document.querySelector("#coachButton").getBoundingClientRect();
+    const status=document.querySelector(".side-bottom").getBoundingClientRect();
+    return coach.left>=status.right && coach.right<=innerWidth;
+  }),"Long buddy names overlap the sync status");
+  await buddyLabel.evaluate(e=>{e.textContent=e.dataset.saved;delete e.dataset.saved});
+  await page.click(".hero [data-act=plan-week]");
+  const planner=page.locator("#planner[open]");
+  const submit=planner.locator("button[type=submit]");
+  for (const end of [false,true]) {
+    await planner.evaluate((box,bottom)=>box.scrollTop=bottom?box.scrollHeight:0,end);
+    assert(await submit.evaluate(btn=>{
+      const r=btn.getBoundingClientRect();
+      return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===btn;
+    }),"Planner action must be reachable");
+  }
+  await planner.locator("[name=preference]").selectOption("Freehand");
+  assert(await planner.locator("#planStyle").isHidden());
+  await planner.locator(".close").click();
   const chosen = await page.locator(".day.selected").getAttribute("data-date");
   await page.locator(".day").filter({hasText:"Mon"}).first().click();
   const toggle = page.locator('#workout [data-act="routine-list"]');

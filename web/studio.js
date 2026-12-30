@@ -28,7 +28,7 @@ function syncTools() {
   el("buddyPreferences").textContent = name + " · Settings";
   el("coachButton").title = "Chat with " + name;
   el("prompt").setAttribute("aria-label", "Message " + name);
-  el("prompt").placeholder = "Ask " + name + "…";
+  el("prompt").placeholder = name.length > 12 ? "Ask a question…" : "Ask " + name + "…";
 
   const button = el("coachButton");
   const received =
