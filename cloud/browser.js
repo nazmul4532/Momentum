@@ -14,6 +14,12 @@ const ownerPC = false,
 const cloudAI = document.body.dataset.coach === "yes";
 const gpuAvailable = document.body.dataset.admin === "yes" && document.body.dataset.relay === "yes";
 let localOnly = false;
+// Avoid splitting a supplementary character at a context boundary.
+function clipPrompt(value, limit) {
+  const s = String(value);
+  return limit < 0 ? s.slice(limit).replace(/^[\udc00-\udfff]/, "") :
+    s.slice(0, limit).replace(/[\ud800-\udbff]$/, "");
+}
 function profileDialog() {
   const box = el("accountPanel");
   box.innerHTML =
@@ -45,7 +51,7 @@ async function api(path, opts = {}) {
   if (path === "/api/models")
     return Response.json({
       connected: cloudAI,
-      models: cloudAI ? ["Gemma 4"] : [],
+      models: cloudAI ? ["AI"] : [],
     });
   const kind = {
     "/api/chat": "chat",
@@ -58,7 +64,7 @@ async function api(path, opts = {}) {
   const context = kind === "routine" ? JSON.parse(input.prompt) : input;
   const question =
     kind === "week"
-      ? String(input.preference || "Balanced variety").slice(0, 480)
+      ? clipPrompt(input.preference || "Balanced variety", 480)
       : kind === "routine"
         ? context.request
         : input.prompt;
@@ -86,7 +92,7 @@ async function api(path, opts = {}) {
   const details = {
     style: styleText(style),
     availableDumbbellsKg: availableLoads(style),
-    minutes: context.minutes || state.profile.goal,
+    minutes: Number(context.minutes || state.profile.goal),
   };
   if (kind === "chat") {
     details.companionName = buddyLabel();
@@ -94,7 +100,7 @@ async function api(path, opts = {}) {
     if (state.personal?.enabled)
       details.memories = state.personal.notes
         .slice(0, 12)
-        .map((n) => n.slice(0, 100));
+        .map((n) => clipPrompt(n, 100));
     if (state.personal?.chatContext) {
       const approved = JSON.parse(input.context);
       details.goals = approved.goals;
@@ -105,15 +111,15 @@ async function api(path, opts = {}) {
     const prior = messages.at(-2);
     if (prior?.role === "assistant" && prior.suggested &&
         !prior.report && !prior.privateReport && !prior.card)
-      details.lastReply = prior.text.slice(-480);
+      details.lastReply = clipPrompt(prior.text, -480);
     details.previous = input.history
       .filter((m) => m.role === "user")
       .slice(-2)
-      .map((m) => m.text.slice(0, 140));
+      .map((m) => clipPrompt(m.text, 140));
   } else {
     details.count = count;
     details.options = options;
-    details.strengthDays = input.strength;
+    if (input.strength != null) details.strengthDays = Number(input.strength);
     details.slots = input.slots?.map((s) => s.kind);
     if (kind === "week" && !details.slots) {
       const n = clamp(input.strength, 1, 3);
@@ -160,7 +166,7 @@ async function api(path, opts = {}) {
       },
       { status: 401 },
     );
-  if (r.headers.get("X-Momentum-Provider") === "local")
+  if (gpuAvailable && r.headers.get("X-Momentum-Provider") === "local")
     notify("Answered by the host GPU");
   if (typeof recordCoachRequest === "function")
     recordCoachRequest(performance.now() - start, r);

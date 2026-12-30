@@ -23,9 +23,9 @@ export function page(
     ? `<h1>Ask a question</h1><p>Get a short explanation or a workout idea.</p>
  <form action="/beta/ask" method="post"><label for="question">Your training question</label>
  <textarea id="question" name="question" maxlength="480" rows="4" required placeholder="How can I make wall push-ups easier?"></textarea>
- <p><small>Only the question you submit goes to Cloudflare Workers AI. Leave out private details. AI answers can be wrong.</small></p>
+ <p><small>Only the question you submit goes to AI. Leave out private details. AI answers can be wrong.</small></p>
  <button class="primary">Send</button></form>
- <p><small>Up to 40 questions per day, shared site limit of 250. Resets at midnight UTC. Uses Gemma 4.</small></p>`
+ <p><small>Up to 40 questions per day, shared site limit of 250. Resets at midnight UTC.</small></p>`
     : "<h1>Chat is offline</h1><p>Training sessions and the illustrated exercise library are available.</p>";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
  <title>Momentum</title><link rel="stylesheet" href="/font.css"><link rel="stylesheet" href="/guest.css">

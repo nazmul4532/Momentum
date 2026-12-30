@@ -139,7 +139,7 @@ function coachSource() {
   if (aiBlock() || state.profile.mode !== "ai" || !state.profile.model) return "Offline";
   if (typeof cloudAI === "undefined") return "On PC";
   if (gpuAvailable && localOnly) return "PC via Cloud";
-  return gpuAvailable && state.profile.gpuFallback ? "Cloud + PC" : "Cloud AI";
+  return gpuAvailable && state.profile.gpuFallback ? "Cloud + PC" : "AI";
 }
 function helpTopics() {
   const cloud = typeof cloudAI !== "undefined";
@@ -147,7 +147,7 @@ function helpTopics() {
   return [
     ["privacy", "What does AI receive?", cloud
       ? "Cloudflare receives your message, recent questions, the last AI reply, companion name and training preferences. Enabled memories and permitted goals or energy can also be included. " +
-        (admin ? "Your admin routing choice can also send this context to your PC through Cloudflare." : "Your messages do not go to the site owner’s GPU.")
+        (admin ? "Your admin routing choice can also send this context to your PC through Cloudflare." : "Keep sensitive information out of chat.")
       : "AI runs on the host PC. It can use recent chat, training preferences, workout context and enabled memories. Sharing goals and energy is optional."],
     ["journal", "Can my companion read my journal?",
       "Journal entries, earlier versions and weigh-ins stay out of automatic AI prompts. Anything you type or paste into chat is part of your message. Keep sensitive details out of chat."],
@@ -189,7 +189,7 @@ function helpReply(text) {
 function coachUtilities() {
   const model =aiBlock()?"Offline mode":
     state.profile.mode === "ai"
-      ? state.profile.model || "Local AI"
+      ? typeof cloudAI !== "undefined" ? "AI" : state.profile.model || "Local AI"
       : "Offline mode";
   return `<div class="coachTools"><details class="coachContext"><summary>${esc(model)} · Details</summary><p>${esc(styleText(state.profile))}</p>
  <p>${esc(routineText(getDay().plan))}</p>${memoryPanel()}<p>Auto offers coaching and optional previews. Chat gives plain replies. Workout previews a routine.</p></details>${messages.length && !busy ? '<button class="link" data-act="clear-chat">New chat</button>' : ""}</div>${reportPicker()}`;

@@ -78,6 +78,12 @@ try{
   assert(await p.locator("#adminTab").isVisible());
   async function checkAccount(admin) {
     await p.click("#userButton");
+    if (!admin) {
+      await p.click('#userMenu [data-view="settings"]');
+      await p.waitForSelector("#customize");
+      assert.doesNotMatch(await p.innerText("body"), /Gemma|GPU|Workers AI|Ollama/i);
+      await p.click("#userButton");
+    }
     await p.click("#profileButton");
     await p.waitForSelector("#accountPanel[open]");
     assert.equal(await p.locator("#accountPanel input").count(),0);
@@ -93,6 +99,20 @@ try{
   assert.equal(await p.inputValue("#note"),"");
   assert.equal(await p.locator("#adminTab").isVisible(),false);
   await checkAccount(false);
+  let received;
+  env.AI.run = async (_, {messages}) => {
+    received = JSON.parse(messages[1].content);
+    return {response:"Hello <b>friend</b>!"};
+  };
+  await p.click("#coachButton");
+  assert.equal(await p.innerText("#chatSource"),"AI");
+  await p.selectOption("#coachMode","chat");
+  await p.fill("#prompt","Can you suggest a name for my cactus?");
+  await p.click("#chatForm button");
+  await p.waitForFunction(()=>document.querySelector("#chatLog")?.innerText.includes("Hello <b>friend</b>!"));
+  assert.equal(received.question,"Can you suggest a name for my cactus?");
+  assert.equal(await p.locator("#chatLog b").count(),0);
+  await p.click("#coachPanel [data-close]");
   await p.click("#openDiary");
   await p.waitForSelector("#pageText:enabled");
   assert.equal(await p.inputValue("#pageText"),"");
