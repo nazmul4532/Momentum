@@ -17,6 +17,7 @@ Even with the same email, your Personal history stays on the PC. Cloud uses its 
 
 Cloudflare Workers handles Google sign-in, the shared training interface and account checks. Workers AI powers optional Gemma 4 coaching. The built-in planner is available without AI. [GPU fallback](docs/public-deployment.md#gpu-fallback) is controlled by the Cloud administrator. Members can opt in if the administrator selects All members. D1 rolling recovery is supplemented by [daily encrypted snapshots](docs/recovery.md#cloud-archives).
 
+- [Priorities and to-do list](docs/roadmap.md) covers recovery, privacy, Android testing and releases.
 - [Daily use](docs/user-guide.md) covers the shared workout, companion and journal features. Windows-only sections apply to Personal.
 - [How Cloud is hosted](docs/public-deployment.md) traces requests, sync, AI limits and recovery.
 - [Build, test and administer the Worker](cloud/README.md) describes deployment configuration and operational checks.
