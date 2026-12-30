@@ -57,7 +57,10 @@ function setupHabits() {
       dates = habitWeek(anchor);
     const label = (day) =>
       formatted(day, { month: "short", day: "numeric", year: "numeric" });
-    el("habitRange").textContent = label(dates[0]) + " to " + label(dates[6]);
+    board.querySelector("header").hidden = !tracks().length;
+    const from = dates[0].slice(0,4) === dates[6].slice(0,4)
+      ? formatted(dates[0], { month: "short", day: "numeric" }) : label(dates[0]);
+    el("habitRange").textContent = from + " to " + label(dates[6]);
     el("habitNext").disabled = dates[6] >= now;
     el("habitToday").disabled = dates.includes(now);
     el("habitPrev").disabled = dates[0] <= "0001-01-07";

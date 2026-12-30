@@ -49,10 +49,9 @@ function routinePreview(day) {
   if (plan.length === 1) return exerciseRow(plan[0], 0);
   const next = plan.findIndex(x => !x.done);
   const expanded = expandedRoutineDate === selected;
-  const done = completed(day);
   const label = next < 0 ? "All exercises complete" : expanded ? "Full routine" : "Up next";
   return `<div class="routineBar">
-    <span><b>${label}</b>${next < 0 ? "" : ` · ${done}/${plan.length} done`}</span>
+    <span><b>${label}</b></span>
     <button class="link" data-act="routine-list" aria-expanded="${expanded}" aria-controls="routineRows">${expanded ? "Show less" : "Show all " + plan.length}<span aria-hidden="true">${expanded ? "▴" : "▾"}</span></button>
   </div>
   <div id="routineRows">${expanded ? plan.map(exerciseRow).join("") :
@@ -211,9 +210,8 @@ function coachUtilities() {
 }
 function conversationBubbles(blocked) {
   if (!messages.length) {
-    if (blocked) return "";
-    const greeting = state.profile.mode === "ai" ? "How are you feeling today?" : "Open chat requires AI.";
-    return `<div class="bubble">${greeting}</div>`;
+    if (blocked || state.profile.mode === "offline") return "";
+    return '<div class="bubble">How are you feeling today?</div>';
   }
   return messages.map((message, i) => {
     const user = message.role === "user";
@@ -226,7 +224,7 @@ function conversationBubbles(blocked) {
 function renderCoach() {
   const blocked = aiBlock();
   const enable = blocked ? "" : state.profile.mode === "offline"
-    ? '<button class="primary" data-act="enable-chat">Turn on AI</button>'
+    ? '<button class="primary" data-act="enable-chat">Turn on AI for chat</button>'
     : state.profile.model ? "" : '<button class="primary" data-act="settings">Choose a model</button>';
   return `${enable}<small role="status" id="chatHint" hidden></small>
  ${blocked ? '<p class="tip" role="status">' + esc(blocked) + '</p>' : ""}
@@ -280,6 +278,6 @@ function renderSettings() {
     `<div class="preferences"><section class="card setting"><h2>Personal goals</h2><form id="settingsForm"><label>Active minutes per day<input id="goal" type="number" min="5" max="120" required value="${p.goal}"></label><label>Strength sessions per week<input id="weekly" type="number" min="1" max="6" required value="${p.weekly}"></label>${weekStartControl("weekStart")}<button class="primary" type="submit">Save goals</button></form>${weightSettings()}</section>
  <section class="card setting"><h2>${buddyName()} · Workout companion</h2><label>Mode<select id="mode"><option value="offline" ${p.mode === "offline" ? "selected" : ""}>Offline mode</option><option value="ai" ${p.mode === "ai" ? "selected" : ""}>Local AI (Ollama)</option></select></label><label>Ollama model<select id="model"><option value="">Choose a model</option>${[...new Set([...models, ...(p.model ? [p.model] : [])])].map((m) => `<option value="${esc(m)}" ${m === p.model ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label><button class="secondary" data-act="refresh-models">Refresh models</button><p id="connectionStatus">${connected ? models.length + (models.length === 1 ? " model" : " models") : "No connection yet"}</p><p class="coachPrivacy">Chat runs locally. Voice dictation may use an external service.</p>
  ${typeof desktop !== "undefined" && desktop && models.length ? "<p>AI sleeps after 90 seconds idle.</p>" : '<details class="setupHelp"><summary>Set up local AI</summary><ol><li>Install <a href="https://ollama.com/download" target="_blank" rel="noopener">Ollama</a> on your PC.</li><li>Run <code>ollama pull qwen3.5:4b</code> in a terminal.</li><li>Refresh models and choose a local model.</li></ol></details>'}${qualityPanel()}</section>
- <section class="card setting"><h2>Your data</h2>${typeof ownerPC !== "undefined" && ownerPC ? '<p class="tip" id="backupHealth">' + esc(checkpointText()) + "</p>" : ""}<p>Edit on one device at a time. Exports include saved memories in plain text. Your Journal stays separate from exports and resets.</p><div class="actions"><button class="secondary" data-act="export">Export JSON backup</button><button class="secondary" data-act="import">Import backup</button><input type="file" id="importFile" accept="application/json,.json" hidden><button class="danger" data-act="erase">Reset fitness data</button></div></section></div>`
+ <section class="card setting"><h2>Your data</h2>${typeof ownerPC !== "undefined" && ownerPC ? '<p class="tip" id="backupHealth">' + esc(checkpointText()) + "</p>" : ""}<p>Edit on one device at a time. Exports include saved memories in plain text. Your journal stays out of exports and resets.</p><div class="actions"><button class="secondary" data-act="export">Export JSON backup</button><button class="secondary" data-act="import">Import backup</button><input type="file" id="importFile" accept="application/json,.json" hidden><button class="danger" data-act="erase">Reset fitness data</button></div></section></div>`
   );
 }

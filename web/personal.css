@@ -9,6 +9,8 @@
   overflow: auto;
   overscroll-behavior: contain;
 }
+#personalPanel #newReminder {grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+#personalPanel .quickHabits:empty {display:none}
 #personalPanel form,
 #personalPanel label:not(.inlineChoice) {
   display: grid;
@@ -186,6 +188,7 @@
 
 /* Habit calendar and editor */
 #habitEditor { width:min(96vw,650px);max-height:90dvh;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:22px;color:var(--ink);background:var(--panel);padding:0;}
+#habitBoard header[hidden] {display:none}
 #habitBoard header {background:var(--panel);border-bottom:1px solid var(--line);padding:16px 20px 10px}
 .habitLine,.habitWeek,.habitMeta,.habitTarget {display:flex;align-items:center;justify-content:space-between;gap:8px}
 .habitLine h2,.habitLine h3{margin:0;overflow-wrap:anywhere;text-align:left}
@@ -220,6 +223,7 @@
 .habitDays button[aria-current]{border-color:var(--action);box-shadow:inset 0 0 0 1px var(--action)}
 #habitBoard .habitDays button[aria-pressed=true],#habitBoard .habitDays button[aria-pressed=true] small{background:#5743ca;color:white}
 .habitDays span{font-size:18px;line-height:1}
+.habitEmpty h3{margin-bottom:12px}
 .habitEmpty{text-align:center;padding:22px 0}
 .habitEmpty p{color:var(--muted)}
 #habitEditor{width:min(94vw,410px);padding:18px}

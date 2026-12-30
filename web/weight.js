@@ -47,7 +47,7 @@ function weightSettings(hidden = state.personal?.hideWeight, weights = state.wei
   return `<div class="weightSettings">
     <h3>Weight tracking</h3>
     <label class="weightOption"><input type="checkbox" id="showWeight" ${hidden ? "" : "checked"}>Show Weight tab</label>
-    <small>Optional. Hiding the tab keeps your entries.</small>
+    <small>Hiding this tab keeps your entries.</small>
     <button type="button" id="openWeight" class="secondary" ${hidden ? "hidden" : ""} data-view="weight">${action} →</button>
   </div>`;
 }
@@ -56,7 +56,7 @@ function weightCard() {
   const rows = weightSeries(state.weights || {}, 0, today()),
     latest = rows.at(-1);
   return `<section class="card weightShortcut"><h2>Body weight</h2>
-    ${latest ? `<strong>${latest.kg.toFixed(1)} kg</strong><small>${weightDate(latest.day)}</small>` : "<p>Keep a private log and follow your trend.</p>"}
+    ${latest ? `<strong>${latest.kg.toFixed(1)} kg</strong><small>${weightDate(latest.day)}</small>` : "<p>Track your weight privately.</p>"}
     <button class="secondary" data-view="weight">Open weight tracker →</button></section>`;
 }
 function weightChart(rows) {
@@ -127,7 +127,7 @@ function renderWeight() {
     <div class="weightStats"><div><small>Latest</small><strong>${latest ? latest.kg.toFixed(1) + " kg" : "N/A"}</strong><small>${latest ? weightDate(latest.day) : "No entries"}</small></div>
     <div><small>Change</small><strong>${change === null ? "N/A" : (change > 0 ? "+" : "") + change.toFixed(1) + " kg"}</strong><small>${weightRange ? "Last " + weightRange + " days" : "All time"}</small></div>
     <div><small>Weigh-ins</small><strong>${rows.length}</strong><small>In range</small></div></div>
-    ${latest ? weightChart(rows) : '<p class="weightEmpty">Add your first weigh-in to get started. Your trend appears after two dated entries.</p>'}</section>
+    ${latest ? weightChart(rows) : '<p class="weightEmpty">Log weight on two dates to see your trend.</p>'}</section>
     ${
       entries.length
         ? `<section class="card weightHistory"><div class="weightHeading"><h2>All entries · ${all.length}</h2>

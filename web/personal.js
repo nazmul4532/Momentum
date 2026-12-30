@@ -77,7 +77,7 @@ function trackingPanel(p) {
  <div class="checkEntries">${dailyEntries(p,day)}</div>
  <div class="habitLine"><h3>Habits</h3><button class="link" data-habits>View all habits →</button></div>
  <div class="quickHabits">${p.tracks.map((t,i)=>`<button class="secondary" data-hit="${i}" aria-pressed="${!!t.hits[day]}">${t.hits[day]?"✓ ":""}${esc(t.name)}</button>`).join("")}</div>
- ${p.tracks.length<16?`<form id="newTrack"><label>Quick add<input required maxlength="64" name="title" placeholder="Read for 10 minutes"></label><button class="primary">Add habit</button></form>`:""}`;
+ ${p.tracks.length<16?`<form id="newTrack"><label><span class="visuallyHidden">New habit</span><input required maxlength="64" name="title" placeholder="Read for 10 minutes"></label><button class="primary">Add habit</button></form>`:""}`;
 }
 function settingToggle(name, checked, title, hint = "") {
   const caption = hint ? `<b>${esc(title)}</b><small>${esc(hint)}</small>` : esc(title);
@@ -96,18 +96,18 @@ function memorySettings(p) {
   return `<label class="inlineChoice"><input type="checkbox" id="useNotes" ${p.enabled ? "checked" : ""}>Use saved memories</label>
     <small>AI receives enabled memories. Avoid sensitive details.</small>
     ${entries}${form}
-    ${p.enabled || p.notes.length ? "<small>Turning off memory keeps notes. Turning it off or forgetting a note clears chat and previews. Backups may retain copies.</small>" : ""}`;
+    ${p.enabled || p.notes.length ? "<small>Disabling memory keeps notes. Disabling or forgetting clears chat and previews. Backups may retain copies.</small>" : ""}`;
 }
 
 function buddyPanel(p) {
   const descriptions = {Warm:"Friendly and encouraging", Playful:"Lighthearted, with cat jokes", Direct:"Brief, practical advice", Calm:"Gentle and patient"};
   const options = tones.map(t =>
-    `<option value="${t}" ${p.tone === t ? "selected" : ""}>${t} · ${descriptions[t]}</option>`
+    `<option value="${t}" ${p.tone === t ? "selected" : ""}>${t}</option>`
   ).join("");
   return `<button type="button" class="buddyDesign" data-custom-buddy aria-haspopup="dialog">
       <img src="${catImage(state.profile,false)}" width="48" height="48" alt="">
       <span>Customize buddy</span><span aria-hidden="true">›</span></button>
-    <label>${buddyName()} · Personality<select id="companionTone">${options}</select></label>
+    <label>Personality<select id="companionTone" aria-label="${buddyName()} · Personality" aria-describedby="toneHint">${options}</select><small id="toneHint">${descriptions[p.tone]}</small></label>
     ${memorySettings(p)}${reportPreferences(p)}`;
 }
 // Only explicit choices are saved. Closing the welcome step keeps existing settings.
@@ -134,7 +134,7 @@ function welcomePrivacy() {
     <label id="welcomeTime" ${p.remind ? "" : "hidden"}>Local time <input type="time" name="time" required value="${p.remind || "19:00"}"></label>
     <p>Plans use recent training.</p>
     </div>
-    <footer><button type="button" class="secondary" id="privacySkip">Keep current settings</button><button class="primary">Save choices</button></footer></form>`;
+    <footer><button type="button" class="secondary" id="privacySkip">Keep settings</button><button class="primary">Save choices</button></footer></form>`;
   const form = d.querySelector("form");
   const fields = form.elements;
   const update = () => {
@@ -202,7 +202,7 @@ function reminderPanel(p) {
    p.remind
      ? `<button id="notifyHere" class="secondary">${systemOn ? "Mute browser alerts" : "Allow browser alerts"}</button>
  <button id="scheduleFile" class="secondary">Download calendar reminder</button>
- <small>Browser alerts last this session. Calendar reminders repeat daily until you remove them.</small>
+ <small>Browser alerts end with this session. Calendar reminders repeat until removed.</small>
  <button id="stopReminder" class="link">Turn off reminders</button>`
      : ""
  }

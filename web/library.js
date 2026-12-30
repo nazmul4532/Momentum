@@ -104,7 +104,7 @@ function mountLibrary() {
  <div class="shelves">${Object.keys(shelves)
    .map((v) => `<button data-shelf="${v}" aria-pressed="false">${v}</button>`)
    .join("")}</div>
- <details class="filters"><summary>Refine by movement, equipment or level</summary><div class="facets">${select("pattern", "All movements")}${select("equipment", "All equipment")}${select("level", "All levels")}</div></details>
+ <details class="filters"><summary>Filter by movement, gear or level</summary><div class="facets">${select("pattern", "All movements")}${select("equipment", "All equipment")}${select("level", "All levels")}</div></details>
  <div class="count"><b id="matches" aria-live="polite"></b><button class="link" id="resetSearch">Reset</button></div>
  <p id="shelfNote" hidden></p><div class="move-grid"></div><button class="secondary" id="moreMoves">Show more</button><p class="tip">Simplified illustrations. For more instruction see <a href="https://www.acefitness.org/resources/everyone/exercise-library/" target="_blank" rel="noopener">ACE</a>, <a href="https://www.nhs.uk/live-well/exercise/strength-exercises/" target="_blank" rel="noopener">NHS strength exercises</a> and <a href="https://acsm.org/resistance-training-guidelines-update-2026/" target="_blank" rel="noopener">ACSM guidance</a>.</p>`;
   const selectors = [...page.querySelectorAll("select")];
@@ -190,7 +190,7 @@ function mountLibrary() {
       "Show " + Math.min(12, Math.max(0, list.length - limit)) + " more";
     el("matches").textContent =
       shelf === "Start here"
-        ? "6 ideas · Pick one to explore"
+        ? "6 starter exercises"
         : Math.min(limit, list.length) + " of " + list.length + " exercises";
     page.querySelector(".move-grid").innerHTML =
       list

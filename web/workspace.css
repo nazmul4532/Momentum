@@ -327,6 +327,7 @@ main {
   }
   #coachButton {
     bottom: calc(var(--bottom-nav) + var(--coach-gap));
+    max-width: min(43vw, 190px);
     right: 14px;
     padding: 0 15px;
     min-height: 46px;
@@ -344,7 +345,8 @@ main {
     bottom: calc(var(--bottom-nav) + 12px);
     margin: 0;
     padding: 0;
-    width: calc(100% - 144px);
+    width: calc(100% - min(43vw, 190px) - 44px);
+    overflow-wrap: anywhere;
     border: none;
     line-height: 1.4;
   }
@@ -375,8 +377,11 @@ main {
     padding-bottom: 16px;
   }
 
+  body:has(#toast.show) .sidebar .side-bottom {visibility:hidden}
   #toast {
-    bottom: calc(var(--bottom-nav) + 74px);
+    bottom: calc(var(--bottom-nav) + 10px);
+    max-width:calc(100vw - min(43vw,190px) - 40px);
+    right:auto;left:12px;padding:8px 10px;font-size:13px;
   }
   .sidebar {
     flex-wrap: nowrap;
@@ -934,7 +939,10 @@ body .visuallyHidden {
 #workout .loadField label { flex-direction: inherit; }
 .loadField input { appearance: textfield; text-align: center; }
 .loadField input::-webkit-inner-spin-button { appearance: none; }
-#session .loadField input { width: 76px; min-height: 44px; margin: 0; }
+#session .loadField input {
+  width:76px;min-height:44px;margin:0;padding:6px;border-radius:10px;
+  background:var(--panel);border:1px solid var(--line);color:var(--ink);font-size:16px;
+}
 .loadField .reuseLoad { min-height: 40px; font-size: 12px; padding: 3px; }
 @media (max-width: 380px) {
   .sidebar nav { padding-inline: 3px; gap: 1px; }
@@ -980,7 +988,9 @@ body .visuallyHidden {
   .sidebar .brand .brandName { display: none; }
 }
 
+#guide .link, #musicPanel .link, #companion .collection {min-height:44px}
 #buddyButtonName {
+  min-width: 0;
   display: block;
   max-width: min(9em, 100%);
   white-space: nowrap;
@@ -1066,7 +1076,7 @@ dialog .close:hover {background:var(--pale);color:var(--ink)}
 :is(#session,#editor,#catStudio,#planner,#ripple) {scroll-padding-bottom:90px;padding-bottom:0}
 #planner:not(:has([data-saveweek])), #session, #ripple {padding-bottom:12px}
 @media(min-width:901px) and (min-height:560px) {
-  main > .top {
+  main:not(:has(#browseBack:not([hidden]))) > .top {
     position:sticky;
     top:0;
     z-index:6;
@@ -1166,9 +1176,9 @@ button, .nav {line-height:1.25}
 #aboutBody summary,#coachOptions summary {cursor:pointer;font-weight:650;padding-block:12px;min-height:44px}
 #aboutBody p {margin:0 0 6px}
 #aboutBody button {overflow-wrap:anywhere;min-height:44px}
-#coachOptions .toolLinks {display:flex;flex-wrap:wrap;gap:6px}
+#coachOptions .toolLinks {display:flex;flex-wrap:wrap;gap:6px;min-width:0}
 #coachOptions button {min-height:44px;overflow-wrap:anywhere}
-#coachOptions .toolLinks button {flex:auto;font-size:.9rem}
+#coachOptions .toolLinks button {flex:auto;font-size:.9rem;min-width:0;white-space:normal;max-width:100%}
 #coachOptions .voiceRow {padding:4px 0}
 #coachOptions .reportPicker {padding:0 12px}
 #coachOptions .coachTools {margin-top:6px}
@@ -1182,7 +1192,7 @@ button, .nav {line-height:1.25}
 @media(max-width:380px) {
   #coachPanel header {padding-inline:9px;gap:3px}
   #coachPanel #coachDate {display:none}
-  #coachPanel #chatSource {white-space:normal;max-width:78px}
+  #coachPanel #chatSource {white-space:normal;max-width:78px;overflow-wrap:anywhere}
 }
 
 .routineBar {
@@ -1221,6 +1231,7 @@ button, .nav {line-height:1.25}
   font-size:.875rem;
   line-height:44px;
 }
+.routineActions details[open] .tip {margin-inline:0;max-width:100%}
 #workout .routineActions .changeWorkout {margin:0;min-height:44px;overflow-wrap:anywhere}
 
 /* Group the day log with the visible routine. Reflow without replacing draft inputs. */
@@ -1371,10 +1382,11 @@ button, .nav {line-height:1.25}
 #helpResults {overflow-wrap:anywhere}
 #helpResults summary {scroll-margin-top:130px}
 #library .tile {scroll-margin-top:140px}
-#library .shelves button {min-height:40px}
+#library .shelves button,#library #resetSearch,#library .filters summary {min-height:40px}
+#library .filters summary {padding-block:10px}
 #library #findMove {margin:0;width:100%;min-height:44px}
 @media(max-width:900px) {
-  #library header,.helpNav {top:var(--browse-offset,64px)}
+  #library header,.helpNav {top:66px}
 }
 @media(max-width:480px) {
   #library .shelves button {padding-inline:7px}

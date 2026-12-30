@@ -9,6 +9,10 @@ export async function checkJournal(page) {
   await page.click("#catStudio .close");
   assert(await settings.locator("#companionTone").isVisible());
   assert(await settings.locator("#useNotes").isVisible());
+  await settings.locator("#companionTone").selectOption("Calm");
+  await page.waitForFunction(()=>document.querySelector("#toneHint")?.textContent.includes("patient"));
+  await settings.locator("#companionTone").selectOption("Warm");
+  await page.waitForFunction(()=>document.querySelector("#toneHint")?.textContent.includes("encouraging"));
   assert.deepEqual(await settings.locator("#companionTone option").evaluateAll(items=>items.map(o=>o.value)),
     ["Warm","Playful","Direct","Calm"]);
   assert.equal(await settings.locator("[data-permission]").count(),5);
@@ -42,6 +46,14 @@ export async function checkJournal(page) {
     assert(await library.evaluate(e=>e.scrollWidth<=e.clientWidth+1),"Library overflow at "+width);
     if(process.env.ROUTINE_SCREEN) await page.screenshot({path:process.env.ROUTINE_SCREEN+width+"library.png"});
   }
+  await page.locator("#library [data-shelf=All]").click();
+  await page.click("#moreMoves");
+  await page.evaluate(()=>window.scrollTo(0,600));
+  await page.waitForTimeout(250);
+  assert(await page.locator("#findMove").evaluate(input=>{
+    const r=input.getBoundingClientRect();
+    return document.elementFromPoint(r.left+15,r.top+r.height/2)===input;
+  }), "Exercise search hidden while scrolling");
   await page.fill("#findMove","squat");
   await page.click("#library .tile");
   await page.waitForSelector("#guide[open]");
