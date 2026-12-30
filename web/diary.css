@@ -65,7 +65,7 @@ main:has(#diary:not([hidden])) .top {margin:0; padding-block:0; flex:none}
 }
 #pagePreview {flex:1 1 auto;min-height:80px}
 #pageVersions,#pageRestore {flex-shrink:0}
-#pageList button,#draftOptions>.link {display:block;width:100%;margin:4px 0;text-align:left}
+#pageList button[data-page],#draftOptions>.link {display:block;width:100%;margin:4px 0;text-align:left}
 #diary #removePage {color:#bd3646}
 [data-theme="dark"] #diary #removePage {color:#ffabb7}
 
@@ -144,3 +144,10 @@ main:has(#diary:not([hidden])) .top {margin:0; padding-block:0; flex:none}
 }
 #diary.expanded:not([hidden]) {grid-template-rows:0 minmax(90px,1fr) auto;gap:3px}
 #diary.expanded .pageActions {padding-right:0}
+
+.datePager,.datePager>div {display:flex;align-items:center;justify-content:space-between;gap:4px}
+.datePager {flex-wrap:wrap;margin:8px 0}
+.datePager select {min-height:44px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font:inherit}
+.datePager>div {margin-left:auto}
+.datePager button,#pageList .datePager button {font-size:1.4rem;min-width:44px;min-height:44px;margin:0;padding:0;text-align:center}
+.datePager small {color:var(--muted)}
