@@ -92,10 +92,9 @@ export async function checkRoutine(page) {
   const bar=page.locator("#session .mini-player");
   assert.equal(await bar.locator("button").count(),2);
   const timer=page.locator('#session [data-step="bell"]');
-  const initial=await timer.getAttribute("aria-pressed");
+  assert.equal(await timer.count(),0);
   await bar.getByRole("button",{name:"Mute music",exact:true}).click();
   assert.equal(await page.getAttribute("#muteShortcut","aria-pressed"),"true");
-  assert.equal(await timer.getAttribute("aria-pressed"),initial);
   assert.doesNotMatch(await bar.innerText(),/Playing|Paw Power/);
   await bar.locator('[data-sound="music"]').click();
   const music=page.locator("#musicPanel");
@@ -108,7 +107,6 @@ export async function checkRoutine(page) {
   await music.locator(".close").click();
   await bar.getByRole("button",{name:"Unmute music",exact:true}).click();
   assert.equal(await page.getAttribute("#muteShortcut","aria-pressed"),"false");
-  assert.equal(await timer.getAttribute("aria-pressed"),initial);
   await page.click("#session .close");
   await page.setViewportSize({width:1680,height:960});
   await page.locator('.day[data-date="'+chosen+'"]').click();
@@ -148,8 +146,7 @@ export async function checkRest(page) {
   const bell=page.locator('#session [data-step="bell"]');
   await page.click('#session [data-sound="mute"]');
   assert.equal(await page.getAttribute("#muteShortcut","aria-pressed"),"true");
-  await bell.click();
-  assert.equal(await bell.getAttribute("aria-pressed"),"false");
+  assert.equal(await bell.count(),0);
   // Sample the actual gain output, with the music channel muted.
   await page.evaluate(()=>{
     const proto=AudioContext.prototype, create=proto.createOscillator;
@@ -172,9 +169,10 @@ export async function checkRest(page) {
     };
     window.restoreSound=()=>{proto.createOscillator=create};
   });
-  await bell.click();
+  await add.click();
   await page.waitForFunction(()=>window.pulses[0]?.peak>0.04,null,{timeout:3000});
   assert.deepEqual(await page.evaluate(()=>window.pulses.map(p=>p.peak>0)),[true,false]);
+  assert.equal(await page.getAttribute("#timeBar","max"),"90000");
   await page.evaluate(()=>window.restoreSound());
   await page.click('#session [data-sound="mute"]');
   await page.click('[data-step="done"]');
@@ -182,4 +180,30 @@ export async function checkRest(page) {
   assert.equal(await add.count(),0);
   await page.click("#session .close");
   await page.setViewportSize({width:1280,height:760});
+}
+
+// Render the actual timer signal in Chrome without access to a microphone.
+export async function checkTimerAudio(browser) {
+  const test = await browser.newPage();
+  try {
+    await test.addScriptTag({path:"web/sound.js"});
+    const peaks=await test.evaluate(async()=>{
+      const rate=48000;
+      const context=new OfflineAudioContext(1,rate*5,rate);
+      context.resume=async()=>{};
+      window.AudioContext=function(){return context};
+      workoutAudio.unlock();
+      workoutAudio.levels(0,0,true); // old muted profile, muted music
+      workoutAudio.cue(1500);
+      workoutAudio.cancel();
+      workoutAudio.cue(4000);
+      workoutAudio.preview(true);
+      const data=(await context.startRendering()).getChannelData(0);
+      return [0,0.5,1,1.5,2,2.5,3,3.5,4,4.33,4.8].map(t=>{
+        const start=Math.round(rate*t);
+        return Math.max(...data.slice(start,start+rate/10))>0.01;
+      });
+    });
+    assert.deepEqual(peaks,[true,false,true,false,true,false,true,false,true,true,false]);
+  } finally {await test.close()}
 }

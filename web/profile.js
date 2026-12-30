@@ -116,7 +116,7 @@ function profileOptions(p = {}) {
     dumbbellKg: dumbbellSizes(p.dumbbellKg) || [],
     pawPower: p.pawPower !== false,
     musicLevel: level("musicLevel", 60),
-    cueLevel: level("cueLevel", 75),
+    cueLevel: Math.max(15, level("cueLevel", 75)),
     restSeconds: one([60, 30, 45, 90, 120], p.restSeconds),
     still: p.still === true,
     awake: p.awake !== false,
@@ -226,7 +226,7 @@ function openProfile(first = false, inventory = null) {
   const multi = (name, label, options, chosen) =>
     `<fieldset><legend>${label}</legend><div class="choiceGrid multiChoice">${options.map((v) => `<label><input type="checkbox" name="${name}" value="${v}" ${chosen.includes(v) ? "checked" : ""}><span>${v}</span></label>`).join("")}</div></fieldset>`;
   const volume = (name, title) =>
-    `<label class="soundRow">${title}<output>${p[name]}%</output><input type="range" min="0" max="100" name="${name}" value="${p[name]}"></label>`;
+    `<label class="soundRow">${title}<output>${p[name]}%</output><input type="range" min="${name === "cueLevel" ? 15 : 0}" max="100" name="${name}" value="${p[name]}"></label>`;
   box.innerHTML = `<form id="preferencesForm"><header><div><small>${first ? "WELCOME TO MOMENTUM" : "MY PROFILE"}</small><h2 id="profileTitle">${first ? "How do you like to train?" : "Edit profile"}</h2></div><button type="button" class="close" aria-label="Close" data-cancel>×</button></header>
  <div class="profileBody">
  ${inventory === null ? profileNameFields(p) : ""}
@@ -248,7 +248,7 @@ function openProfile(first = false, inventory = null) {
  ${tiles("theme", "Appearance", themes)}
  ${settingToggle("still", p.still, "Reduce motion", "Skip celebrations and transitions.")}
  ${settingToggle("awake", p.awake, "Keep screen awake", "During workouts on supported devices.")}
- <fieldset><legend>Sound</legend>${volume("musicLevel", "Music")}${volume("cueLevel", "Timer chime")}<button type="button" class="secondary" data-preview>Test chime</button></fieldset>`
+ <fieldset><legend>Sound</legend>${volume("musicLevel", "Music")}${volume("cueLevel", "Timer sounds")}<button type="button" class="secondary" data-preview>Test chime</button></fieldset>`
  }
  </div><footer><button type="button" data-cancel class="secondary">${first ? "Skip for now" : "Cancel"}</button><button class="primary">${first ? "Save & continue" : "Save preferences"}</button></footer></form>`;
   const form = box.querySelector("form"),
@@ -331,7 +331,6 @@ function openProfile(first = false, inventory = null) {
     }
     if (e.target.hasAttribute("data-cancel")) box.close();
     if (e.target.hasAttribute("data-preview")) {
-      if (!+fields.cueLevel.value) return notify("Raise the timer volume first.");
       workoutAudio.unlock();
       workoutAudio.preview();
     }

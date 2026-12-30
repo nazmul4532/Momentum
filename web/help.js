@@ -66,7 +66,7 @@ function guideSections(cloud) {
       ["time","Why are active minutes shorter than my session?",
         "The guided timer counts exercise and warm-up time separately from rest. Pauses and the preview do not add minutes. Use Activity log for extra activity only. Record how it felt and add a note after training."],
       ["audio","Why is my timer silent when music plays?",
-        "Turn Timer sound on during the workout. In My profile → Edit profile → Sound, raise Timer chime and try Test chime. Check media volume, site sound permission and Bluetooth output. Keep the workout visible. Rep sets have no countdown."],
+        "Timed moves and rests tick every second and chime twice at zero. +10 sec gives a short chirp. In My profile → Edit profile → Sound, raise Timer sounds and try Test chime. Check media volume, site sound permission and Bluetooth output. Keep the workout visible. Rep sets have no countdown."],
       ["music","Can I listen to Spotify instead?",
         "Mute music with the speaker button. Timer sounds are independent. Open Music to manage tracks or remove Paw Power. Start your own player separately."],
     ]],
