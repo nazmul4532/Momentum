@@ -561,7 +561,17 @@ test("service counters, 15 minute alerts, recovery, no personal context, bounded
   assert.equal(sent.length,2);
   assert.match(sent[0][1],/service failures/);
   const card=JSON.parse(sent[1][1]).attachments[0].content;
-  assert.equal(card.actions[0].url,env.ORIGIN+"/beta/admin?tab=alerts");
+  assert.equal(card.actions[1].url,env.ORIGIN+"/beta/admin?tab=alerts");
+  const target=new URL(card.actions[0].url);
+  assert.equal(target.hash,"#logs");
+  assert.equal(target.searchParams.get("tab"),"monitoring");
+  assert.equal(target.searchParams.get("filter"),"All");
+  assert.match(sent[1][1],/3 failures in 30 min/);
+  const logs=await dashboard(env,t,"monitoring",target.searchParams);
+  assert.match(logs,/Incident window/);
+  assert.match(logs,/HTTP 503/);
+  assert.match(logs,/Event #/);
+  assert.doesNotMatch(logs,/sensitive text|fixture|private/);
   assert.match(sent[1][1],/High · Service failures/);
   assert.match(sent[1][1],/Warning · Slow AI replies/);
   assert.match(sent[1][1],/Next step/);
@@ -573,7 +583,7 @@ test("service counters, 15 minute alerts, recovery, no personal context, bounded
   assert.equal(sent.length,4);
   assert.match(sent[2][1],/Resolved/);
   assert.match(sent[3][1],/Resolved · Service failures/);
-  assert.doesNotMatch(sent[3][1],/Next step/);
+  assert.match(sent[3][1],/No action needed/);
   await sample(env,t+2700000,transport);
   assert.doesNotMatch(await dashboard(env,t+2700000,"alerts"),/Resolved/);
   const admin=await login("owner"), member=await login("second");
@@ -770,4 +780,48 @@ test("service history switches windows, limits event data, and alerts on offline
   assert.equal(state("failover"),"off");
   await sample(env,t+172801);
   assert.equal(db.prepare("SELECT count(*) n FROM service_log WHERE time<=?").get(t).n,0);
+});
+
+test("Teams uses one card layout for all triggers, recoveries and admin tests", async()=>{
+  const {env}=harness();
+  const {rules,deliver}=await import("./monitor.js");
+  env.TEAMS_WEBHOOK="https://example.environment.api.powerplatform.com/test";
+  const t=1800000000;
+  const check=async incident=>{
+    let card;
+    await deliver(env,"teams","Admin test",async(_,opts)=>{
+      card=JSON.parse(opts.body).attachments[0].content;
+      return new Response(null,{status:202});
+    },incident);
+    const section=card.body[1];
+    assert.equal(section.type,"Container");
+    assert.deepEqual(section.items[1].facts.map(x=>x.title),["Detected","Rule","Latest check"]);
+    assert.equal(section.items[2].text,"Next step");
+    const link=new URL(card.actions[0].url);
+    assert.equal(link.origin,env.ORIGIN);
+    assert.equal(link.searchParams.get("tab"),"monitoring");
+    assert.equal(link.hash,"#logs");
+    return link;
+  };
+  await check();
+  for(const kind of Object.keys(rules)) for(const active of [1,0]){
+    const link=await check({changes:[{kind,active,time:t}],t});
+    assert.equal(link.searchParams.get("at"),String(t));
+    assert.match(link.searchParams.get("filter"),/^(AI|GPU|Access|Issues|Backup|Drive)$/);
+  }
+});
+test("incident logs restrict time and accept only known diagnostic codes",async()=>{
+  const {env}=harness();
+  const {record,dashboard,explain}=await import("./monitor.js");
+  const t=1800000000;
+  const params=new URLSearchParams({at:t,hours:48,filter:"Issues"});
+  await record(env.DB,"/beta/ask",explain(new Response(null,{status:503}),"MODEL"),123,t-10);
+  await record(env.DB,"/beta/ask",new Response(null,{status:503}),345,t-4000);
+  for (const code of ["G2","secret-test"]) await record(env.DB,"/beta/callback",
+    new Response(null,{status:302,headers:{Location:"/beta?retry="+code}}),9,t);
+  const html=await dashboard(env,t,"monitoring",params);
+  assert.match(html,/MODEL · AI response unavailable/);
+  assert.match(html,/G2 · Check Google client/);
+  assert.doesNotMatch(html,/secret-test|345 ms/);
+  assert.match(await dashboard(env,t+172801,"monitoring",params),/Incident window unavailable/);
 });

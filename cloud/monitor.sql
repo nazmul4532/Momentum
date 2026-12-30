@@ -24,6 +24,6 @@ CREATE TABLE IF NOT EXISTS archive_stage (
 -- Short-lived, allowlisted event metadata. Never log a request body, URL or identity.
 CREATE TABLE IF NOT EXISTS service_log (
   id INTEGER PRIMARY KEY, time INTEGER NOT NULL, service TEXT NOT NULL,
-  outcome TEXT NOT NULL, ms INTEGER NOT NULL
+  outcome TEXT NOT NULL, ms INTEGER NOT NULL, diagnostic TEXT
 );
 CREATE INDEX IF NOT EXISTS service_log_time ON service_log(time);

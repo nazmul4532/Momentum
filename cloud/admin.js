@@ -65,7 +65,7 @@ const styles = `
 :root{color-scheme:dark;--bg:#101224;--panel:#1c2039;--line:#333956;--ink:#f5f5ff;--soft:#bdc4df;--accent:#c3baff;--good:#79e0c5;--bad:#ffb29f;scroll-padding-top:148px}
 @media(prefers-color-scheme:light){:root{color-scheme:light;--bg:#f5f6fc;--panel:#fff;--line:#dee1f1;--ink:#191e37;--soft:#535c78;--accent:#5142bc;--good:#056858;--bad:#a33228}}
 body{margin:0 auto;padding:0 18px 48px;max-width:940px;background:var(--bg);color:var(--ink);font:1rem/1.5 var(--ui-font,system-ui);font-variant-numeric:tabular-nums}
-header{position:sticky;top:0;background:var(--bg);z-index:1;padding:6px 0 12px}
+#logs{scroll-margin-top:155px}#logs .entry small{overflow-wrap:anywhere}header{position:sticky;top:0;background:var(--bg);z-index:1;padding:6px 0 12px}
 .top,.row,.pager{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 h1,h2,h3{font-size:1.14rem;margin:0;font-weight:800;overflow-wrap:anywhere}
 h1{font-size:1.25rem}a,summary{color:var(--accent);font-weight:700;cursor:pointer;text-decoration:none}

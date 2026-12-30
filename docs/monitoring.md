@@ -2,6 +2,22 @@
 
 [Admin](https://momentum.nazlab.workers.dev/beta/admin) · [Hosting](public-deployment.md) · [Recovery](recovery.md#cloud-archives)
 
+## Investigate a Teams alert
+
+Choose **Open monitoring** while signed in as the Cloud admin. This opens the service log from one hour before the incident check through 15 minutes after it, limited to available history. The chart still covers the selected 24 or 48 hours. Mixed alerts open all services around the latest change. For a single rule use **Alert history → View incident log**. Select **Show full log** to widen the time range. If the incident has expired the page shows recent events with a notice. Delivery history lasts 30 days.
+
+Each new request event includes a log number, Dhaka time down to seconds, duration, HTTP status and a short explanation when available. The number identifies a log row during retention. It does not identify a person or tie separate requests together. Older events have no diagnostic field.
+
+| Symptom | First check |
+| --- | --- |
+| HTTP 429 | BURST indicates a short rate limit. For DAILY check the daily allowance and sign-in session. |
+| HTTP 503 | PAUSED means AI is disabled or unavailable. For LOCAL or HOST check the helper in AI & GPU. MODEL means no answer was available after routing. |
+| Sign-in failed with HTTP 302 | The redirect itself succeeded. Check the adjacent Google stage. C1 indicates a missing cookie. G2 indicates client configuration and G3 indicates a rejected grant. |
+| WORKER | An unexpected request error reached the handler. Reproduce in staging with synthetic input. |
+| Backup or Drive | Check the last verified time in Monitoring, then the Windows task or private Apps Script execution history. |
+
+For troubleshooting, share the event number, time, service and diagnostic code only. Avoid forwarding full browser URLs, headers or personal content. If Monitoring itself is unavailable, check the Worker deployment and D1 status in Cloudflare. A failed database or scheduler can prevent an event or alert from being recorded.
+
 ## What to check
 
 The Cloud Admin tabs have separate addresses. Only the administrator can open them.
@@ -38,7 +54,7 @@ The rolling checks use complete buckets. Events fire on state changes. Direct de
 
 ## Provisioning
 
-On a fresh deployment apply cloud/schema.sql and cloud/monitor.sql to the matching D1 instance. Set the Cron trigger to `*/15 * * * *` in the ignored live config. Keep Worker logging off. The version-controlled default has no triggers or active routes. Deploy with the same Worker code and schema as production, separate D1, Google client, relay keys and notification destinations for a test environment.
+For existing installations check `PRAGMA table_info(service_log)` before upgrading. If the diagnostic column is missing, run `ALTER TABLE service_log ADD COLUMN diagnostic TEXT` once before deploying the Worker. On a fresh deployment apply cloud/schema.sql and cloud/monitor.sql to the matching D1 instance. Set the Cron trigger to `*/15 * * * *` in the ignored live config. Keep Worker logging off. The version-controlled default has no triggers or active routes. Deploy with the same Worker code and schema as production, separate D1, Google client, relay keys and notification destinations for a test environment.
 
 The PC task **Momentum - Cloud backup** runs at 8 PM Dhaka time with missed-run catch-up. Its executable and sealed Cloud key reside in `%LOCALAPPDATA%\MomentumCloudBackup`. The recovery key is in `%LOCALAPPDATA%\MomentumRecovery`. A fresh setup needs the correct sealed key and matching recovery key, authenticated Wrangler installation, the backup executable and ops/install-cloud-backup.ps1. Retain a separate protected offline recovery kit. Never put either key on Drive. Anyone controlling the Windows account can potentially access local key material.
 
@@ -61,9 +77,9 @@ To disconnect, disable the script trigger, revoke its Google authorization, remo
 
 ## Teams
 
-Every 15 minutes the Worker batches new incidents and recoveries into one Adaptive Card. Each item includes the rule, Dhaka time and severity. High priority covers failed backup checks, repeated access denials and service failures. Warnings cover GPU availability, latency, usage and limits. Active items include a suggested response. The Review alerts button opens the authenticated Admin page. Cards exclude user content, addresses and account identifiers.
+Every 15 minutes the Worker batches new incidents and recoveries into one Adaptive Card. Each item includes the rule, Dhaka time and severity. High priority covers failed backup checks, repeated access denials and service failures. Warnings cover GPU availability, latency, usage and limits. Active items include a suggested response. Open monitoring links to the incident window. Alert history opens the authenticated Alerts tab. Cards exclude user content, addresses and account identifiers.
 
-Unchanged conditions stay quiet. Failed deliveries get up to two more attempts on successive checks while the event is current. A sent status means the webhook accepted the request. Check the Workflows run history if the chat has no message. The manual test sends a short connectivity message without triggering a real incident.
+Unchanged conditions stay quiet. Failed deliveries get up to two more attempts on successive checks while the event is current. A sent status means the webhook accepted the request. Check the Workflows run history if the chat has no message. Manual tests use the same template with a Test label and open the latest logs without creating an incident.
 
 Create a [Teams Workflows incoming webhook](https://support.microsoft.com/en-us/office/create-incoming-webhooks-with-workflows-for-microsoft-teams-8ae491c7-0394-4861-ba59-055e33f75498) for the private chat. Use a workflow that accepts Adaptive Cards from an external webhook. Tenant policy may restrict this. The URL is a secret. Enter it only in the hidden local prompt.
 

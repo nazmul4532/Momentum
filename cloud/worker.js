@@ -1,5 +1,5 @@
 import { pickup } from "./pickup.js";
-import { event, markHost, record, sample, dashboard, rejected, deliver } from "./monitor.js";
+import { explain, event, markHost, record, sample, dashboard, rejected, deliver } from "./monitor.js";
 import { cleanText, preferences, plainAnswer } from "./inference.js";
 export { GpuRelay } from "./relay.js";
 import { relay, signedHost } from "./relay.js";
@@ -358,9 +358,9 @@ async function beta(req, env, url, identify) {
     return reply(403);
   const localOnly = asJSON && req.headers.get("X-Momentum-Fallback") === "only";
   if (localOnly && !admin) return reply(403);
-  if (!aiOn(env)) return reply(503, page(true, false));
+  if (!aiOn(env)) return explain(reply(503, page(true, false)),"PAUSED");
   if (!(await env.ASK_LIMIT.limit({ key: user.subject })).success)
-    return limited();
+    return explain(limited(),"BURST");
   const body = await readForm(req);
   if (body instanceof Response) return body;
   const question = body.get("question")?.trim();
@@ -401,10 +401,10 @@ async function beta(req, env, url, identify) {
     )
     .first();
   if (!slot)
-    return reply(
+    return explain(reply(
       429,
       page(true, false, "Daily limit reached. Try again tomorrow."),
-    );
+    ),"DAILY");
   const messages = [
         {
           role: "system",
@@ -441,6 +441,8 @@ async function beta(req, env, url, identify) {
     return null;
   };
   const response=await routeInference(env,messages,localOnly,tryGpu,asJSON,user,admin);
+  if (!response.ok) explain(response,localOnly?"LOCAL":hostStart===undefined?"MODEL":"HOST");
+  else if(hostStart!==undefined&&!localOnly) explain(response,"FALLBACK");
   return hostStart===undefined ? response : markHost(response,response.ok,Date.now()-hostStart);
 }
 
@@ -522,7 +524,7 @@ export function makeWorker(identify = exchange) {
           const start = Date.now();
           let result;
           try { result = await beta(req, env, url, identify); }
-          catch { result = unavailable(); }
+          catch { result = explain(unavailable(),"WORKER"); }
           if (result.status===403 && url.pathname==="/beta/admin")
             return rejected(env.DB,ctx,result);
           if (ctx?.waitUntil && (req.method==="POST" || url.pathname==="/beta/callback"))

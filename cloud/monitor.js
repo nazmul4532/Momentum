@@ -40,9 +40,24 @@ export function markHost(response,ok,ms) {
   routing.set(response,{ok,ms:Math.max(0,ms)});
   return response;
 }
-export function event(db,service,outcome,ms=0,t=now()) {
-  return db.prepare("INSERT INTO service_log(time,service,outcome,ms) VALUES(?,?,?,?)")
-    .bind(t,service,outcome,ms);
+const reasons=new WeakMap();
+export function explain(response,reason) {
+  reasons.set(response,reason);
+  return response;
+}
+const hints={
+  G1:"Google sign-in cancelled or declined", C1:"Missing sign-in cookie", "1":"Incomplete or expired sign-in",
+  G2:"Check Google client configuration", G3:"Google authorization grant rejected",
+  G4:"Google token exchange failed", G5:"Missing identity token", G6:"Identity exchange failed",
+  K1:"Signing keys timed out", K2:"Signing key unavailable", V1:"Identity claims rejected",
+  V2:"Identity expired", V3:"Signature rejected", V4:"Invalid identity",
+  PAUSED:"AI disabled or unavailable", BURST:"Short-term request limit", DAILY:"Daily allowance or session check failed",
+  LOCAL:"GPU-only request unavailable", MODEL:"AI response unavailable after routing",
+  WORKER:"Unhandled request error", HOST:"Host attempt failed", FALLBACK:"Host answered after cloud failure"
+};
+export function event(db,service,outcome,ms=0,t=now(),diagnostic=null) {
+  return db.prepare("INSERT INTO service_log(time,service,outcome,ms,diagnostic) VALUES(?,?,?,?,?)")
+    .bind(t,service,outcome,ms,diagnostic);
 }
 export async function record(db,path,response,ms,t=now()) {
   if (!Object.hasOwn(services,path)) return;
@@ -52,7 +67,10 @@ export async function record(db,path,response,ms,t=now()) {
   const host=routing.get(response);
   const outcome=path==="/denied"?"Denied":status===429?"Limited":failed?"Failed":
     host?.ok?"Host reply":ms>15000?"Slow":"OK";
-  const events=[event(db,services[path],outcome,ms,t)];
+  const stage=path==="/beta/callback" ? response.headers.get("Location")?.split("/beta?retry=")[1] : null;
+  const code=reasons.get(response)||stage;
+  const diagnostic=String(status)+(Object.hasOwn(hints,code)?"/"+code:"");
+  const events=[event(db,services[path],outcome,ms,t,diagnostic)];
   if(host) events.push(event(db,"GPU",host.ok?"OK":"Failed",host.ms,t));
   await db.batch([...events,db.prepare(`INSERT INTO service_metrics VALUES(?,?,1,?,?,?,?,?)
     ON CONFLICT(bucket,service) DO UPDATE SET requests=requests+1, errors=errors+excluded.errors,
@@ -79,25 +97,44 @@ const guidance = {
   drive: ["Drive backup", "Check the Google trigger and latest snapshot verification."]
 };
 
-function teamsCard(env,message,incident) {
+const filters={host:"GPU",failover:"GPU",busy:"GPU",security:"Access",errors:"Issues",
+  limits:"Issues",slow:"AI",quota:"AI",backup:"Backup",drive:"Drive"};
+function monitorLink(changes) {
+  if (!changes.length) return "/beta/admin?tab=monitoring#logs";
+  const kinds=new Set(changes.map(x=>filters[x.kind]));
+  const at=Math.max(...changes.map(x=>x.time));
+  return "/beta/admin?tab=monitoring&hours=48&filter="+(kinds.size===1?[...kinds][0]:"All")+"&at="+at+"#logs";
+}
+
+function teamsCard(env,incident) {
+  const {changes=[],t=now(),observed={}}=incident||{};
+  const items=changes.length ? changes.slice().sort((a,b)=>b.active-a.active||b.time-a.time) :
+    [{kind:"test",time:t,active:false}];
   const line=(text,style={})=>({type:"TextBlock",wrap:true,text,...style});
-  const card={type:"AdaptiveCard",version:"1.2",body:[line(message)]};
-  if (incident) {
-    const {changes,t}=incident;
-    const active=changes.filter(x=>x.active).length;
-    card.body=[line("Momentum Cloud · "+(active ? active+" active in this update" : "Recovery"),{weight:"Bolder",size:"Medium"}),
-      line(stamp(t)+" Dhaka",{isSubtle:true,spacing:"Small"})];
-    for(const {kind,active,time} of changes) {
-      const [title,action]=guidance[kind];
-      const urgent=["backup","drive","errors","security"].includes(kind);
-      const status=!active?"Resolved":urgent?"High":"Warning";
-      card.body.push(line(status+" · "+title,{separator:true,weight:"Bolder",color:!active?"Good":urgent?"Attention":"Warning"}),
-        line((active?"Trigger: ":"Cleared: ")+rules[kind],{spacing:"Small"}),
-        line(stamp(time)+" Dhaka",{isSubtle:true,spacing:"Small"}));
-      if(active) card.body.push(line("Next step: "+action,{spacing:"Small"}));
-    }
-    card.actions=[{type:"Action.OpenUrl",title:"Review alerts",url:env.ORIGIN+"/beta/admin?tab=alerts"}];
+  const card={type:"AdaptiveCard",version:"1.2",body:[
+    line("MOMENTUM CLOUD   /   OPERATIONS",{size:"Small",weight:"Bolder",isSubtle:true})
+  ]};
+  for(const {kind,active,time} of items) {
+    const test=kind==="test";
+    const [title,action]=test ? ["Notification check","Confirm this card arrived in the intended chat."] : guidance[kind];
+    const urgent=["backup","drive","errors","security"].includes(kind);
+    const status=test?"Test":!active?"Resolved":urgent?"High":"Warning";
+    const color=test?"Accent":!active?"Good":urgent?"Attention":"Warning";
+    const facts=[
+      {title:"Detected",value:stamp(time)+" Dhaka"},
+      {title:"Rule",value:test?"Manual admin test":rules[kind]},
+      {title:"Latest check",value:test?"No service incident":observed[kind] || (active?"Triggered":"Cleared")}
+    ];
+    card.body.push({type:"Container",separator:true,spacing:"Medium",items:[
+      line(status+" · "+title,{weight:"Bolder",size:"Medium",color}),
+      {type:"FactSet",facts},
+      line("Next step",{size:"Small",weight:"Bolder",isSubtle:true}),
+      line(test||active?action:"No action needed. Review the log if this recurs.",{spacing:"Small"})
+    ]});
   }
+  card.body.push(line("Checked "+stamp(t)+" Dhaka · Production",{size:"Small",isSubtle:true,separator:true}));
+  card.actions=[{type:"Action.OpenUrl",title:"Open monitoring",url:env.ORIGIN+monitorLink(changes)},
+    {type:"Action.OpenUrl",title:"Alert history",url:env.ORIGIN+"/beta/admin?tab=alerts"}];
   return {type:"message",attachments:[{contentType:"application/vnd.microsoft.card.adaptive",contentUrl:null,content:card}]};
 }
 
@@ -108,7 +145,7 @@ export async function deliver(env,channel,message,send=fetch,incident) {
       !/\.(?:logic\.azure\.com|environment\.api\.powerplatform\.com)$/.test(url.hostname)))
     throw Error("Invalid Teams endpoint");
   const body=email ? {from:"Momentum <onboarding@resend.dev>",to:[env.ALERT_EMAIL],
-    subject:"Momentum Cloud alert",text:message} : teamsCard(env,message,incident);
+    subject:"Momentum Cloud alert",text:message} : teamsCard(env,incident);
   const response=await send(url,{method:"POST",redirect:"error",signal:AbortSignal.timeout(6000),
     headers:{"Content-Type":"application/json",...(email?{Authorization:"Bearer "+env.RESEND_API_KEY}:{})},
     body:JSON.stringify(body)});
@@ -144,11 +181,23 @@ export async function sample(env,t=now(),send=fetch) {
   const misses=await first(db,"SELECT count(*) AS n FROM service_log WHERE time>=? AND time<? AND service='GPU' AND outcome='Failed'",end-1800,end);
   const flags={host,failover:misses.n>=3,security:recent.denied>=5,errors:recent.errors>=3,slow:recent.slow>=3,busy:recent.busy>=600000,
     limits:recent.limited>=5,quota:usage.used>=200,backup:stale("backup"),drive:stale("drive")};
+  const backupStatus=key=>{
+    const entry=health.find(x=>x.name===key);
+    return !entry?"No verification":entry.status!=="ok"?"Check failed":"Verified "+stamp(entry.checked)+" Dhaka";
+  };
+  const observed={
+    host:disconnected?"Helper unreachable":"Offline condition cleared",
+    failover:misses.n+" failed requests in 30 min", security:(recent.denied||0)+" sampled denials in 30 min",
+    errors:(recent.errors||0)+" failures in 30 min", slow:(recent.slow||0)+" slow replies in 30 min",
+    busy:Math.round((recent.busy||0)/1000)+" seconds in 30 min", limits:(recent.limited||0)+" limited in 30 min",
+    quota:usage.used+" of 250 daily requests",backup:backupStatus("backup"),drive:backupStatus("drive")
+  };
   const enabled=channels(env);
   for (const [kind,on] of Object.entries(flags)) {
     const label="rule/"+kind;
     if ((health.find(x=>x.name===label)?.status==="on")===on) continue;
     await db.batch([
+      ...(["drive","backup"].includes(kind)?[event(db,filters[kind],on?"Failed":"Recovered",0,t)]:[]),
       db.prepare("INSERT OR IGNORE INTO service_events(time,kind,active,email,teams) VALUES(?,?,?,?,?)")
         .bind(end,kind,+on,enabled.email?"pending":"off",enabled.teams?"pending":"off"),
       db.prepare("INSERT OR REPLACE INTO service_health VALUES(?,?,?)").bind(label,t,on?"on":"off")
@@ -170,7 +219,7 @@ export async function sample(env,t=now(),send=fetch) {
     const message=changes.map(x=>(x.active?"Alert":"Resolved")+" · "+rules[x.kind]).join("\n")+
       "\n"+stamp(t)+" Dhaka\n"+env.ORIGIN+"/beta/admin";
     let ok=false;
-    try { await deliver(env,channel,message,send,{changes,t}); ok=true; } catch {}
+    try { await deliver(env,channel,message,send,{changes,t,observed}); ok=true; } catch {}
     await db.batch(changes.map(x=>db.prepare(`UPDATE service_events SET ${channel}=? WHERE id=?`)
       .bind(ok?"sent":end-x.time>=1800?"failed":"retry",x.id)));
   }
@@ -215,6 +264,7 @@ export async function dashboard(env,t=now(),tab="monitoring",params=new URLSearc
       ${history.map(row=>`<div class="entry"><div class="row"><span class="pill ${row.active?"warn":"ok"}">${row.active?"Triggered":"Resolved"}</span>
       <small>${stamp(row.time)} Dhaka</small></div>
       <p>${Object.hasOwn(rules,row.kind)?rules[row.kind]:"Service change"}</p>
+      ${Object.hasOwn(filters,row.kind)&&row.time>=t-172800?'<a href="'+monitorLink([row]).replaceAll("&","&amp;")+'">View incident log</a>':""}
       <small>Direct email ${channelText(row.email)} · Teams ${channelText(row.teams)}</small></div>`).join("")||"<p>No alerts recorded.</p>"}
     </article>`;
   }
@@ -245,10 +295,12 @@ export async function dashboard(env,t=now(),tab="monitoring",params=new URLSearc
 }
 
 async function serviceHistory(db,params,t,hours,since) {
-  const types=["All","Issues","AI","GPU","Sync","Sign-in","Access"];
+  const types=["All","Issues","AI","GPU","Sync","Sign-in","Access","Backup","Drive"];
   const filter=types.includes(params.get("filter"))?params.get("filter"):"All";
   const before=Number(params.get("before"));
-  const base="/beta/admin?tab=monitoring&amp;hours="+hours;
+  const at=Number(params.get("at"));
+  const focus=Number.isSafeInteger(at)&&at>0&&at>=t-172800&&at<=t;
+  const base="/beta/admin?tab=monitoring&amp;hours="+hours+(focus?"&amp;at="+at:"");
   const picker=`<div class="period"><span>Time range</span>
     ${[24,48].map(n=>`<a href="/beta/admin?tab=monitoring&amp;hours=${n}&amp;filter=${filter}" ${hours===n?'aria-current="true"':""}>${n}h</a>`).join("")}
     <a class="refresh" href="${base}&amp;filter=${filter}">Refresh</a></div>`;
@@ -264,17 +316,26 @@ async function serviceHistory(db,params,t,hours,since) {
     }).join("")}</div>
     <div class="row"><small>${stamp(since)}</small><small>${stamp(t)} Dhaka</small></div>
     <small>Coral marks failures or throttling. Flat marks mean no recorded traffic.</small>`;
-  const args=[t-hours*3600,t];
+  const start=focus?Math.max(t-172800,at-3600):t-hours*3600;
+  const end=focus?Math.min(t,at+900):t;
+  const args=[start,end];
   let where="time>=? AND time<=?";
   if (filter==="Issues") where+=" AND outcome IN ('Failed','Limited','Denied','Slow','Unavailable')";
   else if (filter!=="All") { where+=" AND service=?"; args.push(filter); }
   if(Number.isSafeInteger(before)&&before>0) {where+=" AND id<?";args.push(before);}
-  const entries=await all(db,"SELECT id,time,service,outcome,ms FROM service_log WHERE "+where+" ORDER BY id DESC LIMIT 31",...args);
-  const log=`<article id="logs"><div class="row"><h2>Service log</h2><small>Last ${hours}h · Dhaka</small></div>
+  const entries=await all(db,"SELECT id,time,service,outcome,ms,diagnostic FROM service_log WHERE "+where+" ORDER BY id DESC LIMIT 31",...args);
+  const log=`<article id="logs"><div class="row"><h2>Service log</h2><small>${focus?stamp(start)+" to "+stamp(end):"Last "+hours+"h"} · Dhaka</small></div>
+    ${focus?'<div class="row"><b>Incident window</b><a href="/beta/admin?tab=monitoring&amp;hours=48#logs">Show full log</a></div>':params.has("at")?"<p>Incident window unavailable. Showing recent events.</p>":""}
     <div class="period" aria-label="Log filters">${types.map(name=>`<a href="${base}&amp;filter=${name}#logs" ${filter===name?'aria-current="true"':""}>${name}</a>`).join("")}</div>
     ${entries.slice(0,30).map(row=>{
       const outcome=["OK","Failed","Limited","Denied","Slow","Host reply","Admin only","Off","All members","Unavailable","Recovered"].includes(row.outcome)?row.outcome:"Other";
-      return `<div class="entry row"><span><b>${types.includes(row.service)?row.service:"Service"}</b> · ${outcome}${row.ms?" · "+Number(row.ms)+" ms":""}</span><small>${stamp(row.time)}</small></div>`;
+      const [status,code]=String(row.diagnostic||"").split("/");
+      const detail=Object.hasOwn(hints,code)?code+" · "+hints[code]:"";
+      const http=/^[1-5][0-9]{2}$/.test(status)?"HTTP "+status:"";
+      const issue=["Failed","Limited","Denied","Slow","Unavailable"].includes(outcome);
+      const seconds=String(row.time%60).padStart(2,"0");
+      return `<div class="entry"><div class="row"><span><b>${types.includes(row.service)?row.service:"Service"}</b> · <span class="${issue?"warn":""}">${outcome}</span>${row.ms?" · "+Number(row.ms)+" ms":""}</span><small>${stamp(row.time)}:${seconds}</small></div>
+        <small>${["Event #"+Number(row.id),http,detail].filter(Boolean).join(" · ")}</small></div>`;
     }).join("")||"<p>No matching events in this period.</p>"}
     <div class="pager">${before?`<a href="${base}&amp;filter=${filter}#logs">Latest</a>`:""}
     ${entries.length>30?`<a href="${base}&amp;filter=${filter}&amp;before=${Number(entries[29].id)}#logs">Older events →</a>`:""}</div>
