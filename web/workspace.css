@@ -1273,7 +1273,9 @@ button, .nav {line-height:1.25}
   padding: 0 clamp(12px, 3vw, 24px) 12px;
 }
 #aboutPanel[open], #aboutBody { display:flex; flex-direction:column; min-height:0; }
-#aboutPanel .modal-head { flex:none; margin-bottom:8px; }
+#aboutPanel .modal-head { flex:none; margin-bottom:8px; gap:6px; }
+#aboutPanel [data-help="About"] { margin-left:auto; min-height:44px; padding:4px 6px; white-space:nowrap; }
+#aboutPanel [data-help="About"][aria-pressed="true"] { text-decoration:underline; text-underline-offset:4px; }
 #aboutBody { flex:1; gap:10px; }
 .helpNav, .tourActions { display:flex; gap:5px; }
 #aboutBody .helpNav button, .tourActions button { flex:1; padding:6px 2px; }

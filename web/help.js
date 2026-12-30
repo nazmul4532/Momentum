@@ -20,7 +20,7 @@ function helpTopics() {
     ["voice", "What happens to voice input?",
       "Your browser may send audio to its speech provider. Check the transcript before sending. Voice controls are in Chat tools."],
     ["terms", "How should I use Momentum?",
-      "Use Momentum for personal fitness planning and tracking. Review suggestions before applying them. AI can make mistakes and cannot diagnose or treat health conditions. See About & FAQ → Terms for the full conditions."],
+      "Use Momentum for personal fitness planning and tracking. Review suggestions before applying them. AI can make mistakes and cannot diagnose or treat health conditions. See Help center → Terms for the full conditions."],
     ["about", "What is Momentum?",
       "Momentum is a fitness companion for planning workouts, logging habits and keeping a private journal. You’re using Momentum " + (cloud ? "Cloud." : "Personal.") + " You can use the core trackers without AI."],
   ];
@@ -153,9 +153,9 @@ function openHelp(section = "Guide") {
     <button class="link" data-explain="${id}" ${busy ? "disabled" : ""}>Ask ${buddyName()} in chat</button></details>`;
   function draw() {
     const query = search.value.trim().toLowerCase();
-    for (const b of body.querySelectorAll("[data-help]"))
+    for (const b of panel.querySelectorAll("[data-help]"))
       b.setAttribute("aria-pressed", !query && b.dataset.help === section);
-    search.hidden = ["Tour","Terms"].includes(section);
+    search.hidden = ["Tour","Terms","About"].includes(section);
     if (section === "Tour") {
       const [to,title,copy,label] = tour[step];
       const art = tourArt(step);
@@ -166,11 +166,22 @@ function openHelp(section = "Guide") {
         <div class="tourActions"><button class="secondary" data-tour="-1" ${step ? "" : "disabled"}>Back</button>
         <button class="primary" data-tour="1">${step === tour.length-1 ? "Finish" : "Next"}</button></div></div>`;
       results.querySelector("h3").focus({preventScroll:true});
+    } else if (section === "About") {
+      results.innerHTML = `<div class="helpIntro">
+        <img alt="" src="${catImage(state.profile, true)}">
+        <div><h3>About Us</h3>Momentum ${cloud ? "Cloud" : "Personal"}</div>
+      </div>
+      <h3>Why we built Momentum</h3>
+      <p>Momentum started as a way to make working out at home easier to stick with. We wanted a place to plan the next session, celebrate small wins and write about the rest of the day.</p>
+      <h3>Meet ${buddyName()}</h3>
+      <p>Your companion grows alongside you. Choose a look and name on Today, or change its personality in your account menu. Workouts, habits and journaling also work with AI off.</p>
+      <h3>Your edition</h3>
+      <p>${cloud ? "Cloud lets you sign in with Google and sync across devices. Personal has a separate history." : "Personal keeps your records on the host PC. You can connect your phone over your private network."}</p>`;
     } else if (section === "Terms") {
       results.innerHTML = '<h3>Terms of Use</h3><p>Revised ' + termsDate + '</p>' +
         termsSections(cloud).map(([title,text])=>`<h3>${esc(title)}</h3><p>${esc(text)}</p>`).join("");
     } else {
-      const faq = basics.filter(([id])=>id!=="terms");
+      const faq = basics.filter(([id])=>id!=="terms" && id!=="about");
       if (query) {
         const hits = [...groups.flatMap(([,rows])=>rows), ...faq].filter(([,title,text])=>
           query.split(/\s+/).every(word=>(title+" "+text).toLowerCase().includes(word)));
@@ -189,7 +200,7 @@ function openHelp(section = "Guide") {
     panel.scrollTop = 0;
   }
   search.oninput = draw;
-  body.onclick = e => {
+  panel.onclick = e => {
     const b = e.target.closest("button");
     if (!b) return;
     if (b.dataset.jump) {
