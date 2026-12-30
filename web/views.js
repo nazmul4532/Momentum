@@ -42,6 +42,22 @@ function exerciseRow(x, i) {
  ${loadField(x, i)}
  </div>`;
 }
+let expandedRoutineDate = null;
+function routinePreview(day) {
+  const plan = day.plan;
+  if (!plan.length) return '<div class="empty">No exercises scheduled.</div>';
+  if (plan.length === 1) return exerciseRow(plan[0], 0);
+  const next = plan.findIndex(x => !x.done);
+  const expanded = expandedRoutineDate === selected;
+  const done = completed(day);
+  const label = next < 0 ? "All exercises complete" : expanded ? "Full routine" : "Up next";
+  return `<div class="routineBar">
+    <span><b>${label}</b>${next < 0 ? "" : ` · ${done}/${plan.length} done`}</span>
+    <button class="link" data-act="routine-list" aria-expanded="${expanded}" aria-controls="routineRows">${expanded ? "Show less" : "Show all " + plan.length}<span aria-hidden="true">${expanded ? "▴" : "▾"}</span></button>
+  </div>
+  <div id="routineRows">${expanded ? plan.map(exerciseRow).join("") :
+    next < 0 ? "" : exerciseRow(plan[next], next)}</div>`;
+}
 function renderToday() {
   let d = getDay(),
     done = completed(d),
@@ -63,9 +79,10 @@ function renderToday() {
  ${heroBuddy()}</section>
 <div class="quickline"><span>${total ? `<b>${done}/${total}</b> exercises` : "<b>Rest</b> day"}</span><span><b>${m}/${state.profile.goal}</b> min</span><span><b>${weekly}/${state.profile.weekly}</b> strength this week</span></div>
  ${selected === today() ? dailyLink() : ""}
- <div class="layout daily"><div class="stack day-main"><section class="card" id="workout"><div class="card-head"><div><h2>Workout routine</h2><b class="elapsed">◷ ${clockLabel(timedLog(d,"work"))} guided · ${clockLabel(timedLog(d,"rest"))} rest</b></div><button class="secondary" data-act="edit">Edit routine</button></div>
- ${d.plan.length ? d.plan.map(exerciseRow).join("") : '<div class="empty">No exercises scheduled.</div>'}
- <button class="link changeWorkout" data-act="coach">Adjust with ${buddyName()} →</button><div class="tip">Strength days · Warm up 5 min. Start light and rest 60 to 90 sec between sets. Stop for pain, dizziness or unusual breathlessness.</div></section>
+ <div class="layout daily"><div class="stack day-main"><section class="card" id="workout"><div class="card-head"><div><h2>Workout routine</h2>${timedLog(d) ? `<b class="elapsed">◷ ${clockLabel(timedLog(d,"work"))} guided · ${clockLabel(timedLog(d,"rest"))} rest</b>` : ""}</div><button class="secondary" data-act="edit">Edit routine</button></div>
+ <div id="routinePreview">${routinePreview(d)}</div>
+ <div class="routineActions"><button class="link changeWorkout" data-act="coach">Adjust with ${buddyName()} →</button>
+ ${strengthPlan(d.plan) ? `<details><summary>Training tips</summary><div class="tip">Warm up 5 min. Start light and rest 60 to 90 sec between sets. Stop for pain, dizziness or unusual breathlessness.</div></details>` : ""}</div></section>
  ${completed(d) || timedLog(d) ? effortPicker(d) : ""} ${total < 4 ? activityLog(d) : ""}
  </div><div class="stack">
  <section class="card workoutNotes"><div class="card-head"><h2>Workout notes</h2></div>${workoutNoteForm(selected)}</section>

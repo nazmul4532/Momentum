@@ -1,3 +1,4 @@
+import {checkRoutine} from "./routine.mjs";
 import {checkJournal} from "./journal.mjs";
 // All requests are intercepted, including identity and AI calls.
 import {chromium} from "playwright-core";
@@ -91,6 +92,7 @@ try{
     await p.click("#accountPanel .close");
     assert.equal(await p.locator("#adminRouting").count(),admin ? 1 : 0);
   }
+  await checkRoutine(p);
   await checkAccount(true);
   await checkJournal(p);
   cookie=await login("other");

@@ -138,6 +138,7 @@ function dose(x) {
 function setDate(s) {
   if (!validDate(s)) return;
   const changed = selected !== s;
+  if (changed) expandedRoutineDate = null;
   if (changed) {
     $("#prompt").value = "";
     $("#coachMode").value = "auto";
@@ -333,6 +334,11 @@ document.addEventListener("click", async (e) => {
     let a = b.dataset.act;
     if (a === "edit") openEditor();
     if (a === "session") startSession();
+    if (a === "routine-list" || a === "focus-workout") {
+      expandedRoutineDate = a === "routine-list" && expandedRoutineDate === selected ? null : selected;
+      $("#routinePreview").innerHTML = routinePreview(getDay());
+      $('#workout [data-act="routine-list"]')?.focus({preventScroll:true});
+    }
     if (a === "focus-workout")
       $("#workout")?.scrollIntoView({
         behavior:
@@ -352,6 +358,7 @@ document.addEventListener("click", async (e) => {
         persist();
         render();
         const check = $(`[data-act="toggle"][data-i="${b.dataset.i}"]`);
+        if (!check) $('#workout [data-act="toggle"]')?.focus({preventScroll:true});
         check?.focus({ preventScroll: true });
         if (x.done) check?.classList.add("checkedNow");
         if (x.done && isSession(getDay())) {
