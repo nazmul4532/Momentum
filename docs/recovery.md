@@ -82,6 +82,15 @@ For an authorized restore, keep the site closed and restore the correct D1 snaps
 
 ## Cloud archives
 
+For a Drive restore, download the desired .mmc file from the private Momentum Cloud backups folder. Verify its SHA-256 matches the 64 hexadecimal characters in the filename. This detects copy errors. Authenticate the archive with the original keys before trusting any content. On the original PC, from the public checkout with its Python environment active, run the following command with the actual download path.
+
+```powershell
+python ops/cloud_backup.py "C:\path\to\cloud-EXAMPLE.mmc" --keys "$env:LOCALAPPDATA\MomentumCloudBackup"
+```
+
+This verifies recovery in memory without writing a restored database. On a replacement PC use the separately protected Keys folder containing both Recovery-Key.txt and Cloud-storage-key.sealed. Keep these files off Drive. Check revocations and deletions before any restored service is accessible. Signed-out visitor tickets are excluded.
+
+
 The scheduled task now uses the local `MomentumRecovery/Recovery-Key.txt` and `MomentumCloudBackup/Cloud-storage-key.sealed` under local app data. The Windows utility automatically uses those for archives in its local CloudBackups folder. For a downloaded archive, supply `--keys` pointing at a directory containing both recovery files. Keep both files out of Google Drive.
 
 For an offline drill on a trusted Windows PC, use the installed utility or the copy in the recovery kit. Keep the original archive and sibling Keys directory together. Replace the placeholder with the actual filename.

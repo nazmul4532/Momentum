@@ -76,6 +76,8 @@ The PC task **Momentum - Cloud backup** runs at 8 PM Dhaka time with missed-run 
 
 ## Private Google backup and email
 
+The current deployment was paired on 30 December 2026. The initial Drive download passed [recovery checks](reliability-review.md). The setup instructions below are for a fresh installation. Do not run install again on every backup. The trigger polls for health and changed snapshots every 15 minutes. Check the Executions panel in the private Apps Script project and the Drive verification timestamp in Admin. A check does not create a new snapshot when nothing changed.
+
 ### Who can access backups?
 
 Copying the source gives no access. Two independent permissions must be set up.

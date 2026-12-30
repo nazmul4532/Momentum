@@ -2,7 +2,7 @@
   "name": "momentum-beta",
   "version": "1.0.0",
   "scripts": {
-    "test": "node --test worker.test.js"
+    "test": "node --test worker.test.js drive.test.js"
   },
   "type": "module",
   "private": true,

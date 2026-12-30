@@ -4,9 +4,9 @@
 
 [30 December drill results and model comparison](reliability-review.md)
 
-Checked items passed the documented local tests. Production cutover and physical device behavior require separate validation. Keep the existing G: mirror while offsite setup is deferred.
+Checked items passed the documented local tests. Production cutover and physical device behavior require separate validation. Keep the existing G: mirror alongside Drive.
 
-**Next owner checks** · Test an Android installation and workout, check Admin → Support regularly and review [remaining privacy decisions](privacy-review.md). Google Drive awaits owner authorization. Leave live credential rotation and public release tags for a planned maintenance window.
+**Next owner checks** · Test an Android installation and workout, check Admin → Support regularly and review [remaining privacy decisions](privacy-review.md). Google Drive is paired. Check scheduled executions after setup. Leave live credential rotation and public release tags for a planned maintenance window.
 
 | Order | Outcome | Tasks |
 | --- | --- | --- |
@@ -17,7 +17,7 @@ Checked items passed the documented local tests. Production cutover and physical
 ## P0 · Recovery and privacy
 
 - [x] **R1 · Rehearse recovery in both editions.** Follow the [restore guide](recovery.md) against isolated targets. Verify archive integrity locally. Rehearse a fresh Cloud database with synthetic accounts and matching test keys. Confirm an owner and a member can each sign in, read their own workout and journal, and save a change. Verify disabled or deleted accounts stay blocked after reconciliation. Record the recovery time, snapshot age, missing prerequisites and rollback steps. Leave production untouched.
-- [ ] **R2 · Prove an offsite copy works.** Confirm Drive authorization and the last successful copy. Check that only the intended owner can read the Drive folder. Retrieve an encrypted archive and verify it with the separately held recovery key. Simulate a missed copy and confirm an alert and recovery. Keep the existing G: backups until this works. No Google credentials in the repository.
+- [x] **R2 · Verify an offsite copy.** Owner confirmed restricted sharing. The initial Drive download matched the staged archive and passed in-memory recovery. The offline Apps Script drill covers corruption, failure and recovery notices, and rotation. Monitor subsequent scheduled copies. See [recovery evidence](reliability-review.md).
 - [x] **R3 · Test the account lifecycle.** Use two test members and an admin. Verify journal revisions, weights, habits, chat and exports stay separate. Disable a member with two active sessions, then delete the test account. Verify revocation, fresh registration, backup retention and administrator visibility against the documented policy.
 - [x] **R4 · Test the GPU stop controls.** In a staging fixture, simulate replacing a helper credential, interrupt the connection during a job and switch off fallback. Verify new jobs stop, unapproved members stay excluded, retries are bounded and no prompt text reaches service logs. Confirm the planner still works with all AI unavailable.
 
