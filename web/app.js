@@ -179,7 +179,13 @@ function paintCoach() {
         : stream.scrollHeight;
   if (typeof syncTools === "function") syncTools();
 }
-async function navigate(v) {
+function resetBrowseScroll() {
+  window.scrollTo(0, 0);
+  $(".shell").scrollTop = 0;
+}
+const browsePage = v => v === "library" || v === "help";
+let helpSection = "Guide";
+async function navigate(v, fromHistory = false) {
   if (v === "admin" && !ownerPC) return;
   if (v === "coach") {
     const panel = $("#coachPanel");
@@ -195,12 +201,18 @@ async function navigate(v) {
   }
   if ($("#coachPanel").open) $("#coachPanel").close();
   const changed = view !== v;
+  if (changed && !fromHistory && typeof window !== "undefined" && (browsePage(v) || browsePage(view))) {
+    history.replaceState({ ...history.state, momentumPage: view }, "");
+    history.pushState({ momentumPage: v }, "");
+  }
   view = v;
   render();
-  if (changed) $("#content").firstElementChild?.classList.add("viewEnter");
+  if (changed) {
+    const page = browsePage(v) ? $(v === "help" ? "#aboutPanel" : "#library") : $("#content").firstElementChild;
+    page?.classList.add("viewEnter");
+  }
   if (typeof window !== "undefined") {
-    window.scrollTo(0, 0);
-    $(".shell").scrollTop = 0;
+    resetBrowseScroll();
     $("#heading").focus({ preventScroll: true });
   }
   if (v === "settings" && state.profile.mode === "ai") refreshModels();
@@ -224,13 +236,19 @@ function render() {
   });
   const journal = view === "journal", habits = view === "habits";
   $("#calendarButton").hidden = !["today","history"].includes(view);
-  $("#topDate").hidden = journal || habits;
+  $("#topDate").hidden = journal || habits || browsePage(view);
+  $("#browseBack").hidden = !browsePage(view);
+  const enteringHelp = view === "help" && $("#aboutPanel").hidden;
+  $("#aboutPanel").hidden = view !== "help";
+  $("#library").hidden = view !== "library";
   $("#pageArchive").hidden = !journal;
-  $("#content").hidden = journal || habits;
+  $("#content").hidden = journal || habits || browsePage(view);
   if (!habits) $("#habitBoard").hidden = true;
   if (!$("#calendarDialog").open) $("#date").value = selected;
   $("#heading").textContent = {
     today: "Your training day",
+    library: "Exercises",
+    help: "Help center",
     history: "Your progress",
     weight: "Body weight",
     journal: "Journal",
@@ -245,6 +263,8 @@ function render() {
       : "") +
     {
       today: renderToday,
+      library: () => "",
+      help: () => "",
       history: renderHistory,
       weight: renderWeight,
       habits: () => "",
@@ -253,6 +273,8 @@ function render() {
       admin: () => (ownerPC ? adminPage() : ""),
     }[view]();
   if (view === "history") bindDatePager(el("workoutDays"), workoutDays);
+  if (view === "library" && !$("#library").firstElementChild) mountLibrary();
+  if (enteringHelp) mountHelp(helpSection);
   if (journal) journalPage.open();
   if (habits) showHabitPage();
   if (view === "admin" && ownerPC) bindAdmin();
@@ -279,12 +301,16 @@ document.addEventListener("click", async (e) => {
   }
   if (e.target.closest("#coachOptions [data-personal],#coachOptions [data-act],#coachOptions [data-report],#coachOptions [data-about]"))
     $("#coachOptions").close();
-  if (e.target.closest("[data-about]")) return openHelp(e.target.closest("#chatSource") ? "FAQ" : "Guide");
+  if (e.target.closest("#browseBack")) return history.back();
+  if (e.target.closest("[data-about]")) {
+    helpSection = e.target.closest("#chatSource") ? "FAQ" : "Guide";
+    if (view === "help") mountHelp(helpSection);
+    return navigate("help");
+  }
   const explain = e.target.closest("[data-explain]");
   if (explain) {
     const topic = allHelpTopics().find(([id]) => id === explain.dataset.explain);
     if (!topic || busy) return;
-    $("#aboutPanel").close();
     if (!$("#coachPanel").open) navigate("coach");
     showHelpReply(topic[1],topic[2]);
     return;
@@ -314,6 +340,7 @@ document.addEventListener("click", async (e) => {
       selected !== today()
     )
       setDate(today());
+    if (nav.dataset.view === "help") helpSection = "Guide";
     navigate(nav.dataset.view);
     return;
   }
@@ -640,6 +667,15 @@ if (typeof window !== "undefined") {
       event.clientY > r.bottom
     )
       event.target.close();
+  });
+  window.addEventListener("popstate", event => {
+    const target = event.state?.momentumPage;
+    if (!target || (!browsePage(view) && !browsePage(target))) return;
+    if (document.querySelector("dialog[open]")) {
+      history.pushState({ momentumPage: view }, "");
+      return;
+    }
+    navigate(target, true);
   });
   window.addEventListener("hashchange", openCoachSetup);
   if (location.hash === "#setup-coach") openCoachSetup();

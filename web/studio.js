@@ -150,6 +150,5 @@ document.addEventListener("click", (e) => {
       e.target.closest("[data-guide]").dataset.guide,
       e.target.closest("[data-guide]").dataset.tempo,
     );
-  if (e.target.closest("[data-library]")) openLibrary();
   if (e.target.closest('[data-act="plan-week"]')) openPlanner();
 });

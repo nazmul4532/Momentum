@@ -42,7 +42,7 @@ try {
     await page.setViewportSize({width,height});
     await page.waitForTimeout(240);
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-    for(const [button,id] of [["[data-library]","library"],
+    for(const [button,id] of [
       ["#coachButton","coachPanel"],["[data-act=session]","session"]]){
       if (id==="session" && !await page.locator(button).count())
         await page.locator(".day").filter({hasText:"Mon"}).first().click();
@@ -93,7 +93,7 @@ try {
   assert.deepEqual(familyCounts,[8,"Member8","Member49"]);
   await checkRest(page);
   assert.deepEqual(errors,[]);
-  console.log("PASS: sign-up, profile, saved note, 12 responsive dialog checks and full-page tracking");
+  console.log("PASS: sign-up, profile, saved note, 8 responsive dialog checks and full-page tracking");
 } finally {
   host.stdin.end();
   await browser?.close();

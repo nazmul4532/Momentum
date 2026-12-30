@@ -938,7 +938,7 @@ body .visuallyHidden {
 .loadField .reuseLoad { min-height: 40px; font-size: 12px; padding: 3px; }
 @media (max-width: 380px) {
   .sidebar nav { padding-inline: 3px; gap: 1px; }
-  .sidebar nav .nav[data-library] { flex: 1.22; }
+  .sidebar nav .nav[data-view="library"] { flex: 1.22; }
   .checkLink { padding-inline: 9px; }
 }
 
@@ -1023,7 +1023,7 @@ body .visuallyHidden {
 
 /* Keep the title and exit control above the scrolling content. The profile,
    privacy and chat dialogs already scroll their bodies independently. */
-dialog:is(#catStudio,#diary,#personalPanel,#session,#styleScope,#habitEditor), dialog:has(> .modal-head), #editor, #library {
+dialog:is(#catStudio,#diary,#personalPanel,#session,#styleScope,#habitEditor), dialog:has(> .modal-head), #editor {
   padding-block-start: 0;
   scroll-padding-top: 86px;
   max-height: 94dvh;
@@ -1051,7 +1051,6 @@ dialog[open] .modal-head .close {
 }
 dialog .close:hover {background:var(--pale);color:var(--ink)}
 #diary,#guide {scroll-padding-top:120px}
-#library {scroll-padding-top:140px}
 #habitBoard {scroll-padding-top:175px}
 #session .modal-head small {text-align:left;flex:1}
 #session .step-actions, #editor .modal-actions, #catStudio .catActions,
@@ -1079,12 +1078,7 @@ dialog .close:hover {background:var(--pale);color:var(--ink)}
 @media(max-height:550px) {
   dialog > .modal-head, #editorForm > .modal-head {padding-block:2px}
   dialog .modal-head h2, #guide .modal-head h2, #diary .modal-head h2 {font-size:18px}
-  #library header {display:flex;align-items:center;gap:12px;padding:4px 0}
-  #library header .modal-head {display:contents}
-  #library header .close {order:2}
-  #library header #findMove {flex:1;min-width:0;margin:0}
-  #library header h2, #diary .eyebrow, #coachDate {display:none}
-  #library {scroll-padding-top:68px}
+  #diary .eyebrow, #coachDate {display:none}
   #habitBoard header {padding:6px 12px}
   #habitBoard header .habitLine:last-child {display:none}
   #coachPanel header,#chatForm {padding:4px 10px}
@@ -1095,7 +1089,7 @@ dialog .close:hover {background:var(--pale);color:var(--ink)}
 @media(max-height:420px) {
   #editor .modal-actions,#catStudio .catActions,#weekResult .step-actions,#ripple footer {position:static}
   #guide .modal-head p {display:none}
-  #guide,#diary,#library {scroll-padding-top:64px}
+  #guide,#diary {scroll-padding-top:64px}
 }
 
 .activityTimes {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 10px}
@@ -1138,8 +1132,6 @@ button, .nav {line-height:1.25}
 #coachPanel #coachStream {padding:8px 12px}
 #habitBoard header {padding-block:6px}
 #habitBoard .habitLine {gap:6px}
-#library header {padding-block:3px 6px}
-#library .modal-head {margin:0}
 #library .facets {margin-top:6px}
 #session .step-actions,#editor .modal-actions,#catStudio .catActions,#weekResult .step-actions,#ripple footer {padding-block:5px}
 #session .modal-head,#guide .modal-head,#personalPanel .modal-head {margin-block:0 6px}
@@ -1164,14 +1156,13 @@ button, .nav {line-height:1.25}
   #coachPanel #chatForm textarea {height:44px}
 }
 
-#aboutPanel, #coachOptions {
+#coachOptions {
   width:min(470px,96vw);max-height:90dvh;padding:0 18px 18px;
   background:var(--panel);color:var(--ink);overflow:auto;overscroll-behavior:contain;
 }
-:is(#aboutPanel,#coachOptions) .modal-head {margin:0 0 12px}
+#coachOptions .modal-head {margin:0 0 12px}
 :is(#aboutPanel,#coachOptions) h3 {font-size:1rem;margin:16px 0 6px}
 :is(#aboutPanel,#coachOptions) :is(p,small) {line-height:1.55;color:var(--muted)}
-#aboutBody details {border-bottom:1px solid var(--line)}
 #aboutBody summary,#coachOptions summary {cursor:pointer;font-weight:650;padding-block:12px;min-height:44px}
 #aboutBody p {margin:0 0 6px}
 #aboutBody button {overflow-wrap:anywhere;min-height:44px}
@@ -1256,6 +1247,7 @@ button, .nav {line-height:1.25}
   .day-tracking {grid-template-areas:"notes" "activity"}
 }
 
+#aboutShortcut span {width:auto;font-size:inherit;text-align:left}
 #aboutShortcut svg {
   width: 21px; height: 21px; fill: none; stroke: currentColor;
   stroke-width: 1.8; stroke-linecap: round;
@@ -1268,15 +1260,7 @@ button, .nav {line-height:1.25}
   #aboutShortcut span { display: none; }
 }
 
-#aboutPanel {
-  width: min(640px, 96vw); height: min(780px, 92dvh); max-height: 96dvh;
-  padding: 0 clamp(12px, 3vw, 24px) 12px;
-}
-#aboutPanel[open], #aboutBody { display:flex; flex-direction:column; min-height:0; }
-#aboutPanel .modal-head { flex:none; margin-bottom:8px; gap:6px; }
-#aboutPanel [data-help="About"] { margin-left:auto; min-height:44px; padding:4px 6px; white-space:nowrap; }
-#aboutPanel [data-help="About"][aria-pressed="true"] { text-decoration:underline; text-underline-offset:4px; }
-#aboutBody { flex:1; gap:10px; }
+#aboutBody {display:flex;flex-direction:column;min-width:0;gap:10px}
 .helpNav, .tourActions { display:flex; gap:5px; }
 #aboutBody .helpNav button, .tourActions button { flex:1; padding:6px 2px; }
 .helpNav button[aria-pressed="true"] { background:#5946c6; color:white; }
@@ -1292,7 +1276,6 @@ button, .nav {line-height:1.25}
   #aboutPanel .helpIntro h3 { margin:4px 0 0; }
 }
 #helpSearch[hidden] { display:none; }
-#helpResults { overflow:auto; overscroll-behavior:contain; padding:0 6px 10px 2px; overflow-wrap:anywhere; }
 #helpResults summary { line-height:1.45; }
 #helpResults details[open] summary { font-weight:800; }
 #helpResults :focus-visible { outline-offset:-2px; }
@@ -1304,10 +1287,6 @@ button, .nav {line-height:1.25}
 .tourArt :is(img,svg) { max-width:50%; height:100%; object-fit:contain; }
 .helpTour progress { margin-top:14px; width:100%; height:7px; accent-color:#7363e8; }
 .tourActions { margin-top:12px; }
-@media(max-height:480px) {
-  #aboutPanel[open] { display:block; }
-  #helpResults { overflow:visible; }
-}
 
 .tourArt { align-items:center; gap:10px; color:#2d2854; }
 .tourSample { font-size:clamp(14px,3vw,18px); font-weight:750; }
@@ -1369,3 +1348,48 @@ button, .nav {line-height:1.25}
   .dayTrail .logged:last-child i {animation:streakPop .4s ease-out}
   @keyframes streakPop {50% {transform:scale(1.15)}}
 }
+
+#browseBack {padding:3px 0;min-height:32px}
+#library[hidden],#aboutPanel[hidden],#browseBack[hidden] {display:none}
+#library,#aboutPanel {min-width:0;width:100%;padding:0 0 36px}
+#library header,.helpNav {
+  position:sticky;top:0;z-index:3;padding:8px 0;
+  background:var(--bg);border:0;
+}
+#aboutBody {max-width:920px;margin:auto}
+#aboutBody .helpNav {gap:6px;flex-wrap:wrap}
+#aboutBody .helpNav button {min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+#aboutBody [data-contact] {align-self:flex-start}
+#aboutBody details {background:var(--panel);padding:0 16px;border:1px solid var(--line);border-radius:14px;margin:6px 0}
+#aboutBody details[open] {padding-bottom:10px}
+#helpResults {overflow-wrap:anywhere}
+#helpResults summary {scroll-margin-top:130px}
+#library .tile {scroll-margin-top:140px}
+#library .shelves button {min-height:40px}
+#library #findMove {margin:0;width:100%;min-height:44px}
+@media(max-width:900px) {
+  #library header,.helpNav {top:var(--browse-offset,64px)}
+}
+@media(max-width:480px) {
+  #library .shelves button {padding-inline:7px}
+  #aboutBody .helpNav {gap:4px}
+  #aboutBody .helpNav button {font-size:12px}
+  #aboutBody .helpNav button:last-child {flex:1.3}
+  #aboutBody details {padding-inline:12px}
+}
+@media(max-height:480px) {
+  #library header,.helpNav {position:static}
+}
+
+ /* Let short screens scroll the toolbar away instead of covering the page. */
+ @media(max-height:420px) and (max-width:900px) {
+   .shell:has(#browseBack:not([hidden])) {
+     height:calc(100dvh - var(--bottom-nav));
+     scroll-padding:6px;
+   }
+   .shell:has(#browseBack:not([hidden])) .sidebar {position:relative}
+   .shell:has(#browseBack:not([hidden])) .side-bottom {display:none}
+   .shell:has(#browseBack:not([hidden])) #coachButton {
+     position:static;margin:8px auto;transform:none;
+   }
+ }

@@ -130,7 +130,7 @@ function allHelpTopics() {
   return [...helpTopics(), ...guideSections(typeof cloudAI !== "undefined").flatMap(([,rows])=>rows)];
 }
 
-function openHelp(section = "Guide") {
+function mountHelp(section = "Guide") {
   const panel = $("#aboutPanel"), body = $("#aboutBody");
   const cloud = typeof cloudAI !== "undefined";
   const groups = guideSections(cloud);
@@ -143,8 +143,8 @@ function openHelp(section = "Guide") {
     ["journal","Keep a private page","Write a few lines and wait for the save indicator. Saved days open in reading mode.","Journal"],
     ["history","Look back","Review your activity, weekly streak and next badge. Tell your companion how the session felt to help plan the next one.","Progress"],
   ];
-  const tabs = ["Guide","FAQ","Tour","Terms"];
-  body.innerHTML = `<div class="helpNav" role="group" aria-label="Help sections">${tabs.map(t=>`<button class="secondary" data-help="${t}">${t}</button>`).join("")}</div>
+  const tabs = ["Guide","FAQ","Tour","Terms","About"];
+  body.innerHTML = `<div class="helpNav" role="group" aria-label="Help sections">${tabs.map(t=>`<button class="secondary" data-help="${t}">${t==="About"?"About Us":t}</button>`).join("")}</div>
     <input type="search" id="helpSearch" maxlength="100" aria-label="Search guide and FAQ" placeholder="Search guide and FAQ">
     <div id="helpResults"></div>`;
   const search = $("#helpSearch"), results = $("#helpResults");
@@ -197,14 +197,13 @@ function openHelp(section = "Guide") {
       }
     }
     results.scrollTop = 0;
-    panel.scrollTop = 0;
+    resetBrowseScroll();
   }
   search.oninput = draw;
   panel.onclick = e => {
     const b = e.target.closest("button");
     if (!b) return;
     if (b.dataset.jump) {
-      panel.close();
       return navigate(b.dataset.jump);
     }
     if (b.dataset.help) {
@@ -221,5 +220,4 @@ function openHelp(section = "Guide") {
     draw();
   };
   draw();
-  panel.showModal();
 }

@@ -31,14 +31,33 @@ export async function checkJournal(page) {
   assert.equal(await page.locator("#userMenu button").first().innerText(),"My profile");
   await page.keyboard.press("Escape");
   await page.emulateMedia({reducedMotion:"reduce",colorScheme:"dark"});
+  const exercises=page.locator(".nav[data-view=library]");
+  await exercises.click();
+  await page.waitForSelector("#library:not([hidden])");
+  assert.equal(await exercises.getAttribute("aria-current"),"page");
+  assert.equal(await page.locator("dialog[open]").count(),0);
+  for(const width of [320,390,1280]){
+    await page.setViewportSize({width,height:720});
+    const library=page.locator("#library");
+    assert(await library.evaluate(e=>e.scrollWidth<=e.clientWidth+1),"Library overflow at "+width);
+    if(process.env.ROUTINE_SCREEN) await page.screenshot({path:process.env.ROUTINE_SCREEN+width+"library.png"});
+  }
+  await page.fill("#findMove","squat");
+  await page.click("#library .tile");
+  await page.waitForSelector("#guide[open]");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.inputValue("#findMove"),"squat");
   await page.locator("#aboutShortcut").focus();
   await page.keyboard.press("Enter");
-  await page.waitForSelector("#aboutPanel[open]");
-  await page.keyboard.press("Escape");
-  await page.waitForSelector("#aboutPanel",{state:"hidden"});
-  assert(await page.locator("#aboutShortcut").evaluate(e=>e===document.activeElement));
-  await page.keyboard.press("Enter");
-  await page.waitForSelector("#aboutPanel[open]");
+  await page.waitForSelector("#aboutPanel:not([hidden])");
+  assert.equal(await page.locator("#aboutShortcut").getAttribute("aria-current"),"page");
+  assert.equal(await page.locator("dialog[open]").count(),0);
+  await page.goBack();
+  await page.waitForSelector("#library:not([hidden])");
+  assert.equal(await page.inputValue("#findMove"),"squat");
+  await page.click("#browseBack");
+  await page.waitForSelector("#library",{state:"hidden"});
+  await page.click("#aboutShortcut");
   const help=page.locator("#aboutPanel");
   for(const width of [320,390,1280]){
     await page.setViewportSize({width,height:width===320?560:760});
@@ -53,8 +72,8 @@ export async function checkJournal(page) {
     assert(await help.getByText(/No matches/).isVisible());
     await help.locator("[data-help=Terms]").click();
     assert.match(await help.innerText(),/legal rights/);
-    await help.locator("#helpResults").evaluate(e=>e.scrollTop=e.scrollHeight);
-    assert((await help.locator(".close").boundingBox()).y>=0);
+    await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
+    assert(await page.locator("#aboutShortcut").isVisible());
     await help.locator("[data-help=Tour]").click();
     for(let i=1;i<=6;i++){
       assert.match(await help.locator(".helpTour h3").innerText(),new RegExp(i+" of 6"));
@@ -78,10 +97,10 @@ export async function checkJournal(page) {
     await page.setViewportSize({width,height});
     await help.evaluate((e,scale)=>e.style.fontSize=scale===1?"200%":"",scale);
     await help.locator("[data-help=Terms]").click();
-    await help.evaluate(e=>e.scrollTop=e.scrollHeight);
-    const close=await help.getByRole("button",{name:"Close help"}).boundingBox();
-    assert(close.y>=0 && close.y+close.height<=height && close.x+close.width<=width,JSON.stringify(close));
-    assert(await help.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
+    assert(await page.locator("#aboutShortcut").isVisible());
+    const wide=await help.evaluate(e=>[e,...e.querySelectorAll("*")].filter(n=>n.clientWidth && n.scrollWidth>n.clientWidth+1).map(n=>[n.id||n.className||n.tagName,n.clientWidth,n.scrollWidth]));
+    assert.deepEqual(wide,[], "Help overflow at "+width+JSON.stringify(wide));
   }
   await page.emulateMedia({reducedMotion:"no-preference",colorScheme:"light"});
   await page.setViewportSize(viewport);
@@ -105,6 +124,7 @@ export async function checkJournal(page) {
   await page.click("#chatForm button");
   assert.match(await page.innerText("#chatLog"),/40 AI attempts|host PC/);
   await page.click("#coachPanel .close");
+  await page.click(".nav[data-view=today]");
   const text="Today I wrote <a note>. ".repeat(150);
   await page.click("#openDiary:visible, .dailyShortcuts [data-write-today]:visible");
   await page.fill("#pageText",text);
