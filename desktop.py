@@ -230,7 +230,38 @@ def main():
                     pass
 
 
+def verify_package():
+    """Exercise bundled assets and account storage without starting a listener."""
+    import secrets
+    from tempfile import TemporaryDirectory
+
+    if any(not (server.ROOT / name).is_file() for name in server.ASSETS):
+        raise RuntimeError("Missing packaged asset")
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / "smoke.sqlite3"
+        details = dict(name="sample", password=secrets.token_urlsafe(25))
+        peer = "127.0.0.1"
+        store = server.Accounts(path)
+        token = store.enter("setup", details, peer, False)["token"]
+        state = dict(version=1, profile={"name":"Sample"}, days={}, weights={"2026-01-01":68})
+        store.handle("journal", dict(state=state,revision=0), token, False, peer)
+        page = dict(day="2026-01-01", op="write", version="", body="sample entry")
+        store.handle("diary", page, token, False, peer)
+        reopened = server.Accounts(path)
+        token = reopened.enter("login", details, peer, False)["token"]
+        if reopened.handle("journal", {}, token, False, peer)["state"] != state:
+            raise RuntimeError("Fitness record mismatch")
+        if reopened.handle("diary", {"day":page["day"]}, token, False, peer)["body"] != page["body"]:
+            raise RuntimeError("Journal record mismatch")
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--self-test"]:
+        try:
+            verify_package()
+        except Exception:
+            sys.exit(1)
+        sys.exit(0)
     try:
         main()
     except Exception as error:
