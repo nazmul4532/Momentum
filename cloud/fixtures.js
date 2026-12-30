@@ -7,8 +7,8 @@ import { makeWorker } from "./worker.js";
 
 export const origin = "https://momentum.nazlab.workers.dev";
 export const ok = { limit: async () => ({ success: true }) };
-export function harness(identity) {
-  const db = new DatabaseSync(":memory:");
+export function harness(identity, database = ":memory:") {
+  const db = new DatabaseSync(database);
   db.exec(readFileSync(new URL("schema.sql", import.meta.url), "utf8"));
   db.exec(readFileSync(new URL("monitor.sql", import.meta.url), "utf8"));
   const env = {

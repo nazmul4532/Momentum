@@ -151,3 +151,7 @@ Dashboard CPU is worker job CPU time divided by elapsed time and logical process
 ## Neko icons
 
 Run `node ops/build-icons.js` with Chrome and playwright-core available to regenerate the 192 and 512 pixel web app images and multi-size Windows ICO from web/buddy.svg. Rebuild the desktop executable after changing the icon. The client tests check that the default customizable cat and the SVG match.
+
+## Isolated Cloud cutover check
+
+From the public checkout install the pinned Python dependencies and run `npm ci --prefix cloud --ignore-scripts`. Use Node 22 with node:sqlite and a Python interpreter with the locked dependencies. Set TEST_PYTHON to the full interpreter path if needed. Run `node tests/recovery.mjs`. This uses synthetic account sessions and local temporary databases. No hosted access is needed. See [test scope](reliability-review.md).
