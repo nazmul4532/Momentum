@@ -566,6 +566,9 @@ run(`(()=>{
  check(factualTurn("And yesterday?",fact).text.includes("No workout logged"));
  check(!factualTurn("How many books are left today?",fact));
  check(!factualTurn("What exercises did my wife finish today?",fact));
+ check(checkedReply("Your 4 kg dumbbells are perfect for starting rows.",k).includes("last few reps"));
+ check(checkedReply("How did your 4 kg rows feel?",k)==="How did your 4 kg rows feel?");
+ check(checkedReply("This bag is perfect for packing.",k,"How do I pack 4 kg of clothes?").includes("packing"));
  check(checkedReply("I updated your profile",k).includes("No changes"));
  check(checkedReply("You're done for the day",k).includes("Remaining"));
  check(checkedReply("You're done with the chair squats and glute bridges.",k,"What should I skip?").includes("skip the remaining"));
