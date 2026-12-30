@@ -228,10 +228,13 @@ function openCatEditor() {
   };
   box.innerHTML = `<div class="modal-head"><h2 id="catTitle">Customize buddy</h2><button class="close" data-close aria-label="Close">×</button></div>
  <form id="nameCat">
- <div class="catPreview"><img alt="" id="catPortrait"><label>Buddy name<input name="cat" maxlength="18" required autocomplete="off"></label></div>
  <div class="catChoices">${catPresets.map((c, i) => `<button type="button" class="secondary" data-look="${i}" aria-label="${c.cat}, ${c.coat} ${c.markings}"><img alt="" src="${catImage(c)}">${c.cat}</button>`).join("")}</div>
  <div id="savedBuddies"></div>
- <fieldset><legend>Make your own</legend>${Object.entries(catOptions)
+ <fieldset><legend>Make your own</legend>
+  <div class="catPreview"><img alt="" id="catPortrait">
+  <label for="buddyNameInput"><span>Name your buddy <small id="nameLength"></small></span>
+  <input id="buddyNameInput" name="cat" placeholder="Enter a name" maxlength="18" required autocomplete="off" spellcheck="false"></label></div>
+  ${Object.entries(catOptions)
    .map(
      ([k, values]) =>
        `<label>${labels[k]}<select name="${k}">${values.map((v) => `<option>${v}</option>`).join("")}</select></label>`,
@@ -242,7 +245,10 @@ function openCatEditor() {
   const form = el("nameCat"),
     field = (k) => form.elements.namedItem(k);
   const draft = () => catLook(Object.fromEntries(new FormData(form)));
+  let typedName = false;
+  let original = -1;
   function preview() {
+    el("nameLength").textContent = field("cat").value.length + "/18";
     const look = draft();
     el("catPortrait").src = catImage(look);
     form
@@ -253,7 +259,7 @@ function openCatEditor() {
           sameCat(look, catPresets[+btn.dataset.look]),
         ),
       );
-    const idx = saved.findIndex((c) => sameCat(c, look));
+    const idx = field("cat").value.trim() ? saved.findIndex((c) => sameCat(c, look)) : -1;
     if (el("catList")) {
       el("catList").value = String(idx);
       el("forgetCat").disabled = idx < 0;
@@ -264,14 +270,24 @@ function openCatEditor() {
         : "Custom cats are saved to your account · " + saved.length + "/8";
   }
   function loadCat(c) {
+    typedName = false;
+    original = saved.findIndex(item => sameCat(item, c));
     for (const [k, v] of Object.entries(c)) field(k).value = v;
     preview();
   }
   function list() {
     el("savedBuddies").innerHTML = saved.length
-      ? `<label>My cats<select id="catList"><option value="-1" disabled>Choose a saved cat</option>${saved.map((c, i) => `<option value="${i}">${esc(c.cat)} · ${c.coat}</option>`).join("")}</select></label><button type="button" class="link" id="forgetCat">Remove</button>`
+      ? `<label>My cats<select id="catList"><option value="-1" disabled>Choose a saved cat</option>${saved.map((c, i) => `<option value="${i}">${esc(c.cat)} · ${c.coat}</option>`).join("")}</select></label><button type="button" class="link" id="newCat">+ New</button><button type="button" class="link" id="forgetCat">Remove</button>`
       : "";
     if (!saved.length) return;
+    el("newCat").disabled = saved.length >= 8;
+    el("newCat").onclick = () => {
+      original = -1;
+      typedName = true;
+      field("cat").value = "";
+      preview();
+      field("cat").focus();
+    };
     el("catList").onchange = (e) => loadCat(saved[+e.target.value]);
     el("forgetCat").onclick = () => {
       const idx = +el("catList").value;
@@ -285,12 +301,18 @@ function openCatEditor() {
       loadCat(catPresets[0]);
     };
   }
+  field("cat").onfocus = e => e.target.select();
   form.oninput = (e) => {
+    if (e.target === field("cat")) typedName = true;
     if (e.target !== el("catList")) preview();
   };
   form.onclick = (e) => {
     const b = e.target.closest("[data-look]");
-    if (b) loadCat(catPresets[+b.dataset.look]);
+    if (!b) return;
+    const preset = catPresets[+b.dataset.look];
+    if (!typedName) return loadCat(preset);
+    for (const key of Object.keys(catOptions)) field(key).value = preset[key];
+    preview();
   };
   list();
   loadCat(active);
@@ -309,7 +331,10 @@ function openCatEditor() {
       const idx = saved.findIndex(
         (p) => p.cat.toLowerCase() === c.cat.toLowerCase(),
       );
-      if (idx >= 0) {
+      if (original >= 0 && idx < 0 && typedName) {
+        if (!confirm("Rename " + saved[original].cat + " to " + c.cat + " and update its look?")) return;
+        saved[original] = c;
+      } else if (idx >= 0) {
         if (!confirm("Update the saved design for " + saved[idx].cat + "?"))
           return;
         saved[idx] = c;

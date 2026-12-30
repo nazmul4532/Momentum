@@ -539,7 +539,13 @@
   background: var(--panel);
   color: var(--ink);
 }
-.catPreview {
+#nameCat .catPreview { grid-column: 1 / -1; }
+ #nameCat .catPreview label { color: #fff; }
+ #nameCat .catPreview label span { display:flex; justify-content:space-between; align-items:center; gap:4px; flex-wrap:wrap }
+ #nameLength { font-weight:400; color:#e1dfff; font-size:12px; }
+ #nameCat #buddyNameInput { background:#fff; color:#222338; font-size:16px; padding-inline:10px; }
+ #buddyNameInput::placeholder { color:#666581; }
+ .catPreview {
   display: flex;
   gap: 14px;
   align-items: center;
