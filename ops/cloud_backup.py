@@ -4,6 +4,7 @@ import hashlib
 import base64
 import json
 import os
+import re
 from pathlib import Path
 import secrets
 import sqlite3
@@ -120,6 +121,57 @@ def publish(rows, folder, key, data_key):
     return "saved and verified"
 
 
+def mirror_archives(local, target, key, data_key):
+    """Keep the newest three authenticated snapshots across both folders on G:."""
+    if not local.is_dir() or local.is_symlink() or local.is_junction():
+        raise ValueError("Invalid source")
+    if target.is_symlink() or target.is_junction():
+        raise ValueError("Invalid mirror")
+    target.mkdir(exist_ok=True)
+    if local.samefile(target):
+        raise ValueError("Source and mirror must differ")
+
+    def snapshots(folder):
+        files = {}
+        for path in folder.glob("cloud-*.mmc"):
+            if not re.fullmatch(r"cloud-[0-9]{8}-[0-9]{6}-[a-f0-9]{8}\.mmc", path.name):
+                continue
+            if path.is_symlink() or not path.is_file() or path.stat().st_nlink != 1:
+                raise ValueError("Unsafe snapshot")
+            files[path.name] = path
+        return files
+
+    source, existing = snapshots(local), snapshots(target)
+    if not source:
+        raise ValueError("Missing local archive")
+    names = sorted(source.keys() | existing.keys(), reverse=True)
+    for name in names:
+        if name in existing:
+            raw = existing[name].read_bytes()
+            recover(unseal(raw,key),data_key)
+            if name in source and source[name].read_bytes() != raw:
+                raise ValueError("Conflicting snapshot")
+    for name in names[:3]:
+        if name not in existing:
+            raw = source[name].read_bytes()
+            recover(unseal(raw,key),data_key)
+            backup.atomic(target/name,raw)
+            recover(unseal((target/name).read_bytes(),key),data_key)
+    for name in names[3:]:
+        if name in existing:
+            existing[name].unlink()
+    return "G: verified"
+
+
+def mirror_registered(local, key, data_key):
+    if not (backup.LOCAL/"drive.json").is_file():
+        return "G: unconfigured"
+    registered = backup.destination()
+    if registered is None:
+        return "G: disconnected"
+    return mirror_archives(local, registered.parent/"CloudBackups",key,data_key)
+
+
 def stage_archive(raw, run=execute):
     # Only a completed generation becomes visible. SQL contains generated hex only.
     if not raw.startswith(MAGIC) or len(raw)>2_000_000:
@@ -143,11 +195,14 @@ def heartbeat(status):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("archive", nargs="?")
+    parser.add_argument("--mirror-only",action="store_true")
     parser.add_argument("--restore-copy")
     parser.add_argument("--keys",type=Path)
     args=parser.parse_args()
     if not args.archive and (args.keys or args.restore_copy):
         parser.error("An archive is required")
+    if args.mirror_only and args.archive:
+        parser.error("Cannot mirror during recovery")
     keys = HOME
     if args.archive and (args.keys or Path(args.archive).resolve().parent != HOME/"CloudBackups"):
         keys = args.keys or Path(args.archive).resolve().parent.parent/"Keys"
@@ -164,11 +219,14 @@ def main():
     folder.mkdir(exist_ok=True)
     if folder.is_symlink() or folder.is_junction():
         raise ValueError("Invalid destination")
+    if args.mirror_only:
+        return mirror_registered(folder,master,data_key)
     result = publish(read_cloud(),folder,master,data_key)
     if (HOME/"drive.enabled").is_file():
         stage_archive(max(folder.glob("cloud-*.mmc")).read_bytes())
+    mirror = mirror_registered(folder,master,data_key)
     heartbeat("ok")
-    return result
+    return result + " / " + mirror
 
 
 if __name__ == "__main__":
