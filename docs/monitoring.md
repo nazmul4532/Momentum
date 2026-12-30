@@ -43,6 +43,10 @@ The service log holds up to 48 hours of timestamped service names, fixed outcome
 
 D1 stores 7 days of aggregate counters and 30 days of state changes. The panel shows 12 changes per page. No external log or dashboard server is required. Monitoring uses the same Worker, Cron and D1 quotas as production. There is one counter upsert and one event insert per measured request, with an additional event for host processing and 96 scheduled invocations per day. [Cloudflare D1 usage](https://developers.cloudflare.com/d1/platform/pricing/) is metered by rows and storage. Check account usage as traffic grows.
 
+Open **Alerts** to see all ten rules. Firing rules appear first. Expand a row for its priority, latest transition when recorded, suggested action and filtered service log. Refresh reads the last completed evaluation without invoking AI or running a new check. The scheduler overwrites one aggregate snapshot each 15 minutes. Event history records transitions.
+
+**Healthy** means the last measurement was below threshold. **Pending** means one missing GPU check. **No traffic** means there were no relevant requests in the measured window. **Disabled** indicates an unpaired or switched-off integration. **Waiting** means no complete reading is available. After 35 minutes without a successful scheduled check, statuses become **Overdue** or **Last firing**. An overdue alert is not evidence of recovery.
+
 | Alert | Trigger |
 | --- | --- |
 | Service failures | 3 in the last two complete 15-minute buckets |

@@ -1,18 +1,8 @@
 import { relay } from "./relay.js";
 // Operational counters only. Never pass URLs, request bodies, IDs or exceptions to storage.
 const services = {"/denied":"Access","/beta/ask":"AI", "/beta/store":"Sync", "/beta/callback":"Sign-in"};
-export const rules = {
-  host: "GPU fallback enabled but host unavailable for two checks",
-  failover: "3 or more failed host requests in 30 minutes",
-  security: "Repeated rejected access attempts in 30 minutes",
-  errors: "3 or more service failures in 30 minutes",
-  slow: "3 or more AI replies over 15 seconds in 30 minutes",
-  busy: "10 minutes of host AI request time in 30 minutes",
-  limits: "5 or more throttled requests in 30 minutes",
-  quota: "80% of the daily AI budget used",
-  backup: "Cloud snapshot failed or unverified for 36 hours",
-  drive: "Drive copy failed or unverified for 36 hours",
-};
+import {rules, slowMs, evaluateRules, highPriority, rulePanel} from "./alert-rules.js";
+export {rules};
 const now = () => Math.floor(Date.now()/1000);
 const bucket = t => Math.floor(t/900)*900;
 const stamp = t => new Date(t*1000).toLocaleString("en-GB", {
@@ -22,7 +12,7 @@ const first = (db, sql, ...args) => db.prepare(sql).bind(...args).first();
 const all = async (db, sql, ...args) => (await db.prepare(sql).bind(...args).all()).results;
 const setHealth = (db,key,time,status) => db.prepare(
   "INSERT INTO service_health VALUES(?,?,?) ON CONFLICT(name) DO UPDATE SET checked=excluded.checked,status=excluded.status"
-).bind(key,time,status).run();
+).bind(key,time,status);
 
 // One best-effort sample per minute per isolate bounds writes on rejected routes.
 let lastDenied = -1;
@@ -66,7 +56,7 @@ export async function record(db,path,response,ms,t=now()) {
   const failed = status>=500 || (path==="/beta/callback" && response.headers.get("Location")?.startsWith("/beta?retry="));
   const host=routing.get(response);
   const outcome=path==="/denied"?"Denied":status===429?"Limited":failed?"Failed":
-    host?.ok?"Host reply":ms>15000?"Slow":"OK";
+    host?.ok?"Host reply":ms>slowMs?"Slow":"OK";
   const stage=path==="/beta/callback" ? response.headers.get("Location")?.split("/beta?retry=")[1] : null;
   const code=reasons.get(response)||stage;
   const diagnostic=String(status)+(Object.hasOwn(hints,code)?"/"+code:"");
@@ -76,7 +66,7 @@ export async function record(db,path,response,ms,t=now()) {
     ON CONFLICT(bucket,service) DO UPDATE SET requests=requests+1, errors=errors+excluded.errors,
     limited=limited+excluded.limited, duration=duration+excluded.duration, slow=slow+excluded.slow,
     local_ms=local_ms+excluded.local_ms`).bind(bucket(t),services[path],failed?1:0,status===429?1:0,
-    ms,ms>15000?1:0,host?.ms||0)]);
+    ms,ms>slowMs?1:0,host?.ms||0)]);
 }
 
 const channels = env => ({
@@ -117,7 +107,7 @@ function teamsCard(env,incident) {
   for(const {kind,active,time} of items) {
     const test=kind==="test";
     const [title,action]=test ? ["Notification check","Confirm this card arrived in the intended chat."] : guidance[kind];
-    const urgent=["backup","drive","errors","security"].includes(kind);
+    const urgent=highPriority(kind);
     const status=test?"Test":!active?"Resolved":urgent?"High":"Warning";
     const color=test?"Accent":!active?"Good":urgent?"Attention":"Warning";
     const facts=[
@@ -155,55 +145,48 @@ export async function deliver(env,channel,message,send=fetch,incident) {
 export async function sample(env,t=now(),send=fetch) {
   const db=env.DB, end=bucket(t);
   const recent=await first(db,`SELECT sum(CASE WHEN service='Access' THEN requests ELSE 0 END) denied,sum(errors) errors,sum(limited) limited,
-    sum(CASE WHEN service='AI' THEN slow ELSE 0 END) slow,sum(local_ms) busy
+    sum(CASE WHEN service='AI' THEN slow ELSE 0 END) slow,sum(local_ms) busy,
+    sum(CASE WHEN service='AI' THEN requests ELSE 0 END) ai,
+    sum(CASE WHEN service!='Access' THEN requests ELSE 0 END) traffic
     FROM service_metrics WHERE bucket>=? AND bucket<?`,end-1800,end);
   const day=Math.floor(t/86400);
   const usage=await first(db,`SELECT coalesce(sum(used),0)+coalesce(
     (SELECT used FROM retired_usage WHERE day=?),0) used FROM budgets WHERE day=?`,day,day);
   const health=await all(db,"SELECT * FROM service_health WHERE checked<=?",t);
-  const stale=name=>{
-    const entry=health.find(x=>x.name===name);
-    return entry ? entry.status!=="ok" || t-entry.checked>129600 : name==="backup" || (name==="drive" && !!env.PICKUP_HASH);
-  };
-  let disconnected=false;
+  let hostMode="unpaired";
   if(env.GPU && env.RELAY_TOKEN) {
     try {
-      const state=await (await relay(env,"status")).json();
-      disconnected=state.enabled && !state.connected;
-    } catch { disconnected=true; }
+      const response=await relay(env,"status");
+      if(!response.ok) throw Error("Status unavailable");
+      const state=await response.json();
+      if(typeof state.enabled!=="boolean" || typeof state.connected!=="boolean") throw Error("Incomplete status");
+      hostMode=!state.enabled?"off":state.connected?"connected":"offline";
+    } catch { hostMode="unreachable"; }
   }
-  const previous=health.find(x=>x.name==="host-check");
-  const host=disconnected && previous?.status==="offline";
-  if(disconnected!== (previous?.status==="offline")) {
-    await setHealth(db,"host-check",t,disconnected?"offline":"ok");
-    await event(db,"GPU",disconnected?"Unavailable":"Recovered",0,t).run();
+  const gpu=await first(db,`SELECT count(*) requests,sum(CASE WHEN outcome='Failed' THEN 1 ELSE 0 END) failed
+    FROM service_log WHERE time>=? AND time<? AND service='GPU' AND outcome IN ('OK','Failed')`,end-1800,end);
+  const checks=evaluateRules({t,health,recent,gpu,hostMode,used:usage.used,paired:!!env.PICKUP_HASH});
+  const observed=Object.fromEntries(Object.entries(checks).map(([key,item])=>[key,item.value]));
+  const disconnected=hostMode==="offline"||hostMode==="unreachable";
+  const writes=[];
+  if(disconnected!==health.some(x=>x.name==="host-check" && x.status==="offline")) {
+    writes.push(setHealth(db,"host-check",t,disconnected?"offline":"ok"),
+      event(db,"GPU",disconnected?"Unavailable":"Recovered",0,t));
   }
-  const misses=await first(db,"SELECT count(*) AS n FROM service_log WHERE time>=? AND time<? AND service='GPU' AND outcome='Failed'",end-1800,end);
-  const flags={host,failover:misses.n>=3,security:recent.denied>=5,errors:recent.errors>=3,slow:recent.slow>=3,busy:recent.busy>=600000,
-    limits:recent.limited>=5,quota:usage.used>=200,backup:stale("backup"),drive:stale("drive")};
-  const backupStatus=key=>{
-    const entry=health.find(x=>x.name===key);
-    return !entry?"No verification":entry.status!=="ok"?"Check failed":"Verified "+stamp(entry.checked)+" Dhaka";
-  };
-  const observed={
-    host:disconnected?"Helper unreachable":"Offline condition cleared",
-    failover:misses.n+" failed requests in 30 min", security:(recent.denied||0)+" sampled denials in 30 min",
-    errors:(recent.errors||0)+" failures in 30 min", slow:(recent.slow||0)+" slow replies in 30 min",
-    busy:Math.round((recent.busy||0)/1000)+" seconds in 30 min", limits:(recent.limited||0)+" limited in 30 min",
-    quota:usage.used+" of 250 daily requests",backup:backupStatus("backup"),drive:backupStatus("drive")
-  };
   const enabled=channels(env);
-  for (const [kind,on] of Object.entries(flags)) {
+  for (const [kind,check] of Object.entries(checks)) {
+    const on=check.state==="Firing";
     const label="rule/"+kind;
     if ((health.find(x=>x.name===label)?.status==="on")===on) continue;
-    await db.batch([
+    writes.push(
       ...(["drive","backup"].includes(kind)?[event(db,filters[kind],on?"Failed":"Recovered",0,t)]:[]),
       db.prepare("INSERT OR IGNORE INTO service_events(time,kind,active,email,teams) VALUES(?,?,?,?,?)")
         .bind(end,kind,+on,enabled.email?"pending":"off",enabled.teams?"pending":"off"),
       db.prepare("INSERT OR REPLACE INTO service_health VALUES(?,?,?)").bind(label,t,on?"on":"off")
-    ]);
+    );
   }
-  await setHealth(db,"scheduler",t,"ok");
+  // Commit the readings, heartbeat and rule transitions together.
+  await db.batch([...writes,setHealth(db,"rule-snapshot",t,JSON.stringify(checks)),setHealth(db,"scheduler",t,"ok")]);
   await db.batch([
     db.prepare("DELETE FROM service_log WHERE time<?").bind(t-172800),
     db.prepare("DELETE FROM service_metrics WHERE bucket<?").bind(t-604800),
@@ -244,14 +227,11 @@ export async function dashboard(env,t=now(),tab="monitoring",params=new URLSearc
   const channelText=v=>["sent","failed","retry","pending","sending","off"].includes(v)?v:"unknown";
   const enabled=channels(env);
   const checkLine=monitor?"Last check · "+stamp(monitor.checked)+" Dhaka":"Checks every 15 minutes";
-  const summary=`<div class="row"><h2>${tab==="alerts"?"Active alerts":"Service health"}</h2>
+  const summary=`<div class="row"><h2>Service health</h2>
     <span role="status" class="pill ${monitor?(issues.length||t-monitor.checked>2100?"warn":"ok"):""}">${status}</span></div>
     <small>${checkLine}</small>`;
   if (tab==="alerts") {
-    return `<article>${summary}
-      ${issues.map(k=>'<p class="warn">'+rules[k]+'</p>').join("")}
-      <details><summary>Alert rules</summary><ul>${Object.values(rules).map(r=>"<li>"+r+"</li>").join("")}</ul></details>
-    </article>
+    return `${rulePanel({find,t,stamp,guidance,filters})}
     <article><h2>Notifications</h2>
       <div class="entry row"><b>Email</b><span class="pill">${enabled.email?"Configured":env.PICKUP_HASH?"Google Apps Script":"Not connected"}</span></div>
       <div class="entry row"><b>Microsoft Teams</b><span class="pill">${enabled.teams?"Configured":"Not connected"}</span></div>

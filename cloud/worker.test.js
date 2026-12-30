@@ -846,3 +846,53 @@ test("large directories bound searches and alert history retains older pages", a
   assert.equal(((await alerts(0)).match(/View incident log/g)||[]).length,12);
   assert.equal(((await alerts(1)).match(/View incident log/g)||[]).length,3);
 });
+
+test("rule readings match scheduled decisions and distinguish silence from health",async()=>{
+  const {env,db}=harness();
+  const {sample,dashboard,record}=await import("./monitor.js");
+  const t=1800000000;
+  const board=at=>dashboard(env,at,"alerts");
+  const row=(html,key)=>html.split('data-rule="'+key+'"')[1].split("</details>")[0];
+  assert.match(await board(t),/Awaiting readings/);
+  db.prepare("INSERT INTO service_health VALUES('backup',?,'ok')").run(t-3600);
+  let connected=false;
+  env.RELAY_TOKEN="fixture";
+  env.GPU={idFromName:()=>0,get:()=>({fetch:async()=>Response.json({enabled:true,connected})})};
+  await sample(env,t);
+  let page=await board(t);
+  assert.match(row(page,"errors"),/No traffic/);
+  assert.match(row(page,"host"),/Pending/);
+  assert.match(row(page,"drive"),/Disabled/);
+  assert.match(row(page,"backup"),/Verified 1h 0m ago/);
+  for(let i=0;i<5;i++) await record(env.DB,"/denied",new Response(null,{status:403}),1,t+i);
+  assert.match(row(await board(t+300),"security"),/0 sampled denials/);
+  await sample(env,t+900);
+  page=await board(t+900);
+  assert.match(row(page,"security"),/5 sampled denials.*Firing/s);
+  assert.match(row(page,"host"),/Firing/);
+  assert.match(row(await board(t+3100),"host"),/Last firing/);
+  assert.match(row(await board(t+3100),"backup"),/Overdue/);
+  connected=true;
+  await sample(env,t+3600);
+  assert.match(row(await board(t+3600),"host"),/Connected.*Healthy/s);
+  assert.match(row(await board(t+3600),"security"),/Last cleared/);
+  assert.equal(db.prepare("SELECT count(*) n FROM service_health WHERE name='rule-snapshot'").get().n,1);
+});
+
+test("thresholds fire at the configured boundaries",async()=>{
+  const {evaluateRules}=await import("./alert-rules.js");
+  const input={t:1800000000,paired:true,hostMode:"off",health:[],
+    recent:{errors:2,slow:2,limited:4,denied:4,busy:599999,ai:5,traffic:8},
+    gpu:{failed:2,requests:5},used:199};
+  input.health=["backup","drive"].map(name=>({name,status:"ok",checked:input.t-129600}));
+  const before=evaluateRules(input);
+  assert.equal(before.host.state,"Disabled");
+  assert.equal(Object.values(before).filter(x=>x.state==="Healthy").length,9);
+  input.t++;
+  input.gpu.failed++;
+  input.used++;
+  for (const key of ["errors","slow","limited","denied","busy"]) input.recent[key]++;
+  const after=evaluateRules(input);
+  assert.equal(Object.values(after).filter(x=>x.state==="Firing").length,9);
+  assert.match(after.quota.value,/200 of 250/);
+});

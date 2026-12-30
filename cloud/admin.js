@@ -106,6 +106,30 @@ fieldset label:has(:checked){color:var(--accent);font-weight:750}
  .metrics{gap:5px}.metrics div{padding:9px 7px}.metrics small{font-size:.78rem}
  .metrics strong{font-size:1.25rem}button{width:100%}
 }
+.ruleHead,.rule summary{display:grid;grid-template-columns:1.15fr 1fr 1.65fr 112px;align-items:center;gap:12px}
+.ruleHead{padding:9px 0;color:var(--soft);font-size:.85rem;font-weight:700}
+.ruleHead span:last-child{text-align:right}
+.rule{margin:0}
+.rule summary{min-height:64px;color:var(--ink);font-weight:500;font-size:.92rem}
+.rule summary::-webkit-details-marker{display:none}
+.rule summary:hover{text-decoration:none;background:var(--bg)}
+.rule summary b:before{content:"›";display:inline-block;color:var(--accent);width:14px}
+.rule[open] summary b:before{transform:rotate(90deg)}
+.rule .threshold{font-size:.85rem;color:var(--soft)}
+.rule .pill{justify-self:end}
+.rule .pill:before{content:"";width:7px;height:7px;margin-right:6px;border-radius:50%;display:inline-block;background:currentColor}
+.rule .attention{color:#ffd48a}
+@media(prefers-color-scheme:light){.rule .attention{color:#844900}}
+.ruleBody{background:var(--bg);padding:12px 16px;border-radius:12px;margin-bottom:12px}
+.ruleBody p{margin:4px 0 0;color:var(--ink)}
+@media(max-width:760px){
+ .ruleHead{display:none}
+ .rule summary{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}
+ .rule .pill{grid-row:1;grid-column:2}
+ .rule .reading,.rule .threshold{grid-column:1/-1;margin-left:14px}
+ .rule .reading:before{content:"Last check · ";color:var(--soft);font-size:.85rem}
+ .rule .threshold:before{content:"Threshold · "}
+}
 .findMember,.member>summary{display:grid;gap:12px;align-items:center}
 .findMember{grid-template-columns:minmax(0,1fr) auto auto;margin:12px 0}
 .findMember input{min-width:0;max-width:none}

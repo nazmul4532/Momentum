@@ -101,12 +101,17 @@ try{
   env.GPU={idFromName:n=>n,get:()=>({fetch:async()=>Response.json({
     enabled:true,shared:true,connected:true,stats:{ok:12,failed:1,ms:5400,vram:2010,load:70}
   })})};
+  const {sample,record}=await import("../cloud/monitor.js");
+  const checked=Math.floor(Date.now()/900000)*900;
+  db.prepare("INSERT INTO service_health VALUES('backup',?,'ok')").run(checked-3600);
+  for(let i=0;i<3;i++) await record(env.DB,"/beta/ask",new Response(null,{status:503}),350,checked-10);
+  await sample(env,checked);
   await p.goto(origin+"/beta/admin");
   await p.waitForSelector(".monitor");
   for (const width of [320,390,1280]) {
     await p.setViewportSize({width,height:740});
     await p.emulateMedia({colorScheme:width===320?"light":"dark"});
-    for (const [tab,title] of Object.entries({monitoring:"Service health",users:"User management",ai:"AI usage today",alerts:"Active alerts"})) {
+    for (const [tab,title] of Object.entries({monitoring:"Service health",users:"User management",ai:"AI usage today",alerts:"Alert rules"})) {
       await p.click('nav a[href$="tab='+tab+'"]');
       await p.waitForSelector('nav [aria-current="page"][href$="tab='+tab+'"]');
       assert.equal(await p.locator("main h2").first().innerText(),title);
@@ -123,7 +128,18 @@ try{
         await p.locator(".member > summary").first().click();
         assert(await p.locator(".member[open] code").first().isVisible());
       }
-      if (tab==="alerts") await p.getByText("Alert rules",{exact:true}).click();
+      if (tab==="alerts") {
+        const rules=p.locator(".rule");
+        assert.equal(await rules.count(),10);
+        assert.equal(await rules.first().getAttribute("data-rule"),"errors");
+        assert.equal(await rules.first().locator(".pill").innerText(),"Firing");
+        assert.equal(await p.locator('[data-rule=drive] .pill').innerText(),"Disabled");
+        assert.equal(await p.locator('[data-rule=backup] .pill').innerText(),"Healthy");
+        assert(await rules.evaluateAll(items=>items.every(item=>item.scrollWidth<=item.clientWidth+1)));
+        await rules.first().locator("summary").click();
+        assert(await rules.first().locator("a[href*='filter=Issues']").isVisible());
+        await rules.first().locator("summary").click();
+      }
       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       if (process.env.ADMIN_SCREEN) await p.screenshot({path:process.env.ADMIN_SCREEN+width+tab+".png"});
       await p.evaluate(()=>scrollTo(0,document.body.scrollHeight));
