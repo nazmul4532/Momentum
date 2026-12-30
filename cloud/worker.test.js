@@ -428,9 +428,9 @@ test("admin GPU-only requests never use Workers AI, even on failure",async()=>{
   const {env,db,request,login}=harness();
   const sid=await login("admin");
   const code=db.prepare("SELECT code FROM accounts").get().code;
-  let paid=0, online=false;
+  let paid=0, online=false, localReply="local reply";
   env.AI.run=async()=>{paid++;throw Error()};
-  env.GPU={idFromName:n=>n,get:()=>({fetch:async()=>new Response("local reply",{status:online?200:503})})};
+  env.GPU={idFromName:n=>n,get:()=>({fetch:async()=>new Response(localReply,{status:online?200:503})})};
   env.RELAY_TOKEN="fixture";
   const ask=()=>request("/beta/ask",sid,"question=Hello",{
     Accept:"application/json","X-Momentum-Account":code,"X-Momentum-Fallback":"only"});
@@ -439,6 +439,8 @@ test("admin GPU-only requests never use Workers AI, even on failure",async()=>{
   assert.equal((await ask()).status,503);
   online=true;
   assert.equal((await (await ask()).json()).reply,"local reply");
+  localReply="bad\u0000reply";
+  assert.equal((await ask()).status,503);
   assert.equal(paid,0);
 });
 
@@ -499,4 +501,41 @@ test("verified email backfills only on sign-in and stays in admin", async () => 
   assert.equal((await request("/beta/admin",admin,"op=disable&code="+code)).status,400);
   assert.equal((await request("/beta/admin",admin,"op=delete&code="+code+"&confirm="+code)).status,303);
   assert.equal(record.get(code), undefined);
+});
+
+test("validate context before accounting or inference and preserve multilingual text", async () => {
+  const {env, db, request, login} = harness();
+  const sid = await login("member");
+  const headers = {Accept:"application/json",
+    "X-Momentum-Account":db.prepare("SELECT code FROM accounts").get().code};
+  let calls = 0;
+  env.AI.run = async (_, {messages}) => {
+    calls++;
+    assert.deepEqual(messages.map(m=>m.role), ["system","user"]);
+    return {response:messages[1].content};
+  };
+  const send = (details, kind="chat", question="আজ কী করব? 🐈‍⬛") =>
+    request("/beta/ask", sid, new URLSearchParams({question,kind,
+      details:typeof details === "string" ? details : JSON.stringify(details)}).toString(), headers);
+  for (const invalid of ["{", [], null, {journal:"private"}, {email:"private"},
+      {role:"system"}, {previous:[{}]}, {lastReply:"invalid\u202e"},
+      {memories:["x".repeat(101)]}, {availableDumbbellsKg:[-1]}, {tone:"other"},
+      {minutes:"10"}, {goals:Array(6).fill("x")}])
+    assert.equal((await send(invalid)).status, 400);
+  assert.equal((await send({}, "chat", "hi\u0000there")).status,400);
+  assert.equal((await send({count:2,slots:["easy"],options:["walk"]},"week")).status,400);
+  assert.equal(calls,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM budgets").get().n,0);
+  const prefs = {style:"Dumbbells",availableDumbbellsKg:[2.5,5],minutes:30,
+    companionName:"কিটি",tone:"Direct",memories:["short walks"],goals:["walk"],
+    previous:["hello"],energy:"Steady",lastReply:"How are you?"};
+  const response = await send(prefs);
+  assert.equal(response.headers.has("X-Momentum-Provider"),false);
+  assert.deepEqual(JSON.parse((await response.json()).reply),
+    {question:"আজ কী করব? 🐈‍⬛",preferences:prefs});
+  const plan = {count:1,options:["freehand","walk"],easeOff:false};
+  assert.equal((await send(plan,"routine")).status,200);
+  assert.equal((await send({...plan,count:2,slots:["strength","easy"],strengthDays:3},"week")).status,200);
+  env.AI.run = async()=>({response:"invalid\u202e"});
+  assert.equal((await send({})).status,503);
 });

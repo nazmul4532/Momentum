@@ -42,3 +42,9 @@ Follow [native build instructions](docs/development.md#native-windows-release) a
 ## Optional Cloud GPU host
 
 See [host enrollment, key rotation and limitations](docs/public-deployment.md#enroll-or-replace-a-gpu-host). Keep the signing key and pairing credential out of Git and recovery archives. Anyone with access to the running host may see consented inference text. Journal contents and versions are excluded from automatic AI context.
+
+## Cloud AI validation
+
+The Worker validates question size, context fields, types, lists and ranges before charging the daily budget or calling a model. Model roles and instructions come from the server. Context and replies are untrusted text. Reject malformed or direction-spoofing controls, escape text at display time, and check workout choices against the browser catalogue before preview. Never give the model filesystem, command or account management tools. Prompt instructions alone cannot enforce authorization or prevent every misleading response.
+
+Regular members cannot route to the PC. The admin can route their own questions. Avoid copying sensitive text or secrets into chat. The host credentials still share a Windows account and input validation cannot protect them against malware running with that account’s privileges.
