@@ -18,7 +18,7 @@ Cloud uses Google authentication without another Momentum password. Consider ena
 
 On phones, the bottom bar has **Today**, **Exercises**, **Weight** (when enabled) and **Progress**. Owners also see **Admin** when available. Open **Today** for **Journal** and **Habits**. On desktop both have their own sidebar tabs. Tap **Today** again to return from a different date to today. **Calendar** sits beside the date. **Begin workout** and **Plan my week** stay on the training card.
 
-Music and the AI switch are in the desktop sidebar and the top bar on phones. Open your initial at the top right for **My profile**, **Account & security** or **Sign out**. On compact screens this menu also contains the theme switch and any available host controls. Phone access is managed on the owner’s PC.
+Music is in the desktop sidebar and the phone’s top bar. Open your initial → your buddy’s settings → **Use AI for chat and plans** to change your own preference. The switch keeps the current draft, conversation and previews in this session. Built-in planning and reports still work with AI off. Changing privacy permissions can still clear chat and previews. Open your initial at the top right for **My profile**, **Account & security** or **Sign out**. On compact screens this menu also contains the theme switch and any available host controls. Phone access is managed on the owner’s PC.
 
 Neko, the fluffy black cat, appears during startup and sign-in. The progress bar tracks the app files once your account has loaded. In **Profile → Edit profile**, turn on **Reduce motion** for a quieter interface. Your device’s reduced-motion setting also applies.
 
@@ -105,7 +105,7 @@ With local AI enabled, try “Make a packing checklist for a weekend trip” or 
 
 Momentum calculates XP, badge and activity cards locally for the signed-in account. Coach cannot look up another member’s records. Family members can ask the owner to review a signup or issue an invitation. Only the owner on the host PC gets the Admin shortcut. Coach can only propose predefined card types. It cannot run commands, open arbitrary links, access other accounts, read your journal or save tasks. Don’t type secrets into chat.
 
-Coach uses the last eight messages (up to 1,000 characters each), selected routine, completed movements, recent effort and activity, and training preferences. Goal names and today’s energy require a separate local AI chat opt-in and their corresponding report permissions. Longer context such as previews may be omitted to fit the local model. The conversation stays in memory. **New chat**, switching dates or switching AI off clears the thread and pending previews. Chat has no live web access. Verify important advice independently.
+Coach uses the last eight messages (up to 1,000 characters each), selected routine, completed movements, recent effort and activity, and training preferences. Goal names and today’s energy require a separate local AI chat opt-in and their corresponding report permissions. Longer context such as previews may be omitted to fit the local model. The conversation stays in memory. **New chat** or switching dates clears the thread and pending previews. Chat has no live web access. Verify important advice independently.
 
 The offline coach works immediately. For conversational coaching, install [Ollama](https://ollama.com/download) and download a local model in PowerShell.
 

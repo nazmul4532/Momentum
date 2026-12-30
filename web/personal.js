@@ -107,6 +107,8 @@ function buddyPanel(p) {
   return `<button type="button" class="buddyDesign" data-custom-buddy aria-haspopup="dialog">
       <img src="${catImage(state.profile,false)}" width="48" height="48" alt="">
       <span>Customize buddy</span><span aria-hidden="true">›</span></button>
+    <label class="inlineChoice"><input type="checkbox" id="buddyAI" aria-describedby="buddyAIHint" ${state.profile.mode === "ai" ? "checked" : ""}>Use AI for chat and plans</label>
+    <small id="buddyAIHint">${aiBlock() || (state.profile.mode === "ai" ? "Only for your account. Built-in planning works offline." : "AI is off for you. Plans and reports still work.")}</small>
     <label>Personality<select id="companionTone" aria-label="${buddyName()} · Personality" aria-describedby="toneHint">${options}</select><small id="toneHint">${descriptions[p.tone]}</small></label>
     ${memorySettings(p)}${reportPreferences(p)}`;
 }
@@ -556,9 +558,13 @@ function setupPersonal() {
       }
       p.enabled = e.target.checked;
       if (!p.enabled) clearCompanion();
+    } else if (e.target.id === "buddyAI") {
+      setBuddyAI(e.target.checked);
+      if (view === "settings") render();
     } else if (e.target.id === "companionTone") p.tone = e.target.value;
     else return;
     savePersonal("buddy");
+    if (e.target.id === "buddyAI") el("buddyAI").focus({preventScroll:true});
   };
   d.onclick = async (e) => {
     const b = e.target.closest("button");

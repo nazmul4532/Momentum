@@ -416,14 +416,6 @@ document.addEventListener("click", async (e) => {
       await entry.open();
       return;
     }
-    if (a === "enable-chat") {
-      if (!models.length) await refreshModels();
-      if (!models.length) return navigate("settings");
-      if (!models.includes(state.profile.model))
-        state.profile.model = preferredModel(models);
-      switchAI("ai", true);
-      $("#prompt").focus();
-    }
     if (a === "resolve-intent") {
       if ($("#prompt").value.trim()) return notify("Send or clear your draft first.");
       return resolveClarification(b.dataset.choice);
@@ -579,9 +571,6 @@ document.addEventListener("change", async (e) => {
   if (t.dataset.kg !== undefined) {
     const x = getDay(t.dataset.day).plan[+t.dataset.kg];
     t.value = x.kg;
-  }
-  if (t.id === "mode") {
-    switchAI(t.value);
   }
   if (t.id === "model") {
     state.profile.model = t.value;

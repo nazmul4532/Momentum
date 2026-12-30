@@ -176,6 +176,17 @@ function preferredModel(available, saved) {
     ""
   );
 }
+// This is an account preference. Only Admin controls the shared worker.
+function setBuddyAI(enabled) {
+  state.profile.mode = enabled ? "ai" : "offline";
+  // Invalidate late replies, keeping the current draft, messages and previews.
+  const preview = currentSchedule();
+  requestVersion++;
+  if (preview) preview.version = requestVersion;
+  busy = false;
+  if (enabled && !aiBlock()) refreshModels();
+}
+
 async function refreshModels(setup = false) {
   const version = requestVersion;
   try {
@@ -187,7 +198,7 @@ async function refreshModels(setup = false) {
     if (
       setup &&
       version === requestVersion &&
-      (models.includes("qwen3.5:4b") || models.includes("gemma3:4b")) &&
+      models.length &&
       !storageError
     ) {
       state.profile.mode = "ai";
@@ -211,7 +222,8 @@ async function refreshModels(setup = false) {
     const draft = $("#prompt")?.value;
     render();
     if (draft && $("#prompt")) $("#prompt").value = draft;
-  } else if (typeof syncTools === "function") syncTools();
+  } else if ($("#coachPanel")?.open) paintCoach();
+  else if (typeof syncTools === "function") syncTools();
 }
 // Auto only treats direct workout requests as edits. Chat always stays read-only.
 function requestBody(text) {
@@ -718,12 +730,7 @@ async function sendCoach(t, feedback = null, routed = false) {
       token,
       followUp && !explicit ? prior : null,
     );
-  if (
-    !!aiBlock() ||
-    state.profile.mode === "offline" ||
-    exact ||
-    (feedback && !state.profile.model)
-  ) {
+  function builtInPreview() {
     let a =
       feedback && !safe
         ? feedbackPlan(
@@ -789,6 +796,14 @@ async function sendCoach(t, feedback = null, routed = false) {
     }
     messages.push({ role: "assistant", text: a.reply });
     proposal = a.plan;
+  }
+  if (
+    !!aiBlock() ||
+    state.profile.mode === "offline" ||
+    exact ||
+    !state.profile.model
+  ) {
+    builtInPreview();
     paintCoach();
     return;
   }
@@ -800,14 +815,6 @@ async function sendCoach(t, feedback = null, routed = false) {
     let a = offlineAnswer(t);
     messages.push({ role: "assistant", text: a.reply });
     proposal = a.plan;
-    paintCoach();
-    return;
-  }
-  if (!state.profile.model) {
-    messages.push({
-      role: "assistant",
-      text: "Turn on AI in My profile or switch to offline mode.",
-    });
     paintCoach();
     return;
   }
@@ -891,7 +898,7 @@ async function sendCoach(t, feedback = null, routed = false) {
     });
     let a = await r.json();
     if (token !== requestVersion) return;
-    if (!r.ok) throw Error(a.error || "AI request failed");
+    if (!r.ok) throw Object.assign(Error(a.error || "AI request failed"), { unavailable: a.unavailable || r.status >= 500 });
     if (Array.isArray(a.plan) && a.plan.some((x) => !permitted.has(x?.id))) {
       blockedSuggestions++;
       a = feedback
@@ -937,7 +944,10 @@ async function sendCoach(t, feedback = null, routed = false) {
     }
     messages.push({ role: "assistant", text: a.reply });
   } catch (e) {
-    if (token === requestVersion && feedback) {
+    if (token === requestVersion && !feedback && (aiBlock() || e instanceof TypeError || e.unavailable)) {
+      builtInPreview();
+      messages.at(-1).text = "Using the built-in planner. " + messages.at(-1).text;
+    } else if (token === requestVersion && feedback) {
       const fallback = feedbackPlan(getDay().plan, feedback.d, feedback.note);
       proposal = fitStyle(fallback.plan, style);
       messages.push({
@@ -949,7 +959,7 @@ async function sendCoach(t, feedback = null, routed = false) {
         role: "assistant",
         text:
           aiBlock() ||
-          e.message + " You can switch to offline mode in Profile.",
+          e.message + " Built-in planning is available in buddy settings.",
       });
   } finally {
     if (token === requestVersion) {

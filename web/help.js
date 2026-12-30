@@ -12,7 +12,9 @@ function helpTopics() {
     ["saves", "Where is my progress saved?", cloud
       ? "With sync on, your workouts and journal are saved to your Cloud account. Wait for Synced before changing devices. Tab-only data disappears on reload. Personal and Cloud have separate histories."
       : "Your Windows PC stores your workouts and private journal. Wait for Saved on PC. To use the same account on a phone, connect through your private phone address while Momentum is running."],
-    ["limits", "What are the AI limits?", cloud
+    ["buddyAI", "How do I turn AI on or off?",
+       "Open your initial, choose your buddy’s settings and toggle Use AI for chat and plans. This only changes your account. Built-in planning, reports and tracking still work. The switch keeps this chat and previews until you leave the session."],
+     ["limits", "What are the AI limits?", cloud
       ? "Cloud allows up to 40 AI attempts per account and 250 across the site per UTC day. Failed attempts can count. Provider capacity can run out sooner."
       : "Personal uses the host PC’s model when available. Planning still works with AI off."],
     ["memory", "How do I manage saved memories?",
