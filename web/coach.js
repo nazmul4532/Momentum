@@ -806,7 +806,7 @@ async function sendCoach(t, feedback = null, routed = false) {
   if (!state.profile.model) {
     messages.push({
       role: "assistant",
-      text: "Choose a downloaded Ollama model in Profile first, or switch to offline mode.",
+      text: "Turn on AI in My profile or switch to offline mode.",
     });
     paintCoach();
     return;

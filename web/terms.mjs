@@ -1,7 +1,7 @@
 export const termsDate = "30 December 2026";
 export function termsSections(cloud) {
   if (cloud) return [
-    ["Using Momentum", "Use your own account and protect access to it. If you need a parent’s or guardian’s permission, review these terms together and get their approval before joining."],
+    ["Using Momentum", "You must be at least 18 to use Momentum Cloud. If you are under 18, do not register or use this service. Use your own account and protect access to it."],
     ["Training safely", "Exercise carries a risk of injury. Check each movement and weight before starting. Stop if you feel pain or become unwell. AI suggestions can be wrong and cannot replace professional medical advice."],
     ["Respecting others", "Do not access another person’s records, bypass limits, disrupt the service or submit unlawful material. We may restrict access for abuse, safety or legal reasons."],
     ["Your content", "You keep your rights to your entries. Share only content you have permission to use. You allow us to process it to provide, protect and recover the features you use."],

@@ -206,7 +206,7 @@ async function manageAccounts(req, env, url, actor) {
 }
 
 // New identities get a short-lived encrypted registration cookie, never a session.
-const signupVersion = "2026-12-30.2";
+const signupVersion = "2026-12-30.3";
 const signupScope = "signup/"+signupVersion;
 
 async function beginSignup(env, subject, hints, contact) {
