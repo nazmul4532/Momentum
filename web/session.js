@@ -38,7 +38,7 @@ function sessionHead(label, timed = false) {
   return `<div class="modal-head"><small>${label}</small>${timed ? '<strong id="clock"></strong>' : ""}<button class="close" data-step="exit" aria-label="${stage === "recap" || stage === "check" ? "Close" : "Close and save"}">×</button></div>`;
 }
 function soundToggle() {
-  if (!state.profile.cueLevel) return "<small>Timer muted in Profile</small>";
+  if (!state.profile.cueLevel) return "<small>Timer muted in My profile</small>";
   return `<button class="link" data-step="bell" aria-pressed="${soundOn}">Timer sound ${soundOn ? "on" : "off"}</button>`;
 }
 function savedStep(d) {
@@ -78,7 +78,11 @@ function startSession() {
     `<h2 id="moveName" tabindex="-1">${planName(d)}</h2>
  <p>${formatted(selected)} · ${d.plan.length - completed(d)} left</p>
  ${checkpoint ? `<div class="tip">Saved at ${duration(checkpoint.elapsed)} · ${checkpoint.stage === "move" ? esc(catalog[first.id].name) + " · Set " + (checkpoint.set + 1) : ({warm:"Warm-up",cool:"Cool down",rest:"Rest",bonus:"Extra walk"})[checkpoint.stage]}. Time away is excluded.</div>` : ""}
- <ol class="lineup">${d.plan.map((x) => `<li><button class="link" data-guide="${x.id}">${esc(catalog[x.id].name)}</button><b>${x.done ? "✓ Done" : dose(x) + (x.kg === "" ? previewLoad(x, sessionDate) : "")}</b></li>`).join("")}</ol>
+ <ol class="lineup">${d.plan.map((x, i) => `<li>
+   <div><button class="link" data-guide="${x.id}">${esc(catalog[x.id].name)}</button>
+   <b>${x.done ? "✓ Done" : dose(x)}</b></div>
+   ${x.done ? "" : loadField(x, i, sessionDate)}
+ </li>`).join("")}</ol>
  <div class="tip">${resume ? "After a long break, warm up again." : plannedWarm ? "Start easy. The first 5 minutes are your warm-up." : "Warm up gently for 5 minutes."}</div>
  <div class="step-actions">${plannedWarm && !resume ? "" : '<button data-step="warm" class="secondary">Warm up · 5 min</button>'}<button class="primary" data-step="go">${resume ? "Resume session" : plannedWarm ? "Start warm-up" : "Already warm · Start"}</button></div>
  ${!resume ? '<button class="link" data-step="change">Change workout</button>' : ""}
@@ -470,9 +474,9 @@ session.onclick = (e) => {
     workoutAudio.cancel();
     if (soundOn) {
       workoutAudio.unlock();
-      if (intervalStart && limit)
-        workoutAudio.cue(Math.max(0, remaining - (Date.now() - intervalStart)));
-      else workoutAudio.cue(0);
+      const left = intervalStart && limit ? Math.max(0, remaining - (Date.now() - intervalStart)) : null;
+      if (left === null || left > 650) workoutAudio.preview();
+      if (left !== null) workoutAudio.cue(left);
     }
     return;
   }

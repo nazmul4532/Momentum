@@ -326,8 +326,9 @@ function openProfile(first = false, inventory = null) {
   form.onclick = (e) => {
     if (e.target.hasAttribute("data-cancel")) box.close();
     if (e.target.hasAttribute("data-preview")) {
+      if (!+fields.cueLevel.value) return notify("Raise the timer volume first.");
       workoutAudio.unlock();
-      workoutAudio.cue(0);
+      workoutAudio.preview();
     }
   };
   box.onclose = () => {

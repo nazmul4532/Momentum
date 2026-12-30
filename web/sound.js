@@ -9,12 +9,17 @@ const workoutAudio = (() => {
     offset = 0,
     started = 0,
     generation = 0,
-    bell;
+    bell, sample;
   function unlock() {
     const Audio = window.AudioContext || window.webkitAudioContext;
-    if (!Audio) return null;
-    context ??= new Audio();
-    if (context.state === "suspended") context.resume().catch(() => {});
+    const blocked = () => notify("Audio unavailable. Check site sound permissions.");
+    try {
+      context ??= new Audio();
+      if (context.state !== "running") context.resume().catch(blocked);
+    } catch {
+      blocked();
+      return null;
+    }
     return context;
   }
   function pause(reset = false) {
@@ -57,40 +62,55 @@ const workoutAudio = (() => {
     started = ctx.currentTime;
     source.start(started, offset);
   }
-  function cancel() {
-    if (bell) {
-      bell.stop();
-      bell.disconnect();
-      bell = null;
-    }
+  function stop(node) {
+    if (!node) return;
+    node.stop();
+    node.disconnect();
   }
-  function cue(ms) {
-    cancel();
-    if (!context || ms < 0 || !cueLevel) return;
+  function cancel() {
+    stop(bell);
+    stop(sample);
+    bell = sample = null;
+  }
+  function tone(ms) {
+    if (!context || ms < 0 || !cueLevel) return null;
     const t = context.currentTime + ms / 1000;
     const env = context.createGain();
-    bell = context.createOscillator();
-    bell.frequency.setValueAtTime(880, t);
-    bell.frequency.exponentialRampToValueAtTime(650, t + 0.45);
-    env.gain.setValueAtTime(0, t);
-    env.gain.linearRampToValueAtTime(0.18 * cueLevel, t + 0.02);
-    env.gain.exponentialRampToValueAtTime(0.0001, t + 0.68);
-    bell.connect(env);
+    const node = context.createOscillator();
+    node.frequency.value = 830;
+    // Two sustained pulses with short fades to avoid clicks.
+    for (const start of [t, t + 0.33]) {
+      env.gain.setValueAtTime(0, start);
+      env.gain.linearRampToValueAtTime(0.3 * cueLevel, start + 0.015);
+      env.gain.setValueAtTime(0.3 * cueLevel, start + 0.16);
+      env.gain.linearRampToValueAtTime(0, start + 0.25);
+    }
+    node.connect(env);
     env.connect(context.destination);
-    bell.start(t);
-    bell.stop(t + 0.7);
-    const node = bell;
     node.onended = () => {
       node.disconnect();
       env.disconnect();
       if (bell === node) bell = null;
+      if (sample === node) sample = null;
     };
+    node.start(t);
+    node.stop(t + 0.6);
+    return node;
+  }
+  function cue(ms) {
+    stop(bell);
+    bell = tone(ms);
+  }
+  function preview() {
+    stop(sample);
+    sample = tone(0);
   }
   return {
     unlock,
     play,
     pause,
     cue,
+    preview,
     cancel,
     get playing() {
       return !!source;
