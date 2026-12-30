@@ -40,6 +40,8 @@ if ($LASTEXITCODE) { throw 'Desktop build failed' }
 
 & $py ops\check_native.py "$stage\Momentum.exe" "$stage\MomentumBackup.exe"
 if ($LASTEXITCODE) { throw 'Release verification failed' }
+& $py -c 'import subprocess,sys; subprocess.run(sys.argv[1:],timeout=60,check=True)' "$stage\Momentum.exe" --self-test
+if ($LASTEXITCODE) { throw 'Packaged account and asset checks failed' }
 New-Item -ItemType Directory -Force -Path "$PSScriptRoot\dist" | Out-Null
 Copy-Item -LiteralPath "$stage\Momentum.exe" -Destination "$PSScriptRoot\Momentum.exe"
 Copy-Item -LiteralPath "$stage\MomentumBackup.exe" -Destination "$PSScriptRoot\dist\MomentumBackup.exe"
