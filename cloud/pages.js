@@ -10,25 +10,44 @@ export function signupPage(registration,email,error) {
   <meta name="viewport" content="width=device-width,initial-scale=1"><title>Momentum</title>
   <link rel="stylesheet" href="/font.css"><link rel="icon" href="/buddy.svg">
   <style>${authStyle}
-  main{width:min(570px,100%);padding-bottom:18px}h1{font-size:1.65rem}
-  h2{font-size:1.1rem;margin-bottom:6px}h3{margin:16px 0 3px}
-  article{font-size:.94rem;border-block:1px solid #8885;padding:4px 0 16px;margin:14px 0}
-  article p{margin:0}label{display:flex;align-items:center;gap:12px;min-height:48px;cursor:pointer;margin:8px 0}
+  body{padding:12px;grid-template-columns:minmax(0,1fr)}
+  main{width:min(540px,100%);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;padding:12px clamp(16px,4vw,28px) 22px}
+  header,.links{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .cancel{background:transparent;color:inherit;width:auto;padding:10px 6px;margin-left:-6px}
+  .cancel:hover{background:#8273da20}
+  img{position:static;width:44px;height:44px}
+  h1{font-size:clamp(1.32rem,5vw,1.7rem);margin:6px 0 0}
+  .identity{overflow-wrap:anywhere;font-size:.88rem;margin:0}
+  h2{font-size:1rem;margin:0}.links a{font-size:.86rem;padding:12px 0}
+  article{overflow-y:scroll;scrollbar-gutter:stable;scrollbar-color:#9689ee #8882;overscroll-behavior:contain;
+    min-height:70px;max-height:19rem;padding:14px;border:1px solid #8885;border-radius:12px;background:#8273da0c}
+  article::-webkit-scrollbar{width:9px}article::-webkit-scrollbar-thumb{background:#9689ee;border-radius:8px}
+  article p{margin:0}article h3{margin:14px 0 2px;font-size:.96rem}
+  article h3:first-child{margin-top:0}
+  label{display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer;margin:6px 0;font-size:.92rem}
   input{accent-color:#6753db;width:22px;height:22px;flex:none;margin:0}
-  .cancel,.cancel:hover{background:transparent;color:inherit;font-weight:500}
-  .identity{overflow-wrap:anywhere;margin-bottom:8px}
-  </style></head><body><main><img src="/buddy.svg" alt=""><strong>Momentum · Signup</strong>
+  @media(max-height:510px){
+    body{padding:4px}main{padding:4px 16px 10px;max-height:calc(100dvh - 8px)}
+    header{position:absolute;top:4px;left:16px}img{display:none}
+    h1{margin-left:76px;font-size:1.1rem;min-height:32px}
+    .links a{padding:6px 0}label{margin:0}button{padding:10px}
+  }
+  </style></head><body><main>
+  <header><form method="post" action="/beta/signup">
+  <input type="hidden" name="registration" value="${registration}">
+  <button class="cancel" name="action" value="cancel">← Back</button></form><img src="/buddy.svg" alt=""></header>
   <h1>Create your account</h1>
   ${email?'<p class="identity">'+escapeText(email)+'</p>':""}
-  <article><h2>Terms of Use</h2><p>Revised ${termsDate}</p>
-  ${termsSections(true).map(([heading,copy])=>`<h3>${escapeText(heading)}</h3><p>${escapeText(copy)}</p>`).join("")}</article>
-  <a href="/privacy" target="_blank" rel="noopener">Privacy policy ↗</a>
+  <div class="links"><h2 id="termsHeading">Terms of Use</h2>
+  <a href="/privacy" target="_blank" rel="noopener">Privacy policy ↗</a></div>
+  <article tabindex="0" aria-labelledby="termsHeading">
+  ${termsSections(true).map(([heading,copy])=>`<h3>${escapeText(heading)}</h3><p>${escapeText(copy)}</p>`).join("")}
+  <small>Revised ${termsDate}</small></article>
   <form method="post" action="/beta/signup" autocomplete="off">
   <input type="hidden" name="registration" value="${registration}">
   ${error?'<p role="alert">'+escapeText(error)+'</p>':""}
   <label><input type="checkbox" name="agree" value="yes" required>I’ve read and agree to the Terms of Use.</label>
   <button type="submit">Create account</button>
-  <button class="cancel" type="submit" name="action" value="cancel" formnovalidate>Cancel and return to sign-in</button>
   </form></main></body></html>`;
 }
 
@@ -42,13 +61,16 @@ export function page(
 ) {
   if (!signed)
     return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Momentum</title><link rel="stylesheet" href="/font.css"><link rel="icon" href="/buddy.svg">
-  <style>${authStyle}</style></head>
-  <body><main><img src="/buddy.svg" alt=""><strong>Home fitness</strong><h1>Momentum</h1>
-  <p>Plan workouts, track habits and keep a journal with optional AI coaching.</p>
+  <style>${authStyle}
+  main{text-align:center;padding:42px clamp(20px,6vw,36px) 12px}
+  img{right:50%;transform:translateX(50%);width:96px;top:-52px}
+  h1{margin:0;line-height:1.25}p{margin:6px 0 22px}
+  small a{padding:13px 6px}
+  </style></head>
+  <body><main><img src="/buddy.svg" alt=""><h1>Momentum</h1>
+  <p>Workouts, habits and your journal</p>
   ${notice ? '<p role="alert">' + escapeText(notice) + "</p>" : ""}
   <form method="post" action="/beta/login"><button class="primary">Continue with Google</button></form>
-  <small>New here? You’ll review the terms before joining.</small>
-  <small>Google shares your name and verified email. The admin can see your email.</small>
   <small><a href="/terms">Terms of Use</a> · <a href="/privacy">Privacy policy</a></small></main></body></html>`;
   const form = enabled
     ? `<h1>Ask a question</h1><p>Get a short explanation or a workout idea.</p>

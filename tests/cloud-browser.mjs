@@ -50,14 +50,20 @@ try{
   const pending=await worker.fetch(new Request(origin+flow.path+"signup-test",{headers:{cookie:flow.cookie}}),env);
   const pendingCookie=pending.headers.get("set-cookie").split(";")[0];
   const html=await (await worker.fetch(new Request(origin+"/beta/signup",{headers:{cookie:pendingCookie}}),env)).text();
-  for (const width of [320,390,1280]) {
-    await p.setViewportSize({width,height:740});
+  for (const [width,height] of [[320,568],[390,740],[740,360],[1280,800]]) {
+    await p.setViewportSize({width,height});
     await p.setContent(html);
+    assert(await p.evaluate(()=>{
+      const panel=document.querySelector("article");
+      panel.scrollTop=panel.scrollHeight;
+      return panel.scrollTop>0 && document.querySelector(".cancel").getBoundingClientRect().top>=0 &&
+        document.querySelector("button[type=submit]").getBoundingClientRect().bottom<=innerHeight+1;
+    }), "Terms should scroll independently at "+width);
     const agreement=p.locator("[name=agree]");
     assert.equal(await agreement.isChecked(),false);
-    assert.equal(await p.evaluate(()=>document.querySelector("form").checkValidity()),false);
+    assert.equal(await p.evaluate(()=>document.querySelector("[name=agree]").form.checkValidity()),false);
     await agreement.check();
-    assert(await p.evaluate(()=>document.querySelector("form").checkValidity() && document.documentElement.scrollWidth<=innerWidth+1));
+    assert(await p.evaluate(()=>document.querySelector("[name=agree]").form.checkValidity() && document.documentElement.scrollWidth<=innerWidth+1));
   }
   await p.setViewportSize({width:360,height:740});
   await p.goto(origin);

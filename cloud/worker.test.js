@@ -10,7 +10,8 @@ import {termsDate, termsSections} from "../web/terms.mjs";
 test("returning sign-in keeps legal links without a registration form", () => {
   const html = page(false, true);
   assert.match(html,/Continue with Google/);
-  assert.match(html,/verified email/);
+  assert.equal(html.match(/<button/g).length,1);
+  assert.doesNotMatch(html,/New here|Create account/);
   assert.doesNotMatch(html,/type="checkbox"|<details>|By continuing/);
 });
 
