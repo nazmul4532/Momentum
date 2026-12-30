@@ -248,7 +248,7 @@ function render() {
     weight: "Body weight",
     journal: "Journal",
     habits: "Habits",
-    settings: "Profile & settings",
+    settings: "My profile",
     admin: "Admin",
   }[view];
   if (typeof syncTools === "function") syncTools();

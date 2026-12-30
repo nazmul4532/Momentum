@@ -105,7 +105,7 @@ def run(model):
     menu = {
         **MENU,
         "Progress": "Main navigation → Progress · Activity history, body weight, achievement badges, XP and levels",
-        "Profile & settings": "Top-right initial → Profile & settings · Workout preferences, equipment and gear, focus, light or dark theme, music and timer volume, goals, offline planner or local AI, data exports",
+        "My profile": "Top-right initial → My profile · Workout preferences, equipment and gear, focus, light or dark theme, music and timer volume, goals, offline planner or local AI, data exports",
         "Journal": "Main navigation → Journal · Private daily journal entries by date. Coach cannot read your journal.",
         "Training buddy": "Today → Tap your cat · In Customize buddy, choose a coat and pattern, then Save buddy.",
         "Music": "Tools → Music · Pause music independently of timer sounds",

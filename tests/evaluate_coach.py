@@ -31,7 +31,7 @@ CASES = [
 def run():
     runtime = Runtime()
     menu = {
-        "Profile & settings": "Equipment and appearance",
+        "My profile": "Equipment and appearance",
         "Progress": "Activity history",
         "Journal": "Daily private writing",
         "Training buddy": "Customize a virtual cat",

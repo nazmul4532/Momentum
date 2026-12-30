@@ -144,6 +144,10 @@
             Admin
           </button>
         </nav>
+        <button id="aboutShortcut" type="button" class="nav" data-about aria-haspopup="dialog" aria-label="About &amp; FAQ" title="About &amp; FAQ">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.83c-1 .4-1 1-1 2M12 17v.1"/></svg>
+          <span>About &amp; FAQ</span>
+        </button>
         <div id="tools" class="tools">
           <div id="audioDock" role="group" aria-label="Workout music">
             <button id="musicShortcut" data-coach-label="Music" data-sound="music" aria-haspopup="dialog" title="Open music player" aria-label="Music">
@@ -202,17 +206,16 @@
               <div popover id="userMenu">
                 <strong id="menuName"></strong>
                 <button
+                  data-view="settings"
+                  aria-description="Workout preferences, equipment and gear, focus, light or dark theme, music and timer volume, goals, offline planner or local AI, data exports."
+                >
+                  My profile
+                </button>
+                <button
                   data-personal="buddy"
                   aria-description="Companion personality, saved memories and privacy"
                 >
                   <span id="buddyPreferences">Preferences</span>
-                </button>
-                <button id="installApp" hidden>Install Momentum</button>
-                <button
-                  data-view="settings"
-                  aria-description="Workout preferences, equipment and gear, focus, light or dark theme, music and timer volume, goals, offline planner or local AI, data exports."
-                >
-                  Profile &amp; settings
                 </button>
                 <button
                   id="profileButton"
@@ -220,7 +223,7 @@
                 >
                   Account &amp; security
                 </button>
-                <button data-about aria-haspopup="dialog">About &amp; FAQ</button>
+                <button id="installApp" hidden>Install Momentum</button>
                 <div id="deviceActions"></div>
                 <button id="menuLogout">Sign out</button>
               </div>
