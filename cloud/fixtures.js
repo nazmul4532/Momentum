@@ -10,6 +10,7 @@ export const ok = { limit: async () => ({ success: true }) };
 export function harness(identity) {
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync(new URL("schema.sql", import.meta.url), "utf8"));
+  db.exec(readFileSync(new URL("monitor.sql", import.meta.url), "utf8"));
   const env = {
     BETA_ENABLED: "yes",
 

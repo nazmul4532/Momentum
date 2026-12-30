@@ -94,6 +94,14 @@ try{
   }
   await checkRoutine(p);
   await checkAccount(true);
+  await p.goto(origin+"/beta/admin");
+  await p.waitForSelector(".monitor");
+  for (const width of [320,1280]) {
+    await p.setViewportSize({width,height:740});
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  }
+  await p.goto(origin);
+  await p.waitForSelector("#note");
   await checkJournal(p);
   cookie=await login("other");
   await p.reload();

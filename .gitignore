@@ -68,6 +68,7 @@ Keys/
 !/cloud/package-lock.json
 /cloud/wrangler.local.*
 !/cloud/schema.sql
+!/cloud/monitor.sql
 
 /cloud-build/
 !/tests/package.json
@@ -75,3 +76,5 @@ Keys/
 
 *.mmc
 CloudBackups/
+
+!/ops/google/appsscript.json

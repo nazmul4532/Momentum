@@ -1,3 +1,5 @@
+import { pickup } from "./pickup.js";
+import { record, sample, dashboard, rejected, deliver } from "./monitor.js";
 import { cleanText, preferences, plainAnswer } from "./inference.js";
 export { GpuRelay } from "./relay.js";
 import { relay, signedHost } from "./relay.js";
@@ -109,10 +111,21 @@ async function manageAccounts(req, env, url, actor) {
     const usage = await env.DB.prepare(
       "SELECT COALESCE(SUM(used),0)+COALESCE((SELECT used FROM retired_usage WHERE day=?),0) AS total FROM budgets WHERE day=?"
     ).bind(Math.floor(now()/86400),Math.floor(now()/86400)).first();
-    return reply(200, adminPage(rows.results, after, gpu, usage.total));
+    const health = await dashboard(env).catch(()=>"<article>Monitoring unavailable</article>");
+    return reply(200, adminPage(rows.results, after, gpu, usage.total, health));
   }
   const data = await readForm(req);
   if (data instanceof Response) return data;
+  if (data.get("op")==="alertTest") {
+    if (!(await env.ASK_LIMIT.limit({key:"alert-test"})).success) return limited();
+    const names = [env.TEAMS_WEBHOOK && "teams",env.ALERT_EMAIL && env.RESEND_API_KEY && "email"].filter(Boolean);
+    if (!names.length) return reply(409,"No direct channel configured.");
+    const results=await Promise.allSettled(names.map(name=>deliver(env,name,"Momentum Cloud · Admin test")));
+    const failed=names.filter((_,i)=>results[i].status==="rejected");
+    return reply(failed.length?503:200,
+      (failed.length?"Test failed for "+failed.join(", "):"Test accepted by "+names.join(", "))+
+      '. <a href="/beta/admin">Return to Admin</a>');
+  }
   if (data.get("op") === "gpuTest" && env.GPU && env.RELAY_TOKEN) {
     if (!(await env.ASK_LIMIT.limit({key:actor.subject})).success) return limited();
     const r = await relay(env,"ask",[{role:"system",content:"Keep it brief."},
@@ -450,19 +463,20 @@ async function routeInference(env, messages, localOnly, tryGpu, asJSON=true, use
 
 export function makeWorker(identify = exchange) {
   return {
-    async fetch(req, env) {
+    async fetch(req, env, ctx) {
       try {
         const url = new URL(req.url);
         if (!env.ORIGIN?.startsWith("https://") || url.origin !== env.ORIGIN)
           return reply(403);
         if (!ready(env)) return unavailable();
+        if (url.pathname==="/ops/pickup") return await pickup(req,env);
         // A paired operator can run only these synthetic probes. No account, D1
         // data or provider binding is available to the diagnostic router.
         if (url.pathname === "/relay/check") {
           if (req.method !== "POST" || req.headers.has("Origin") || !env.GPU || !env.RELAY_TOKEN ||
               await digest(req.headers.get("Authorization") || "") !== await digest("Bearer " + env.RELAY_TOKEN) ||
               !await signedHost(req,env))
-            return reply(403);
+            return rejected(env.DB,ctx,reply(403));
           if (!(await env.ASK_LIMIT.limit({key:"relay-health"})).success) return limited();
           const only = url.searchParams.get("mode") === "only";
           const sample = [{role:"system",content:"Reply in one brief sentence."},
@@ -481,13 +495,22 @@ export function makeWorker(identify = exchange) {
               req.headers.has("Origin") ||
               await digest(req.headers.get("Authorization") || "") !== await digest("Bearer " + env.RELAY_TOKEN) ||
               !await signedHost(req,env))
-            return reply(403);
+            return rejected(env.DB,ctx,reply(403));
           return env.GPU.get(env.GPU.idFromName("momentum")).fetch("https://internal/connect", {
             headers:{Upgrade:"websocket"}
           });
         }
-        if (url.pathname === "/beta" || url.pathname.startsWith("/beta/"))
-          return await beta(req, env, url, identify);
+        if (url.pathname === "/beta" || url.pathname.startsWith("/beta/")) {
+          const start = Date.now();
+          let result;
+          try { result = await beta(req, env, url, identify); }
+          catch { result = unavailable(); }
+          if (result.status===403 && url.pathname==="/beta/admin")
+            return rejected(env.DB,ctx,result);
+          if (ctx?.waitUntil && (req.method==="POST" || url.pathname==="/beta/callback"))
+            ctx.waitUntil(record(env.DB,url.pathname,result,Math.max(0,Date.now()-start)).catch(()=>{}));
+          return result;
+        }
         if (
           ![
             "/",
@@ -574,7 +597,8 @@ export function makeWorker(identify = exchange) {
     async scheduled(_event, env) {
       if (!env.DB) return;
       const t = now();
-      await env.DB.batch([
+      const tasks=[sample(env,t)];
+      if (!_event.cron || new Date(t*1000).getUTCMinutes()<15) tasks.push(env.DB.batch([
         env.DB.prepare("DELETE FROM flows WHERE expires<=?").bind(t),
         env.DB.prepare("DELETE FROM sessions WHERE expires<=?").bind(t),
         env.DB.prepare("DELETE FROM retired_usage WHERE day<?").bind(
@@ -583,7 +607,8 @@ export function makeWorker(identify = exchange) {
         env.DB.prepare("DELETE FROM budgets WHERE day<?").bind(
           Math.floor(t / 86400),
         ),
-      ]);
+      ]));
+      await Promise.all(tasks);
     },
   };
 }

@@ -539,3 +539,119 @@ test("validate context before accounting or inference and preserve multilingual 
   env.AI.run = async()=>({response:"invalid\u202e"});
   assert.equal((await send({})).status,503);
 });
+
+test("service counters, 15 minute alerts, recovery, no personal context, bounded retention", async () => {
+  const {db,env,request,login,worker}=harness();
+  const {record,sample,dashboard}=await import("./monitor.js");
+  const t=1800000000;
+  const sent=[];
+  const transport=async(url,opts)=>{
+    sent.push([url.hostname,opts.body]);
+    return new Response("ok");
+  };
+  env.ALERT_EMAIL="receiver@example.org";
+  env.RESEND_API_KEY="fixture";
+  env.TEAMS_WEBHOOK="https://example.environment.api.powerplatform.com/test";
+  db.prepare("INSERT INTO service_health VALUES('backup',?,'ok')").run(t);
+  for (let i=0;i<3;i++)
+    await record(env.DB,"/beta/ask",new Response("sensitive text",{status:503}),16000,t-100);
+  await record(env.DB,"/beta/store",new Response("private"),17,t-700000);
+  await sample(env,t,transport);
+  await sample(env,t,transport);
+  assert.equal(sent.length,2);
+  assert.match(sent[0][1],/service failures/);
+  assert.doesNotMatch(JSON.stringify(sent),/sensitive text|fixture|private/);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM service_metrics").get().n,1);
+  assert.match(await dashboard(env,t),/2 active/);
+  await sample(env,t+1800,transport);
+  assert.equal(sent.length,4);
+  assert.match(sent[2][1],/Resolved/);
+  await sample(env,t+2700000,transport);
+  assert.doesNotMatch(await dashboard(env,t+2700000),/Resolved/);
+  const admin=await login("owner"), member=await login("second");
+  env.ADMIN_SUBJECT=await digest("synthetic:owner");
+  assert.equal((await request("/beta/admin",member)).status,403);
+  assert.match(await (await request("/beta/admin",admin)).text(), /Service health/);
+});
+
+test("failed notifications retry twice and stay independent of access and sync", async()=>{
+  const {db,env}=harness();
+  const {sample}=await import("./monitor.js");
+  env.ALERT_EMAIL="receiver@example.org";
+  env.RESEND_API_KEY="fixture";
+  env.TEAMS_WEBHOOK="https://example.org/invalid";
+  let n=0;
+  for (let i=0;i<5;i++) await sample(env,1800000000+i*900, async()=>{
+    n++; throw Error("service offline");
+  });
+  assert.equal(n,3);
+  const row=db.prepare("SELECT email,teams FROM service_events").get();
+  assert.equal(row.email,"failed");
+  assert.equal(row.teams,"failed");
+});
+
+test("Drive pickup is off by default, serves only ciphertext and checks the receipt", async()=>{
+  const {env,request,db}=harness();
+  const token="b".repeat(64);
+  const headers={Authorization:"Bearer "+token};
+  const path="/ops/pickup";
+  assert.equal((await request(path,"",undefined,headers)).status,404);
+  env.PICKUP_HASH=await digest(token);
+  assert.equal((await request(path)).status,404);
+  const version="1".repeat(64);
+  db.prepare("INSERT INTO service_health VALUES('archive',1,?)").run(version);
+  db.prepare("INSERT INTO archive_stage VALUES(?,0,'0102')").run(version);
+  const data=await request(path,"",undefined,{...headers,Accept:"application/octet-stream"});
+  assert.deepEqual([...new Uint8Array(await data.arrayBuffer())],[1,2]);
+  const ack=hash=>request(path,"","",{...headers,Origin:undefined,"X-Verified-Archive":hash});
+  assert.equal((await ack(version)).status,404);
+  const {pickup}=await import("./pickup.js");
+  const receipt=hash=>pickup(new Request("https://example.org",{method:"POST",headers:{...headers,"X-Verified-Archive":hash}}),env);
+  assert.equal((await receipt("wrong")).status,404);
+  assert.equal((await receipt(version)).status,204);
+  assert.equal(db.prepare("SELECT status FROM service_health WHERE name='drive'").get().status,"ok");
+});
+
+test("private Google trigger verifies a copy, rotates only tagged snapshots and sends health changes", async()=>{
+  const {readFileSync}=await import("node:fs");
+  const {runInNewContext}=await import("node:vm");
+  const {createHash}=await import("node:crypto");
+  const data=Buffer.from("sealed fixture"), version=createHash("sha256").update(data).digest("hex");
+  const sent=[],trash=[],props={token:"x",folder:"test"};
+  const info={version,latest:Date.now()/1000,active:[]};
+  let receipts=0,down=false;
+  const context={
+    PropertiesService:{getScriptProperties:()=>({
+      getProperty:k=>props[k],setProperties:v=>Object.assign(props,v),
+      setProperty:(k,v)=>props[k]=v,deleteProperty:k=>delete props[k]})},
+    LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock(){}})},
+    Session:{getEffectiveUser:()=>({getEmail:()=>"test@example.org"})},
+    MailApp:{sendEmail:(to,subject,text)=>sent.push(text)},
+    ScriptApp:{getOAuthToken:()=>"google-test"},
+    Utilities:{DigestAlgorithm:{SHA_256:1},computeDigest:(_,bytes)=>[...createHash("sha256").update(bytes).digest()]},
+    Drive:{Files:{get:()=>({}),create:()=>({id:"new"}),
+      list:()=>({files:[1,2,3].map(i=>({id:i,name:"cloud-"+String(i).repeat(64)+".mmc"}))}),
+      update:(_,id)=>trash.push(id)}},
+    UrlFetchApp:{fetch:(url,opts)=>{
+      if (down) throw Error();
+      if(url.startsWith("https://www.googleapis.com/")){
+        assert.equal(opts.headers.Authorization,"Bearer google-test");
+        return {getContent:()=>data};
+      }
+      assert.equal(opts.headers.Authorization,"Bearer x");
+      if(opts.method==="post") receipts++;
+      return {getResponseCode:()=>200,getContentText:()=>JSON.stringify(info),getBlob:()=>({getBytes:()=>data})};
+    }}
+  };
+  const check=runInNewContext(readFileSync(new URL("../ops/google/Code.gs",import.meta.url),"utf8")+"\ncheck",context);
+  check(); check();
+  assert.deepEqual(trash,[3]);
+  assert.equal(receipts,1);
+  assert.equal(sent.length,0);
+  info.active=["errors"];check();check();
+  assert.equal(sent.length,1);
+  down=true;check();check();
+  assert.equal(sent.length,2);
+  down=false;info.active=[];check();
+  assert.match(sent[2],/resolved/);
+});
