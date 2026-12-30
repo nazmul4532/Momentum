@@ -62,6 +62,17 @@ The PC task **Momentum - Cloud backup** runs at 8 PM Dhaka time with missed-run 
 
 ## Private Google backup and email
 
+### Who can access backups?
+
+Copying the source gives no access. Two independent permissions must be set up.
+
+* Google runs the [scheduled trigger](https://developers.google.com/apps-script/guides/triggers/installable) as its creator. Keep the project private and grant no editor access. An editor could change code that runs under your existing authorization. The script uses a Google access token for readback only at the Google Drive API. The Worker receives no Google credentials from this job.
+* The script creates a separate random pickup token in Script Properties. An operator with Worker configuration access must register its fingerprint. Ordinary Momentum accounts and the Admin page cannot pair it. Anyone holding the actual token can fetch the latest encrypted snapshot and service summary or submit a false verification receipt. The token alone cannot decrypt the archive or open your Drive.
+
+If the token may have leaked, disable pickup immediately by removing PICKUP_HASH from the Worker. Disable the Apps Script trigger and revoke authorization if the project may have been edited. Check the latest copy independently, then pair a fresh private project. Do not reuse the compromised token. Keep recovery keys separate from the script, the Worker and Drive.
+
+### Setup
+
 1. Open [Apps Script](https://script.google.com/home/projects/create) with the intended Drive owner. Keep the project private. Never deploy it as a web app or share editor access.
 2. Copy [Code.gs](../ops/google/Code.gs). In Project Settings show the manifest and replace it with [appsscript.json](../ops/google/appsscript.json). Save. The manifest enables the advanced Drive service. For a custom Cloud project enable the Drive API there too.
 3. Run **pair** and review Google’s consent screen. The script uses [drive.file](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), current account email, outgoing [MailApp](https://developers.google.com/apps-script/reference/mail/mail-app), external HTTP and trigger management. It needs neither Gmail inbox access nor access to the entire Drive. Inspect the source before granting permissions. The token stays in Script Properties. Only its public fingerprint is printed.
