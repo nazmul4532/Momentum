@@ -72,7 +72,7 @@ function renderToday() {
         `<button class="day ${k === selected ? "selected" : ""} ${isSession(getDay(k)) ? "logged" : ""}" aria-pressed="${k === selected}" data-act="day" data-date="${k}" ${k === today() ? 'aria-current="date"' : ""}><span>${formatted(k, { weekday: "short" })}</span> <strong>${parseDate(k).getDate()}</strong><em class="visuallyHidden"> ${formatted(k, { month: "long", year: "numeric" })}${isSession(getDay(k)) ? ", completed" : ""}</em><i aria-hidden="true">${isSession(getDay(k)) ? "✓" : ""}</i></button>`,
     )
     .join("")}</div>
- <section class="hero"><div><small>${finished ? "✓ Workout complete" : d.source === "ai" ? "AI workout" : selected === today() ? "Today’s plan" : "Selected day"}</small>
+ <section class="hero"><div><div class="planLine"><small>${finished ? "✓ Workout complete" : d.source === "ai" ? "AI workout" : selected === today() ? "Today’s plan" : "Selected day"}</small>${streakButton()}</div>
  <h2>${planName(d)}</h2>
  <p>${next ? esc(catalog[next.id].name) + " · " + dose(next) : finished ? "Take a moment to cool down." : "Take time to recover."}</p>
  <div class="hero-actions"><button class="primary" data-act="${next || interrupted ? "session" : finished ? "focus-workout" : "edit"}">${next || interrupted ? (interrupted || done || timedLog(d) ? "Resume workout" : "Begin workout") + " &nbsp; →" : finished ? "Review workout" : "Customize day"}</button><button class="ghost" data-act="plan-week">Plan my week</button></div></div>

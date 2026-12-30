@@ -1339,3 +1339,33 @@ button, .nav {line-height:1.25}
   .hero .cat-tag span {display:none}
   .hero .cat-tag {font-size:11px;line-height:21px;padding:0 2px}
 }
+
+/* The flame always reflects today, even when browsing another date. */
+.hero .planLine {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hero .dailyFlame {
+  display:inline-flex;align-items:center;gap:5px;min-height:36px;
+  padding:4px 11px;border:1px solid #ffffff52;border-radius:22px;
+  color:#fff;background:#21233c;font-size:13px;font-weight:700;
+}
+.dailyFlame span {font-size:17px;line-height:1}
+.dailyFlame:not(.lit) span {filter:grayscale(1)}
+.hero .dailyFlame.lit {background:#ffddb1;color:#622603}
+.hero .dailyFlame:hover {border-color:white}
+.dailyMeter {padding:14px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.dailyMeter > div {display:flex;align-items:center;justify-content:space-between}
+.dailyMeter small,.dayTrail {font-size:12px;color:var(--muted)}
+.dailyMeter .dayTrail {display:grid;grid-template-columns:repeat(7,1fr);margin:14px 0;text-align:center}
+.dayTrail i {
+  display:grid;place-items:center;margin:6px auto 0;border-radius:50%;
+  font:inherit;font-weight:700;width:min(100%,32px);aspect-ratio:1;background:var(--line);
+}
+.dayTrail .logged i {background:#ffce8f;color:#622603}
+.dayTrail span:last-child i {outline:2px solid currentColor;outline-offset:2px}
+@media(max-width:700px) {
+  .hero .planLine {max-width:calc(100% - 76px)}
+  .hero .planLine small {display:none}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .dayTrail .logged:last-child i {animation:streakPop .4s ease-out}
+  @keyframes streakPop {50% {transform:scale(1.15)}}
+}

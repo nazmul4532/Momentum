@@ -6,6 +6,50 @@ const stages = [
   [4, "Twilight explorer", "Lilac"],
   [7, "Summit guardian", "Aurora"],
 ];
+// Count logged days once. Today stays open until local midnight.
+function dailyChain(data = state, end = today()) {
+  const days = new Set(Object.keys(data.personal?.energy || {}).filter(k => k <= end && data.personal.energy[k]));
+  for (const [day, log] of Object.entries(data.days)) {
+    if (day <= end && (log.recovery || isSession(log))) days.add(day);
+  }
+  let last, run = 0, best = 0;
+  for (const day of [...days].sort()) {
+    run = last && shift(last, 1) === day ? run + 1 : 1;
+    best = Math.max(best, run);
+    last = day;
+  }
+  const current = last && last >= shift(end, -1) ? run : 0;
+  return {current, best, days, end, active: days.has(end)};
+}
+
+function streakButton() {
+  const {current, active, end} = dailyChain();
+  return `<button data-streak-day="${end}" class="dailyFlame${active ? " lit" : ""}" data-awards aria-haspopup="dialog"
+    aria-label="${current}-day streak. ${active ? "Today counts" : "Today still open"}. View achievements">
+    <span aria-hidden="true">🔥</span>${current}-day streak${active ? " ✓" : ""}</button>`;
+}
+
+function refreshStreak(force = false) {
+  const flame = document.querySelector(".dailyFlame");
+  if (flame && (force || flame.dataset.streakDay !== today()))
+    flame.outerHTML = streakButton();
+  const meter = document.querySelector("#achievementGallery[open] .dailyMeter");
+  if (meter && (force || meter.dataset.streakDay !== today()))
+    meter.outerHTML = dailyMeter(dailyChain());
+}
+
+function dailyMeter({current, best, days, end, active}) {
+  const trail = Array.from({length:7}, (_, i) => {
+    const day = shift(end, i - 6), done = days.has(day);
+    const date = formatted(day,{month:"short",day:"numeric"});
+    return `<span class="${done ? "logged" : ""}" role="img" aria-label="${date}, ${done ? "logged" : i===6 ? "open" : "missed"}" title="${date}">
+      ${i === 6 ? "Today" : formatted(day,{weekday:"short"})}<i>${done ? "✓" : parseDate(day).getDate()}</i></span>`;
+  }).join("");
+  return `<section class="dailyMeter" data-streak-day="${end}"><div><b>🔥 ${current}-day streak</b><small>Best · ${best}</small></div>
+    <div class="dayTrail">${trail}</div>
+    <small>${active ? "Today counts! Come back tomorrow." : "Finish a workout, log recovery or check in with your energy today."}</small></section>`;
+}
+
 // An unfinished current week stays open until the next week begins.
 function weekChain(workouts, through, start) {
   const current = weekKeys(through, start)[0];
@@ -262,7 +306,7 @@ function openAchievements() {
   box.innerHTML = `<div class="modal-head"><h2>Achievements</h2>
     <button class="close" data-close aria-label="Close">×</button></div>
     <p class="earnedSummary">${p.earned} of ${p.awards.length} earned · Level ${p.level} · ${p.xp} XP</p>
-    ${badgeShelf(p)}`;
+    ${dailyMeter(dailyChain())}${badgeShelf(p)}`;
   box.showModal();
   box.scrollTop = 0;
 }
@@ -304,6 +348,7 @@ function workoutReward() {
   );
   return [
     "Workout complete · 25 XP",
+    selected === today() ? dailyChain().current + "-day streak" : "",
     p.level > before.level ? "Level " + p.level : "",
     p.stage > before.stage ? stages[p.stage][1] : "",
     ...unlocked.map((a) => "★ " + a[1]),

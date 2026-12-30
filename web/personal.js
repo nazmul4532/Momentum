@@ -306,6 +306,7 @@ function dismissNudge() {
   sessionStorage.setItem("momentumDismiss", identity.expires + "-" + today());
 }
 function reminderTick() {
+  if (!document.hidden) refreshStreak();
   const day = today(),
     p = state.personal,
     box = el("checkNudge");
