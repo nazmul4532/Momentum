@@ -53,11 +53,14 @@ export async function record(db,path,response,ms,t=now()) {
   if (!Object.hasOwn(services,path)) return;
   const status=response.status;
   if (path!=="/denied" && status>=400 && status<500 && status!==429) return;
-  const failed = status>=500 || (path==="/beta/callback" && response.headers.get("Location")?.startsWith("/beta?retry="));
-  const host=routing.get(response);
-  const outcome=path==="/denied"?"Denied":status===429?"Limited":failed?"Failed":
-    host?.ok?"Host reply":ms>slowMs?"Slow":"OK";
   const stage=path==="/beta/callback" ? response.headers.get("Location")?.split("/beta?retry=")[1] : null;
+  // An interrupted flow is neither an outage nor evidence of recovery.
+  const interrupted=status===303 && (stage==="1" || stage==="G1");
+  const failed = status>=500 || (Boolean(stage) && !interrupted);
+  const host=routing.get(response);
+  const outcome=interrupted?(stage==="1"?"Incomplete":"Cancelled"):
+    path==="/denied"?"Denied":status===429?"Limited":failed?"Failed":
+    host?.ok?"Host reply":ms>slowMs?"Slow":"OK";
   const code=reasons.get(response)||stage;
   const diagnostic=String(status)+(Object.hasOwn(hints,code)?"/"+code:"");
   const events=[event(db,services[path],outcome,ms,t,diagnostic)];
@@ -348,7 +351,7 @@ async function serviceHistory(db,params,t,hours,since) {
     ${focus?'<div class="row"><b>Incident window</b><a href="/beta/admin?tab=monitoring&amp;hours=48#logs">Show full log</a></div>':params.has("at")?"<p>Incident window unavailable. Showing recent events.</p>":""}
     <div class="period" aria-label="Log filters">${types.map(name=>`<a href="${base}&amp;filter=${name}#logs" ${filter===name?'aria-current="true"':""}>${name}</a>`).join("")}</div>
     ${entries.slice(0,30).map(row=>{
-      const outcome=["OK","Failed","Limited","Denied","Slow","Host reply","Admin only","Off","All members","Unavailable","Recovered"].includes(row.outcome)?row.outcome:"Other";
+      const outcome=["OK","Incomplete","Cancelled","Failed","Limited","Denied","Slow","Host reply","Admin only","Off","All members","Unavailable","Recovered"].includes(row.outcome)?row.outcome:"Other";
       const [status,code]=String(row.diagnostic||"").split("/");
       const detail=Object.hasOwn(hints,code)?code+" · "+hints[code]:"";
       const http=/^[1-5][0-9]{2}$/.test(status)?"HTTP "+status:"";

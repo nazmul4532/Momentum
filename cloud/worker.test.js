@@ -1028,6 +1028,7 @@ test("only an explicit, current registration creates a new account and terms rec
     const cookie=result.headers.get("set-cookie").split(";")[0];
     const html=await (await request(signup,cookie)).text();
     for(const [heading] of termsSections(true)) assert(html.includes(heading));
+    assert.match(html,/I’m 18 or older/);
     assert.match(html,/type="checkbox" name="agree" value="yes" required/);
     return {cookie,body:"registration="+html.match(/name="registration" value="([^"]+)"/)[1]};
   }
@@ -1092,6 +1093,9 @@ test("Sign up binds the displayed terms to one Google login and reuses existing 
   assert.match(await (await request("/beta")).text(),/href="\/beta\/join">Sign up</);
   const html=await (await request("/beta/join")).text();
   assert.match(html,/href="\/beta">← Back to sign in/);
+  assert.match(html,/I’m 18 or older/);
+  assert.match(html,/at least 18 to use Momentum Cloud/);
+  assert.doesNotMatch(termsSections(false).flat().join(" "),/at least 18/);
   const version=html.match(/name="termsVersion" value="([^"]+)"/)[1];
   assert.equal((await request("/beta/login","","termsVersion="+version)).status,400);
   assert.equal((await request("/beta/login","","termsVersion=old&agree=yes")).status,400);
@@ -1105,4 +1109,14 @@ test("Sign up binds the displayed terms to one Google login and reuses existing 
     assert.equal(db.prepare("SELECT count(*) n FROM accounts").get().n,1);
     assert.equal(db.prepare("SELECT count(*) n FROM records WHERE slot='terms'").get().n,1);
   }
+});
+
+test("cancelled and stale sign-in flows stay visible without triggering service alarms", async()=>{
+  const {record}=await import("./monitor.js");
+  const {env,db}=harness();
+  for(const code of ["G1","1","G4","C1"])
+    await record(env.DB,"/beta/callback",new Response(null,{status:303,headers:{Location:"/beta?retry="+code}}),40);
+  assert.deepEqual(db.prepare("SELECT outcome FROM service_log ORDER BY id").all().map(r=>r.outcome),
+    ["Cancelled","Incomplete","Failed","Failed"]);
+  assert.equal(db.prepare("SELECT sum(errors) errors FROM service_metrics").get().errors,2);
 });

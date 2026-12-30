@@ -119,3 +119,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\ops\connect-monitor.ps
 In Admin open **Alerts** and select **Test direct notifications**. Confirm the message in Teams. Rotate a leaked webhook in Workflows and rerun the command. The Worker supports Microsoft HTTPS endpoints under logic.azure.com and environment.api.powerplatform.com. Redirects are refused.
 
 Optional direct email uses RESEND_API_KEY and ALERT_EMAIL secrets. The default Resend test sender can only mail the account owner. Leave this off when using the Google trigger to avoid duplicate emails. No addresses, tokens or webhook URLs belong in Git.
+
+## What runs where
+
+* Windows Task Scheduler runs Momentum - Cloud backup at 20:00 Dhaka daily. It needs an interactive Windows session, catches up when available, and does not wake the PC. A failed task has two retries, 30 minutes apart. The backup job verifies the snapshot, stages encrypted data for Drive and mirrors to the registered G: disk.
+* The Google Apps Script trigger runs in Google every 15 minutes. It checks health and copies changed archives, rechecking unchanged copies daily. It cannot run the Windows task. Two consecutive pickup failures prompt email. A successful Drive readback does not prove the source snapshot is fresh.
+* The Cloud scheduler samples rules every 15 minutes. A reported backup failure or verification age over 36 hours can trigger a Teams alert at evaluation. Changes and recoveries send notifications. Cancelled and incomplete Google callbacks remain in the sign-in log and count as neither service failures nor recoveries. Earlier entries retain their original classification.
