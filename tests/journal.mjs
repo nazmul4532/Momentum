@@ -27,7 +27,14 @@ export async function checkJournal(page) {
   await page.click("#userButton");
   assert.equal(await page.locator("#userMenu button").first().innerText(),"My profile");
   await page.keyboard.press("Escape");
-  await page.click("#aboutShortcut");
+  await page.emulateMedia({reducedMotion:"reduce",colorScheme:"dark"});
+  await page.locator("#aboutShortcut").focus();
+  await page.keyboard.press("Enter");
+  await page.waitForSelector("#aboutPanel[open]");
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("#aboutPanel",{state:"hidden"});
+  assert(await page.locator("#aboutShortcut").evaluate(e=>e===document.activeElement));
+  await page.keyboard.press("Enter");
   await page.waitForSelector("#aboutPanel[open]");
   const help=page.locator("#aboutPanel");
   for(const width of [320,390,1280]){
@@ -61,6 +68,19 @@ export async function checkJournal(page) {
     assert(await help.locator("#helpSearch").isVisible());
     assert(await help.locator("summary").count()>=15);
   }
+  // A 740 x 360 window at 200% browser zoom exposes 370 x 180 CSS pixels.
+  // Also check doubled text on a normally sized landscape phone.
+  for(const scale of [1,2]){
+    const width=740/scale, height=360/scale;
+    await page.setViewportSize({width,height});
+    await help.evaluate((e,scale)=>e.style.fontSize=scale===1?"200%":"",scale);
+    await help.locator("[data-help=Terms]").click();
+    await help.evaluate(e=>e.scrollTop=e.scrollHeight);
+    const close=await help.getByRole("button",{name:"Close help"}).boundingBox();
+    assert(close.y>=0 && close.y+close.height<=height && close.x+close.width<=width,JSON.stringify(close));
+    assert(await help.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  }
+  await page.emulateMedia({reducedMotion:"no-preference",colorScheme:"light"});
   await page.setViewportSize(viewport);
   await help.locator("[data-help=Tour]").click();
   await help.locator("[data-jump=settings]").click();
