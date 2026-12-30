@@ -97,7 +97,9 @@ const journalPage = (() => {
       .catch((err) => {
         conflict = err.status === 409;
         status(
-          conflict
+          err.status === 401 || err.status === 403
+            ? "Sign in to the same account in another tab, then retry here."
+            : conflict
             ? err.message
             : "Unsaved · Check your connection and try again.",
         );

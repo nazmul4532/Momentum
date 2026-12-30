@@ -79,6 +79,13 @@ try{
   await p.click("#customProfile [data-cancel].secondary");
   await p.reload();
   assert(await p.locator("#adminTab").isVisible());
+  async function exportFitness() {
+    const [file]=await Promise.all([p.waitForEvent("download"),p.click('[data-act="export"]')]);
+    const text=await readFile(await file.path(),"utf8");
+    await file.delete();
+    assert.doesNotMatch(text,/Today I wrote|Final draft|Unsent draft/);
+    return text;
+  }
   async function checkAccount(admin) {
     await p.click("#userButton");
     if (!admin) {
@@ -163,12 +170,16 @@ try{
   await p.waitForSelector("#note");
   await checkJournal(p);
   await checkRest(p);
+  await p.click("#userButton");
+  await p.click('#userMenu [data-view="settings"]');
+  assert.match(await exportFitness(),/private workout/);
   cookie=await login("other");
   await p.reload();
   await setup();
   assert.equal(await p.inputValue("#note"),"");
   assert.equal(await p.locator("#adminTab").isVisible(),false);
   await checkAccount(false);
+  assert.doesNotMatch(await exportFitness(),/private workout|Sunny/);
   let received;
   env.AI.run = async (_, {messages}) => {
     received = JSON.parse(messages[1].content);
@@ -182,6 +193,7 @@ try{
   await p.waitForSelector("#backupTitle");
   await p.click('dialog[open] button[value="no"]');
   await p.waitForFunction(()=>document.querySelector("#chatLog")?.innerText.includes("Hello <b>friend</b>!"));
+  assert.doesNotMatch(JSON.stringify(received),/private workout|Sunny|Today I wrote|Unsent draft/);
   assert.equal(received.question,"Can you suggest a name for my cactus?");
   assert.equal(await p.locator("#chatLog b").count(),0);
   await p.click("#chatTools");
@@ -192,6 +204,48 @@ try{
   await p.click("#openDiary");
   await p.waitForSelector("#pageText:enabled");
   assert.equal(await p.inputValue("#pageText"),"");
+  // Use the real Worker routes with an in-memory store and two synthetic sessions.
+  p.once("dialog",d=>d.accept());
+  await p.click("#enableCloud");
+  await p.waitForFunction(()=>document.querySelector("#cloudNotice").hidden);
+  const diaryWrite="**/beta/store";
+  const draft="private interrupted draft";
+  await p.route(diaryWrite,route=>route.abort("internetdisconnected"));
+  await p.fill("#pageText",draft);
+  await p.click("#pageSave");
+  await p.waitForFunction(()=>document.querySelector("#pageStatus").innerText.includes("Unsaved"));
+  assert.equal(await p.inputValue("#pageText"),draft);
+  await p.unroute(diaryWrite);
+  const expired=cookie;
+  db.prepare("DELETE FROM sessions WHERE subject=?").run(await digest("synthetic:other"));
+  await p.click("#pageSave");
+  await p.waitForFunction(()=>document.querySelector("#pageStatus").innerText.includes("Sign in"));
+  assert.equal(await p.inputValue("#pageText"),draft);
+  cookie=await login("other");
+  assert.notEqual(cookie,expired);
+  await p.click("#pageSave");
+  await p.waitForSelector("#pageEdit:visible");
+  const alternate=await login("other");
+  const member=db.prepare("SELECT code FROM accounts WHERE subject=?").get(await digest("synthetic:other"));
+  const day=await p.locator("#diary input[type=date]").first().inputValue();
+  const remote=async data=>{
+    const body=JSON.stringify({kind:"diary",day,...data});
+    const res=await worker.fetch(new Request(origin+"/beta/store",{method:"POST",body,
+      headers:{origin,cookie:alternate,"Content-Type":"application/json","X-Momentum-Account":member.code,
+        "Content-Length":String(Buffer.byteLength(body))}}),env);
+    assert.equal(res.status,200);
+    return res.json();
+  };
+  const original=await remote({});
+  assert.equal(original.body,draft);
+  await p.click("#pageEdit");
+  await remote({op:"write",version:original.version,body:"changed on phone"});
+  await p.fill("#pageText","unsaved on desktop");
+  await p.click("#pageSave");
+  await p.waitForSelector("#pageConflict:visible");
+  assert.equal(await p.inputValue("#pageText"),"unsaved on desktop");
+  assert.equal((await remote({})).body,"changed on phone");
+  console.log("PASS: offline and expired session preserve drafts, second-device conflict preserves both edits");
   assert.deepEqual(errors,[]);
   console.log("PASS: tab-only reset, transfer to sync, reload, member isolation and admin visibility");
 }finally{await b.close();db.close()}
