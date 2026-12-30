@@ -111,7 +111,7 @@ function activityLog(d) {
       <div><small>Guided</small><strong>${clockLabel(work)}</strong></div>
       <div><small>Rest</small><strong>${clockLabel(rest)}</strong></div>
     </div>
-    <small>${work ? "Guided time included automatically." : "Start a guided workout to log time automatically."}${checked ? " Includes " + checked + " min checked off manually." : ""}</small>
+    <small>${work ? "Guided time included." : "Guided workouts log time automatically."}${checked ? " Includes " + checked + " min checked off manually." : ""}</small>
     <details class="otherActivity"><summary>${d.extra ? d.extra + " extra min · Edit" : "Add other activity"}</summary>
       <form class="field" id="minutesForm"><label>Extra minutes<input id="extraMinutes" type="number" min="0" max="600" required value="${d.extra || 0}" aria-label="Additional active minutes outside the workout"></label><button class="secondary" type="submit">Save</button></form>
     </details>
@@ -153,6 +153,15 @@ function coachText(m) {
     .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
     .replace(/(^|\s)\*([^*\n]+)\*(?=\s|[.,!?]|$)/g, "$1<em>$2</em>");
 }
+// Read at render time because a Cloud account can enable sync after startup.
+function saveDestination() {
+  if (typeof cloudAI === "undefined")
+    return {status:"Saved on PC", journal:"Saved on your PC."};
+  return synced
+    ? {status:"Synced", journal:"Encrypted and synced to your account."}
+    : {status:"Saved in this tab", journal:"Only in this tab. Reloading clears entries."};
+}
+
 // Share the same edition-specific answers between Help and local chat.
 function coachSource() {
   if (aiBlock() || state.profile.mode !== "ai" || !state.profile.model) return "Offline";
@@ -211,12 +220,31 @@ function coachUtilities() {
       ? state.profile.model || "Local AI"
       : "Offline mode";
   return `<div class="coachTools"><details class="coachContext"><summary>${esc(model)} · Details</summary><p>${esc(styleText(state.profile))}</p>
- <p>${esc(routineText(getDay().plan))}</p>${memoryPanel()}<p>Auto offers coaching and optional previews. Chat gives plain replies. Workout previews a routine.</p></details>${messages.length && !busy ? '<button class="link" data-act="clear-chat">New chat</button>' : ""}</div>${reportPicker()}`;
+ <p>${esc(routineText(getDay().plan))}</p>${memoryPanel()}<p>Auto adapts to your request. Chat replies only. Workout previews a plan.</p></details>${messages.length && !busy ? '<button class="link" data-act="clear-chat">New chat</button>' : ""}</div>${reportPicker()}`;
 }
+function conversationBubbles(blocked) {
+  if (!messages.length) {
+    if (blocked) return "";
+    const greeting = state.profile.mode === "ai" ? "How are you feeling today?" : "Open chat requires AI.";
+    return `<div class="bubble">${greeting}</div>`;
+  }
+  return messages.map((message, i) => {
+    const user = message.role === "user";
+    const remember = user && state.personal?.enabled
+      ? `<button class="remember" data-remember="${i}">Remember</button>` : "";
+    return `<div class="bubble ${user ? "user" : ""}">${coachText(message)}${remember}${companionExtras(message, i)}</div>`;
+  }).join("");
+}
+
 function renderCoach() {
-  return `${aiBlock()?"":state.profile.mode === "offline" ? '<button class="primary" data-act="enable-chat">Turn on local AI</button>' : !state.profile.model ? '<button class="primary" data-act="settings">Choose a model</button>' : ""}<small role="status" id="chatHint" hidden></small>
- ${aiBlock()?'<p class="tip" role="status">'+esc(aiBlock())+'</p>':""}<div id="chatLog" role="log">${messages.length ? messages.map((m, i) => `<div class="bubble ${m.role === "user" ? "user" : ""}">${coachText(m)}${m.role === "user" && state.personal?.enabled ? `<button class="remember" data-remember="${i}">Remember</button>` : ""}${companionExtras(m, i)}</div>`).join("") : aiBlock() ? "" : state.profile.mode === "ai" ? '<div class="bubble">How are you feeling about training today?</div>' : '<div class="bubble">Open chat requires local AI.</div>'}
- ${busy ? '<div class="bubble thinking" role="status"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>Thinking…<small>You can minimize this chat.</small></div>' : ""}</div>
+  const blocked = aiBlock();
+  const enable = blocked ? "" : state.profile.mode === "offline"
+    ? '<button class="primary" data-act="enable-chat">Turn on AI</button>'
+    : state.profile.model ? "" : '<button class="primary" data-act="settings">Choose a model</button>';
+  return `${enable}<small role="status" id="chatHint" hidden></small>
+ ${blocked ? '<p class="tip" role="status">' + esc(blocked) + '</p>' : ""}
+ <div id="chatLog" role="log">${conversationBubbles(blocked)}
+ ${busy ? '<div class="bubble thinking" role="status"><span class="typing" aria-hidden="true"><i></i><i></i><i></i></span>Thinking…</div>' : ""}</div>
  ${schedulePreview()}
  ${proposal ? `<div class="proposal"><h3>Suggested routine</h3>${scopeLabel()}<ul>${proposal.length ? proposal.map((x) => `<li><button class="link" data-guide="${x.id}" data-tempo="${x.tempo || "normal"}">${esc(catalog[x.id].name)}</button> · ${dose(x)}${previewLoad(x)}${x.tempo === "slow" ? " · slow" : x.tempo === "pause" ? " · pause" : ""}</li>`).join("") : "<li>Rest day</li>"}</ul><p>Replacing this routine clears its checkmarks and weights.</p><div class="chips">${pendingStyle?.scope === "weeks" ? "" : '<button class="primary" data-act="apply">' + (pendingStyle?.scope === "save" ? "Apply & update Profile" : "Apply to this day") + "</button>"}${(!pendingStyle || pendingStyle.scope === "weeks") && selected >= today() && !/pain|injur|dizz|chest (?:pressure|tight|hurt|ache|discomfort)|faint|breathless|sick/i.test(messages.filter((m) => !m.chat && m.role === "user").at(-1)?.text || "") ? '<button class="secondary" data-act="replan">Review coming weeks</button>' : ""}<button class="secondary" data-act="dismiss">Dismiss</button></div></div>` : ""}
  ${

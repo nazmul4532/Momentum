@@ -158,7 +158,9 @@ function memoryPanel() {
        `<div class="history-row"><span>${catalog[id].name}</span><b>${kg} kg</b></div>`,
    )
    .join("")}
- <p>Manage report access in ${buddyName()}’s preferences. Journal entries stay private.</p></section>`;
+ <p>${typeof cloudAI === "undefined"
+   ? "Manage reports in " + buddyName() + "’s settings. Journals stay private."
+   : "AI receives your request, buddy name and training preferences. Reports and journals stay private."}</p></section>`;
 }
 document.addEventListener("click", (e) => {
   const { effort } = e.target.dataset;

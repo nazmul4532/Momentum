@@ -79,15 +79,33 @@ function trackingPanel(p) {
  <div class="quickHabits">${p.tracks.map((t,i)=>`<button class="secondary" data-hit="${i}" aria-pressed="${!!t.hits[day]}">${t.hits[day]?"✓ ":""}${esc(t.name)}</button>`).join("")}</div>
  ${p.tracks.length<16?`<form id="newTrack"><label>Quick add<input required maxlength="64" name="title" placeholder="Read for 10 minutes"></label><button class="primary">Add habit</button></form>`:""}`;
 }
+function settingToggle(name, checked, title, hint = "") {
+  const caption = hint ? `<b>${esc(title)}</b><small>${esc(hint)}</small>` : esc(title);
+  return `<label class="toggleRow"><span>${caption}</span>
+    <input type="checkbox" name="${esc(name)}" ${checked ? "checked" : ""}></label>`;
+}
+
+function memorySettings(p) {
+  const entries = p.notes.map((text, i) =>
+    `<div class="memoryRow"><span>${esc(text)}</span><button class="link" data-forget="${i}">Forget</button></div>`
+  ).join("");
+  const form = p.enabled && p.notes.length < 12 ? `
+    <form id="newMemory"><label>New memory · ${p.notes.length}/12
+      <textarea name="memory" maxlength="160" required placeholder="I like short explanations."></textarea>
+    </label><button class="primary">Save memory</button></form>` : "";
+  return `<label class="inlineChoice"><input type="checkbox" id="useNotes" ${p.enabled ? "checked" : ""}>Use saved memories</label>
+    <small>AI receives enabled memories. Avoid sensitive details.</small>
+    ${entries}${form}
+    ${p.enabled || p.notes.length ? "<small>Turning off memory keeps notes. Turning it off or forgetting a note clears chat and previews. Backups may retain copies.</small>" : ""}`;
+}
+
 function buddyPanel(p) {
-  return `<label>${buddyName()} · Personality<select id="companionTone">${tones.map((t) => `<option ${p.tone === t ? "selected" : ""}>${t}</option>`).join("")}</select></label>
-<p>${{ Warm: "Encouraging and friendly.", Playful: "Cat jokes and lighthearted encouragement.", Direct: "Brief answers and practical next steps.", Calm: "Gentle, patient and low pressure." }[p.tone]}</p>
-<label class="inlineChoice"><input type="checkbox" id="useNotes" ${p.enabled ? "checked" : ""}>Use saved memories</label>
-<small>${buddyName()} uses memories you save. Turning this off keeps them for later. Avoid sensitive details.</small>
-${p.notes.map((text, i) => `<div class="memoryRow"><span>${esc(text)}</span><button class="link" data-forget="${i}">Forget</button></div>`).join("")}
-${p.enabled && p.notes.length < 12 ? `<form id="newMemory"><label>New memory · ${p.notes.length}/12<textarea name="memory" maxlength="160" required placeholder="I prefer short explanations with examples."></textarea></label><button class="primary">Save memory</button></form>` : ""}
-<small>Forgetting or disabling memory clears chat and previews. Older backups may retain notes.</small>
-${reportPreferences(p)}`;
+  const descriptions = {Warm:"Friendly and encouraging", Playful:"Lighthearted, with cat jokes", Direct:"Brief, practical advice", Calm:"Gentle and patient"};
+  const options = tones.map(t =>
+    `<option value="${t}" ${p.tone === t ? "selected" : ""}>${t} · ${descriptions[t]}</option>`
+  ).join("");
+  return `<label>${buddyName()} · Personality<select id="companionTone">${options}</select></label>
+    ${memorySettings(p)}${reportPreferences(p)}`;
 }
 // Only explicit choices are saved. Closing the welcome step keeps existing settings.
 function welcomePrivacy() {
@@ -102,14 +120,16 @@ function welcomePrivacy() {
   d.innerHTML = `<form>
     <header><small>YOUR PRIVACY</small><h2 id="privacyTitle">What can ${buddyName()} use?</h2></header>
     <div class="privacyBody">
-    <p>Reports are calculated on your device. Your weight and journal entries stay out of automatic AI prompts.</p>
-    <label class="toggleRow"><span><b>Personalize ${buddyName()}</b><small>Show weight trends locally and let local AI chat use enabled goal names and today’s energy.</small></span><input type="checkbox" name="personalize" ${p.weightReports && p.chatContext ? "checked" : ""}></label>
+    <p>Weight and journal entries stay out of automatic AI prompts.</p>
+    ${settingToggle("personalize", p.weightReports && p.chatContext, "Personalize " + buddyLabel(),
+      "Show local weight trends. Share enabled goal names and today’s energy with AI.")}
     <details class="privacyDetails"><summary>Choose separately</summary>
-    <label class="toggleRow"><span>Local weight reports</span><input type="checkbox" name="weightReports" ${p.weightReports ? "checked" : ""}></label>
-    <label class="toggleRow"><span>Goals and energy in local AI chat</span><input type="checkbox" name="chatContext" ${p.chatContext ? "checked" : ""}></label></details>
-    <label class="toggleRow"><span><b>Daily reminder</b><small>Group check-ins, workouts, habits and a Sunday recap. Customize in Reminders.</small></span><input type="checkbox" name="daily" ${p.remind ? "checked" : ""}></label>
+      ${settingToggle("weightReports", p.weightReports, "Local weight reports")}
+      ${settingToggle("chatContext", p.chatContext, "Goals and energy in AI chat")}
+    </details>
+    ${settingToggle("daily", p.remind, "Daily reminder", "Check-ins, workouts, habits and a Sunday recap.")}
     <label id="welcomeTime" ${p.remind ? "" : "hidden"}>Local time <input type="time" name="time" required value="${p.remind || "19:00"}"></label>
-    <p>${buddyName()} uses recent training. Review these choices anytime in ${buddyName()} → Preferences.</p>
+    <p>Plans use recent training. Change these choices in Settings.</p>
     </div>
     <footer><button type="button" class="secondary" id="privacySkip">Keep current settings</button><button class="primary">Save choices</button></footer></form>`;
   const form = d.querySelector("form");
@@ -170,16 +190,16 @@ function reminderPanel(p) {
     sessionStorage.getItem("momentumNotify") === String(identity.expires) &&
     window.Notification?.permission === "granted";
   return `<form id="newReminder">
- <details class="reportPrefs"><summary>Customize reminder topics</summary>
+ <details class="reportPrefs"><summary>Reminder topics</summary>
  ${reminderTopics.map(([key, label]) => `<label class="inlineChoice"><input type="checkbox" name="topic" value="${key}" ${!p.remind || p.topics.includes(key) ? "checked" : ""}>${label}</label>`).join("")}</details>
  <label>Local time<input name="time" type="time" value="${p.remind || "19:00"}" required></label>
  <button class="primary">${p.remind ? "Save reminders" : "Enable reminders"}</button></form>
- <small>Only pending items appear. Keep Momentum open and signed in. Background alerts may be delayed.</small>
+ <small>Stay signed in with Momentum open. Background alerts may be delayed.</small>
  ${
    p.remind
      ? `<button id="notifyHere" class="secondary">${systemOn ? "Mute browser alerts" : "Allow browser alerts"}</button>
  <button id="scheduleFile" class="secondary">Download calendar reminder</button>
- <small>Browser alerts are for this session. Calendar events repeat daily, even after you check in. Manage them in your calendar.</small>
+ <small>Browser alerts last this session. Calendar reminders repeat daily until you remove them.</small>
  <button id="stopReminder" class="link">Turn off reminders</button>`
      : ""
  }
@@ -218,7 +238,7 @@ async function savePersonal(page) {
   const feedback = el("personalStatus");
   feedback.textContent = "Saving…";
   feedback.textContent = (await flush())
-    ? "Saved on PC"
+    ? saveDestination().status
     : "Unsaved · check connection or reload after resolving a conflict";
 }
 
