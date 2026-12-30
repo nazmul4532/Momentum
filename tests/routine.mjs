@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 
 export async function checkRoutine(page) {
+  const flame = page.locator(".dailyFlame");
+  const recovery = page.locator("#recovery");
+  const previous = await flame.innerText();
+  if (await recovery.count() && !(await recovery.isChecked())) {
+    await recovery.evaluate(input=>input.click());
+    assert(await flame.evaluate(b=>b.classList.contains("lit")));
+    await recovery.evaluate(input=>input.click());
+    assert.equal(await flame.innerText(),previous);
+  }
   const chosen = await page.locator(".day.selected").getAttribute("data-date");
   await page.locator(".day").filter({hasText:"Mon"}).first().click();
   const toggle = page.locator('#workout [data-act="routine-list"]');
@@ -21,6 +30,9 @@ export async function checkRoutine(page) {
         await page.waitForSelector("#catStudio[open]",{state:"detached"});
         assert.equal(await page.locator("#companion[open]").count(),0);
       } else await page.click("#catStudio .close");
+      await page.click(".hero .dailyFlame");
+      assert.equal(await page.locator("#achievementGallery[open] .dayTrail span").count(),7);
+      await page.click("#achievementGallery .close");
       await page.click(".milestones [data-awards]");
       const gallery=page.locator("#achievementGallery[open]");
       assert.equal(await gallery.locator(".badgeSeries").count(),12);

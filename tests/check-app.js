@@ -448,6 +448,16 @@ run(`(()=>{
  check(progressFor().awards.length===72);
  check(new Set(progressFor().awards.map(a=>a[1])).size===72);
  check(badgeShelf(progressFor()).split('class="badgeSeries"').length===13);
+ const sampleDays={personal:{energy:{"2026-12-31":"High","2027-01-01":"Low"}},days:{
+   "2027-01-01":{recovery:true,plan:[]}, "2027-01-02":{plan:[{done:true}]},
+   "2027-01-03":{plan:[{done:false}]}, "2027-01-05":{recovery:true,plan:[]}
+ }};
+ check(dailyChain(sampleDays,"2027-01-02").active);
+ const pendingDay=dailyChain(sampleDays,"2027-01-03");
+ check(!pendingDay.active && pendingDay.current===3 && pendingDay.days.size===3);
+ check(dailyChain(sampleDays,"2027-01-04").current===0);
+ check(dailyChain(sampleDays,"2027-01-05").current===1 && dailyChain(sampleDays,"2027-01-05").best===3);
+ check(dailyChain({days:{}}).current===0);
  const rolls=["2026-12-23","2026-12-24","2026-12-30","2027-01-05"];
  const openWeek=weekChain(rolls,"2027-01-11","Monday");
  check(openWeek.current===3 && openWeek.best===3 && !openWeek.recent.at(-1).done);

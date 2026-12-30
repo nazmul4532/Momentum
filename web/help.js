@@ -80,7 +80,7 @@ function guideSections(cloud) {
       ["weight","Where did the Weight tab go?",
         "In My profile → Weight tracking, turn on Show Weight tab. Log a weigh-in, change the chart range or select a point. Hiding the tab keeps your records."],
       ["badges","Will a rest day break my streak?",
-        "The streak is weekly. Complete a workout each week to keep it going. Choose Achievements → View all on Today or Progress for all badge targets. A scheduled workout alone does not count."],
+        "Tap the flame on Today to see your streak and best run. Finish a workout, log recovery or record your energy to count the day. A day without a log resets the daily streak. Your weekly streak only needs one finished workout per week."],
       ["reminders","Why didn’t I get a reminder?",
         "Check My profile → Reminders, local time and browser notification permission on this device. Keep Momentum open and signed in. Check your device’s focus or battery settings if alerts are delayed."],
     ]],

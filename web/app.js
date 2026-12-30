@@ -546,6 +546,7 @@ document.addEventListener("change", async (e) => {
     return swapVariation(+t.dataset.swap, t.value);
   if (t.id === "recovery") {
     writeDay().recovery = t.checked;
+    refreshStreak(true);
     persist();
   }
   if (t.dataset.kg !== undefined) {

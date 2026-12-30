@@ -188,6 +188,10 @@ On the owner PC, open **Admin → Local AI → Pause AI**. This stops the manage
 
 Three consecutive worker availability failures or confirmed CPU-only model completions switch the Windows host and connected sessions to offline tools for five minutes. Invalid user input and busy responses do not trigger this. After the wait, one incoming AI request can test recovery. A failed test starts another wait. No polling loads the model. Manual owner pause always wins. The cooldown lives in memory and does not change your saved model or preferences. Cached tabs learn about availability on their next successful sync or AI response. CPU-only detection depends on Ollama reporting zero VRAM for the requested model.
 
+### Daily streak
+
+Tap the flame on **Today** to see your last seven days and personal best. Finish a workout, log recovery or choose an energy level in Daily check-in. Each date counts once. The flame turns orange when today counts. A gray flame means today is still open. A full missed day resets the daily count. Browsing another date keeps the counter anchored to today.
+
 ### Weekly streak and tier badges
 
 Open your companion or **Progress** to see the last six weeks, current streak and personal best. Finish one workout per week to keep the streak going. A week in progress stays open. A full missed week ends the current streak while your best stays on record. Changing your week start regroups your existing logs.
