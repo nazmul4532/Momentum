@@ -6,10 +6,14 @@ export async function checkJournal(page) {
   const settings=page.locator("#personalPanel");
   assert(await settings.locator("#companionTone").isVisible());
   assert(await settings.locator("#useNotes").isVisible());
+  assert.deepEqual(await settings.locator("#companionTone option").evaluateAll(items=>items.map(o=>o.value)),
+    ["Warm","Playful","Direct","Calm"]);
+  assert.equal(await settings.locator("[data-permission]").count(),5);
   const viewport=page.viewportSize();
   await settings.locator(".reportPrefs summary").click();
   for (const width of [320,480,1280]) {
     await page.setViewportSize({width,height:720});
+    assert(await settings.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
     const choice=settings.locator('[data-permission="chatContext"]');
     const box=await choice.boundingBox();
     const label=await choice.locator("..").locator("span").boundingBox();
@@ -63,6 +67,8 @@ export async function checkJournal(page) {
   assert.equal(await page.locator("dialog[open]").count(),0);
   assert(await page.locator("#pageText").evaluate(e=>e.readOnly));
   await page.click("#pageArchive");
+  const cloud=await page.locator("body[data-member]").count();
+  assert.match(await page.innerText("#savedDays"),cloud ? /Encrypted and synced/ : /Saved on your PC/);
   await page.locator("#pageList button").first().click();
   await page.waitForSelector("#pageText:enabled");
   for(const [width,height] of [[320,650],[390,800],[740,360],[812,375],[1280,760],[1920,1080]]){

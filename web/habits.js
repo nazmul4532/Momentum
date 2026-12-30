@@ -95,7 +95,7 @@ function setupHabits() {
     const ok = await flush();
     if (n === saveId)
       el("habitStatus").textContent = ok
-        ? "Saved on PC"
+        ? saveDestination().status
         : "Unsaved · check your connection";
   }
   function edit(i) {

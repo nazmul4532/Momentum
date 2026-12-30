@@ -625,38 +625,20 @@ function renderReport(report) {
   );
 }
 function reportPreferences(p) {
-  return (
-    '<details class="reportPrefs"><summary>What ' + buddyName() + ' can see</summary><small>Local reports stay out of AI prompts.</small>' +
-    [
-      ["history", "Long-term workout reports"],
-      ["weightReports", "Body weight reports"],
-      ["habitReports", "Habit reports"],
-      ["energyReports", "Energy check-ins"],
-      [
-        "chatContext",
-        "Share enabled goal names and today’s energy",
-      ],
-    ]
-      .map(
-        ([key, label]) =>
-          (key === "chatContext" ? "<strong>AI chat</strong>" : "") +
-          '<label class="inlineChoice"><input type="checkbox" data-permission="' +
-          key +
-          '" ' +
-          ((
-            ["weightReports", "chatContext"].includes(key)
-              ? p[key] === true
-              : p[key] !== false
-          )
-            ? "checked"
-            : "") +
-          "><span>" +
-          label +
-          "</span></label>",
-      )
-      .join("") +
-    "<small>Changing access clears chat and previews. Recent training still informs plans. Journals and other accounts stay private.</small></details>"
-  );
+  const access = reportAccess(p);
+  const choice = (key, label, checked) =>
+    `<label class="inlineChoice"><input type="checkbox" data-permission="${key}" ${checked ? "checked" : ""}><span>${label}</span></label>`;
+  return `<details class="reportPrefs">
+    <summary>What ${buddyName()} can see</summary>
+    <small>Local reports stay out of AI prompts.</small>
+    ${choice("history", "Workout history", access.history)}
+    ${choice("weightReports", "Weight trends", access.weight)}
+    ${choice("habitReports", "Habit reports", access.habits)}
+    ${choice("energyReports", "Energy check-ins", access.energy)}
+    <strong>AI chat</strong>
+    ${choice("chatContext", "Share enabled goal names and today’s energy", p.chatContext === true)}
+    <small>Changes clear chat and previews. Plans still use recent training. Journals stay private.</small>
+  </details>`;
 }
 function reportPicker() {
   return (

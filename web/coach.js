@@ -162,7 +162,7 @@ function offlineAnswer(t) {
   }
   return {
     reply:
-      "Offline mode understands a few common adjustments: a shorter session, easier workout, walking, cycling, bodyweight only or a rest day. Enable local AI in Profile for more flexible conversation.",
+      "Try a shorter or easier workout, walking, cycling, bodyweight or rest. Enable AI in Profile for chat.",
     plan: null,
   };
 }
@@ -383,7 +383,7 @@ async function askCompanion(text, plain = false) {
       aiBlock() ||
       (state.profile.mode === "ai"
         ? "Select a local model to chat."
-        : "Turn on local AI to chat. Your draft is ready.");
+        : "Enable AI to chat. Draft kept.");
     $("#coachStream").scrollTop = 0;
     return;
   }

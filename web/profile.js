@@ -218,7 +218,7 @@ function profileNameFields(p) {
     (legacy ? '<small>Current display name · ' + esc(legacy) + '</small>' : "") +
     '<div>' + field("firstName","First name","given-name",40) + field("lastName","Last name","family-name",40) +
     '</div>' + field("nickname","Nickname","nickname",18) +
-    '<small>We show your nickname or first name in the menu. Your sign-in stays the same.</small></fieldset>';
+    '<small>Your menu shows your nickname or first name. Sign-in won’t change.</small></fieldset>';
 }
 function openProfile(first = false, inventory = null) {
   const box = el("customProfile"),
@@ -227,31 +227,29 @@ function openProfile(first = false, inventory = null) {
     `<fieldset><legend>${label}</legend><div class="choiceGrid">${options.map((v) => `<label><input type="radio" name="${name}" value="${v}" ${p[name] === v ? "checked" : ""}><span>${v}</span></label>`).join("")}</div></fieldset>`;
   const multi = (name, label, options, chosen) =>
     `<fieldset><legend>${label}</legend><div class="choiceGrid multiChoice">${options.map((v) => `<label><input type="checkbox" name="${name}" value="${v}" ${chosen.includes(v) ? "checked" : ""}><span>${v}</span></label>`).join("")}</div></fieldset>`;
-  const toggle = (name, title, detail) =>
-    `<label class="toggleRow"><span><b>${title}</b><small>${detail}</small></span><input type="checkbox" name="${name}" ${p[name] ? "checked" : ""}></label>`;
   const volume = (name, title) =>
     `<label class="soundRow">${title}<output>${p[name]}%</output><input type="range" min="0" max="100" name="${name}" value="${p[name]}"></label>`;
   box.innerHTML = `<form id="preferencesForm"><header><div><small>${first ? "WELCOME TO MOMENTUM" : "MY PROFILE"}</small><h2 id="profileTitle">${first ? "How do you like to train?" : "Edit profile"}</h2></div><button type="button" class="close" aria-label="Close" data-cancel>×</button></header>
  <div class="profileBody">
  ${inventory === null ? profileNameFields(p) : ""}
- <p>${first ? "Choose any that apply." : "New plans only. Saved workouts won’t change."}</p>
+ <p>${first ? "Choose any that apply." : "Saved workouts won’t change."}</p>
  ${multi("equipment", "Available equipment", equipmentOptions, p.equipment)}
  <label id="rackField">Dumbbells · kg per hand
    <input type="text" autocomplete="off" maxlength="240" name="dumbbellKg" placeholder="e.g. 2.5, 5, 7.5" value="${(inventory ?? p.dumbbellKg ?? []).join(", ")}">
-   <small>List each size once. AI receives these sizes with training preferences. Leave blank to clear.</small>
+   <small>AI sees these sizes. Leave blank to clear.</small>
  </label>
  <small id="gearHint" aria-live="polite"></small>
  ${multi("focuses", "Workout interests", focusOptions, p.focuses)}
  <small id="focusHint" aria-live="polite"></small>
- ${first && !state.personal?.hideWeight && !Object.keys(state.weights || {}).length ? '<label class="profileNameField">Body weight · kg (optional)<input name="initialKg" type="number" inputmode="decimal" step="0.1" min="0.1" max="999" placeholder="Log a first weigh-in"><small>For your Weight chart. You can add it later.</small></label>' : ""}
- ${toggle("quiet", "No jumping", "Includes cardio days.")}
+ ${first && !state.personal?.hideWeight && !Object.keys(state.weights || {}).length ? '<label class="profileNameField">Body weight · kg (optional)<input name="initialKg" type="number" inputmode="decimal" step="0.1" min="0.1" max="999" placeholder="Log a first weigh-in"><small>You can add this later.</small></label>' : ""}
+ ${settingToggle("quiet", p.quiet, "No jumping", "Includes cardio days.")}
  ${
    first
      ? ""
      : `<label class="toggleRow"><b>Rest between sets</b><select name="restSeconds">${[30, 45, 60, 90, 120].map((n) => `<option value="${n}" ${p.restSeconds === n ? "selected" : ""}>${n} sec</option>`).join("")}</select></label>
  ${tiles("theme", "Appearance", themes)}
- ${toggle("still", "Reduce motion", "Skip celebrations and interface animations.")}
- ${toggle("awake", "Keep screen awake", "During workouts on supported devices.")}
+ ${settingToggle("still", p.still, "Reduce motion", "Skip celebrations and transitions.")}
+ ${settingToggle("awake", p.awake, "Keep screen awake", "During workouts on supported devices.")}
  <fieldset><legend>Sound</legend>${volume("musicLevel", "Music")}${volume("cueLevel", "Timer chime")}<button type="button" class="secondary" data-preview>Test chime</button></fieldset>`
  }
  </div><footer><button type="button" data-cancel class="secondary">${first ? "Skip for now" : "Cancel"}</button><button class="primary">${first ? "Save & continue" : "Save preferences"}</button></footer></form>`;

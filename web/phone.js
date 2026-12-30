@@ -59,7 +59,7 @@ async function syncJournal() {
         if (line) line.textContent = checkpointText();
       }
       revision = result.revision;
-      saveStatus("Saved on PC");
+      saveStatus(saveDestination().status);
     } while (dirty);
   } catch (err) {
     if (err.status === 409) {

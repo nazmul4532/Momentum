@@ -42,13 +42,8 @@ for module in modules:
     text = web(module+".js")
     if module == "studio":
         menu = web("phone.js")
-        sync = menu[:menu.index('async function phoneLink(')].replace('}, 6000);','}, 120000);').replace('saveStatus("Saved on PC");','saveStatus(synced ? "Synced" : "This tab only");').replace('reconnect to PC','check connection').replace('PC disconnected','Sync unavailable')
+        sync = menu[:menu.index('async function phoneLink(')].replace('}, 6000);','}, 120000);').replace('reconnect to PC','check connection').replace('PC disconnected','Sync unavailable')
         text += "\n"+sync+"\n"+menu[menu.index("async function signOut("):]
-    if module == "diary":
-        text=text.replace('"Saved on PC"', '(synced ? "Synced" : "Saved in this tab")').replace("on the PC","in the cloud").replace("Autosaved to your account in the cloud.",'$'+'{synced?"Encrypted and synced to your cloud account.":"Stored only in this tab."}')
-    if module == "personal":
-        text=text.replace("${buddyName()} uses memories you save.","AI receives enabled memories.").replace("${buddyName()} uses recent training.","Your workouts inform the built-in planner.")
-
     if module == "training":
         text = text.replace("...profileNames(p),", "...profileNames(p), gpuFallback: p.gpuFallback === true, hostChoice: ['yes','no'].includes(p.hostChoice)?p.hostChoice:'',")
         text = text.replace('model: "",\n      mode: "offline"', 'model: cloudAI?"AI":"",\n      mode: cloudAI?"ai":"offline"')
@@ -59,9 +54,8 @@ for module in modules:
         text = text.replace('    !!aiBlock() ||\n    state.profile.mode === "offline" ||','    safe || feedback ||\n    state.profile.mode === "offline" ||')
     if module == "app":
         text = text.replace('$("#adminTab").hidden = typeof ownerPC === "undefined" || !ownerPC;', '$("#adminTab").hidden = document.body.dataset.admin !== "yes";')
-    text = text.replace("Manage report access in ${buddyName()}’s preferences. Journal entries stay private.","AI receives your request, buddy name and training preferences. Reports and journal entries stay out of the prompt.")
     text = text.replace("Your private Journal stays separate. ","").replace("Select a local model to chat.","Enable AI to chat.")
-    parts.append(text.replace("Local AI (Ollama)","AI").replace("local AI","AI").replace("Local AI","AI").replace('"Saved on PC"','(synced?"Synced":"Saved in this tab")'))
+    parts.append(text.replace("Local AI (Ollama)","AI").replace("local AI","AI").replace("Local AI","AI"))
 parts.append("""installCloudUI();
 })().catch(error=>{
  const gate=document.getElementById("gate");

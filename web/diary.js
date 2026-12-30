@@ -92,7 +92,7 @@ const journalPage = (() => {
           days.sort().reverse();
           archive();
         }
-        status(changed() ? "Unsaved changes" : "Saved on PC");
+        status(changed() ? "Unsaved changes" : saveDestination().status);
         return true;
       })
       .catch((err) => {
@@ -149,7 +149,7 @@ const journalPage = (() => {
       entry().scrollTop = 0;
       entry().disabled = false;
       archive();
-      status(version ? "Saved on PC" : "A fresh page");
+      status(version ? saveDestination().status : "A fresh page");
       pageRoot.scrollTop = 0;
     } catch (err) {
       if (!current()) return;
@@ -201,7 +201,7 @@ const journalPage = (() => {
     </div>
     <textarea autocomplete="off" spellcheck="false" autocorrect="off" maxlength="20000" id="pageText" aria-label="Private journal entry" placeholder="${prompts[prompt]}" disabled></textarea>
     <div class="pageInfo"><span id="pageStatus" role="status"></span><span id="wordCount"></span></div>
-    <p id="pageConflict" hidden>Copy your draft before discarding it to load the version on the PC.</p>
+    <p id="pageConflict" hidden>Copy your draft before loading the saved version.</p>
     <div class="pageActions">
       <button class="link" id="focusEntry" aria-label="Expand journal" title="Expand journal" aria-pressed="false">
         <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -216,7 +216,7 @@ const journalPage = (() => {
     </div>
     <dialog id="savedDays" aria-label="Saved days">
       <div class="modal-head"><h2>Saved days</h2><button class="close" aria-label="Close saved days">×</button></div>
-      <div id="pageList"></div><p>Autosaved to your account on the PC. Entries stay out of AI prompts and fitness exports.</p>
+      <div id="pageList"></div><p>${saveDestination().journal} Excluded from AI prompts and fitness exports.</p>
     </dialog>
     <dialog id="pageHistory" aria-label="Version history">
       <div class="modal-head"><h2>Version history</h2><button class="close" aria-label="Close history">×</button></div>
@@ -279,7 +279,7 @@ const journalPage = (() => {
       editing = false;
       baseline = original;
       showVersions();
-      status("Saved on PC");
+      status(saveDestination().status);
       update();
       el("pageEdit").focus();
     }

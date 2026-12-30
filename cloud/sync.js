@@ -47,11 +47,11 @@ async function chooseStorage() {
     return;
   }
   gate.innerHTML = `<section class="login"><img src="/buddy.svg" alt=""><div class="eyebrow">Momentum · Cloud</div><h1>Keep your progress?</h1>
- <p>Sync workouts, weight, preferences and journal entries across your devices. Momentum encrypts these records before storing them on Cloudflare.</p>
- <p>Journal entries stay out of AI prompts. AI receives your request, recent questions and the last AI reply, buddy name, training preferences and enabled context. You can turn AI off.</p>
+ <p>Sync workouts, weight, settings and journals across devices. Momentum encrypts them before storage on Cloudflare.</p>
+ <p>Optional AI uses your message, recent questions, last reply, buddy name, training preferences and enabled context. Journal entries stay private.</p>
  <button class="primary" id="saveCloud">Sync my progress</button>
  <button class="secondary" id="tabOnly">Use this tab only</button>
- <small>Tab-only progress disappears on reload. Your Personal account stays separate.</small></section>`;
+ <small>Reloading clears tab-only data. Personal stays separate.</small></section>`;
   synced = await new Promise((resolve) => {
     document.getElementById("saveCloud").onclick = () => resolve(true);
     document.getElementById("tabOnly").onclick = () => resolve(false);

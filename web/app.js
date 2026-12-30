@@ -619,7 +619,7 @@ document.addEventListener("submit", async (e) => {
     const ok = await flush();
     if (!noteDrafts.has(date) && getDay(date).note === value.trim()) {
       if (!ok) noteDrafts.set(date, value);
-      noteStatus(date, ok ? "Saved on PC" : "Unsaved · Retry");
+      noteStatus(date, ok ? saveDestination().status : "Unsaved · Retry");
     }
   }
   if (f.id === "settingsForm") {

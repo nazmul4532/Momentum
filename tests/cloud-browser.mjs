@@ -64,6 +64,7 @@ try{
   assert.equal(await p.inputValue("#note"),"");
   await p.fill("#note","private workout");
   await p.click("#noteForm button");
+  await p.waitForFunction(()=>document.querySelector("#noteStatus")?.textContent==="Saved in this tab");
   p.once("dialog",d=>d.accept());
   await p.click("#enableCloud");
   await p.waitForFunction(()=>document.querySelector("#cloudNotice").hidden);
