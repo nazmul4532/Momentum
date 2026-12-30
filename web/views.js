@@ -195,8 +195,11 @@ function saveDestination() {
 
 // Share the same edition-specific answers between Help and local chat.
 function coachSource() {
-  if (aiBlock() || state.profile.mode !== "ai" || !state.profile.model) return "Offline";
-  if (typeof cloudAI === "undefined") return "On PC";
+  if (state.profile.mode !== "ai") return "AI off";
+  if (aiBlock()) return "Paused";
+  if (!state.profile.model) return "Offline";
+  if (busy) return "Thinking";
+  if (typeof cloudAI === "undefined") return "AI on";
   if (gpuAvailable && localOnly) return "PC via Cloud";
   return gpuAvailable && state.profile.gpuFallback ? "Cloud + PC" : "Cloud AI";
 }
@@ -224,7 +227,7 @@ function conversationBubbles(blocked) {
 function renderCoach() {
   const blocked = aiBlock();
   const enable = blocked ? "" : state.profile.mode === "offline"
-    ? '<button class="primary" data-act="enable-chat">Turn on AI for chat</button>'
+    ? '<button class="secondary" data-personal="buddy" aria-haspopup="dialog">AI preferences</button>'
     : state.profile.model ? "" : '<button class="primary" data-act="settings">Choose a model</button>';
   return `${enable}<small role="status" id="chatHint" hidden></small>
  ${blocked ? '<p class="tip" role="status">' + esc(blocked) + '</p>' : ""}
@@ -276,7 +279,7 @@ function renderSettings() {
   return (
     profileCard() +
     `<div class="preferences"><section class="card setting"><h2>Personal goals</h2><form id="settingsForm"><label>Active minutes per day<input id="goal" type="number" min="5" max="120" required value="${p.goal}"></label><label>Strength sessions per week<input id="weekly" type="number" min="1" max="6" required value="${p.weekly}"></label>${weekStartControl("weekStart")}<button class="primary" type="submit">Save goals</button></form>${weightSettings()}</section>
- <section class="card setting"><h2>${buddyName()} · Workout companion</h2><label>Mode<select id="mode"><option value="offline" ${p.mode === "offline" ? "selected" : ""}>Offline mode</option><option value="ai" ${p.mode === "ai" ? "selected" : ""}>Local AI (Ollama)</option></select></label><label>Ollama model<select id="model"><option value="">Choose a model</option>${[...new Set([...models, ...(p.model ? [p.model] : [])])].map((m) => `<option value="${esc(m)}" ${m === p.model ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label><button class="secondary" data-act="refresh-models">Refresh models</button><p id="connectionStatus">${connected ? models.length + (models.length === 1 ? " model" : " models") : "No connection yet"}</p><p class="coachPrivacy">Chat runs locally. Voice dictation may use an external service.</p>
+ <section class="card setting"><h2>${buddyName()} · Workout companion</h2><button type="button" class="link" data-personal="buddy" aria-haspopup="dialog">AI preferences · ${state.profile.mode === "ai" ? "On" : "Off"}</button><label>Ollama model<select id="model"><option value="">Choose a model</option>${[...new Set([...models, ...(p.model ? [p.model] : [])])].map((m) => `<option value="${esc(m)}" ${m === p.model ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label><button class="secondary" data-act="refresh-models">Refresh models</button><p id="connectionStatus">${connected ? models.length + (models.length === 1 ? " model" : " models") : "No connection yet"}</p><p class="coachPrivacy">Chat runs locally. Voice dictation may use an external service.</p>
  ${typeof desktop !== "undefined" && desktop && models.length ? "<p>AI sleeps after 90 seconds idle.</p>" : '<details class="setupHelp"><summary>Set up local AI</summary><ol><li>Install <a href="https://ollama.com/download" target="_blank" rel="noopener">Ollama</a> on your PC.</li><li>Run <code>ollama pull qwen3.5:4b</code> in a terminal.</li><li>Refresh models and choose a local model.</li></ol></details>'}${qualityPanel()}</section>
  <section class="card setting"><h2>Your data</h2>${typeof ownerPC !== "undefined" && ownerPC ? '<p class="tip" id="backupHealth">' + esc(checkpointText()) + "</p>" : ""}<p>Edit on one device at a time. Exports include saved memories in plain text. Your journal stays out of exports and resets.</p><div class="actions"><button class="secondary" data-act="export">Export JSON backup</button><button class="secondary" data-act="import">Import backup</button><input type="file" id="importFile" accept="application/json,.json" hidden><button class="danger" data-act="erase">Reset fitness data</button></div></section></div>`
   );

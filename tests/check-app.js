@@ -263,7 +263,7 @@ console.log("PASS: cross-year schedules, specific dates, invalid ranges and part
 run("navigate('coach')");
 assert.match(
   document.querySelector("#chatSource").textContent,
-  /Offline/,
+  /AI off/,
 );
 assert.equal(run(`coachUtilities().split('data-prompt="Show my progress"').length`),2);
 assert.doesNotMatch(run("renderCoach()"),/Progress reports|coachContext|Details/);
@@ -273,6 +273,10 @@ for(const q of ["What is my weight limit for lifting?", "Can you check my workou
   assert.equal(run("helpReply("+JSON.stringify(q)+")"),"");
 assert.match(run("renderCoach()"),/data-prompt="Plan my week"/);
 assert.match(run("renderCoach()"),/data-prompt="Show wall push-ups"/);
+run("proposal=[item('walk',1,0,10)];schedule={version:requestVersion,anchor:selected};setBuddyAI(false)");
+assert.equal(run("proposal.length"),1);
+assert.equal(run("!!currentSchedule()"),true);
+run("schedule=null");
 run("proposal=[item('walk',1,0,10)];setDate('2026-12-29')");
 assert.equal(run("proposal"), null);
 console.log(

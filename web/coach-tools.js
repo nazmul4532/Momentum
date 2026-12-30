@@ -608,6 +608,12 @@ function syncAIAvailability(raw) {
       : Number(raw) > 0
         ? Date.now() + Number(raw) * 1000
         : 0;
+  if (aiPauseUntil && Number.isFinite(aiPauseUntil) && typeof window !== "undefined") {
+    const until = aiPauseUntil;
+    window.setTimeout(() => {
+      if (aiPauseUntil === until) syncAIAvailability("0");
+    }, Math.max(0, until - Date.now()));
+  }
   if (before !== !!aiPauseUntil && !busy) {
     if ($("#coachPanel")?.open) paintCoach();
     else if (typeof syncTools === "function") syncTools();

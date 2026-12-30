@@ -411,13 +411,6 @@ main {
     color: #f0eeff;
     border-radius: 13px;
   }
-  .sidebar #tools #power[aria-pressed="true"] {
-    background: #c4f7ed;
-    color: #191d39;
-  }
-  .sidebar #tools #power::before {
-    display: none;
-  }
   #userButton {
     padding: 5px;
     background: transparent;

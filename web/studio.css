@@ -112,10 +112,6 @@ a {
   margin-right: 13px;
   vertical-align: -2px;
 }
-#power[aria-pressed="true"]:before {
-  background: var(--lime);
-  border-color: #45624c;
-}
 #theme:before {
   background: linear-gradient(90deg, currentColor 50%, transparent 50%);
 }

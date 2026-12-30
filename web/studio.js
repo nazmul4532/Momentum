@@ -48,55 +48,10 @@ function syncTools() {
     notify(name + " replied");
   }
   if (!unread) delete button.dataset.announced;
-  if (typeof aiBlock === "function" && aiBlock()) {
-    el("power").textContent = "AI offline";
-    el("power").setAttribute("aria-pressed", "false");
-    el("power").title = aiBlock();
-    el("theme").textContent =
-      root.dataset.theme === "dark" ? "Light mode" : "Dark mode";
-    return;
-  }
-  const on = state.profile.mode === "ai";
-  el("power").textContent = on
-    ? busy
-      ? "AI busy"
-      : state.profile.model
-        ? "AI on"
-        : "AI setup"
-    : "AI off";
-  el("power").setAttribute("aria-pressed", on);
-  el("power").title = on
-    ? "Use " + name + " offline"
-    : "Enable local AI for " + name;
   el("theme").textContent =
     root.dataset.theme === "dark" ? "Light mode" : "Dark mode";
 }
-function switchAI(mode, keepPreview = false) {
-  state.profile.mode = mode;
-  if (!keepPreview || busy || mode !== "ai") {
-    proposal = null;
-    messages = [];
-    requestVersion++;
-    el("coachMode").value = "auto";
-  }
-  busy = false;
-  persist();
-  render();
-  if (mode === "ai") refreshModels();
-  else if (desktop && ownerPC)
-    api("/api/sleep", { method: "POST" }).catch(() =>
-      notify("Close the app to stop local AI."),
-    );
-}
-el("power").onclick = () => {
-  if (aiBlock()) return notify(aiBlock());
-  if (state.profile.mode === "ai" && !state.profile.model)
-    return navigate("settings");
-  const enable = state.profile.mode !== "ai";
-  switchAI(enable ? "ai" : "offline");
-  if (enable && !state.profile.model) navigate("settings");
-  notify(enable ? "Local AI selected" : buddyLabel() + " is offline");
-};
+
 el("theme").onclick = () => {
   root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
   state.profile.theme = root.dataset.theme === "dark" ? "Dark" : "Light";

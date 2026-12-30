@@ -132,6 +132,19 @@ export async function checkJournal(page) {
   await page.click('[data-explain="journal"]');
   assert.equal(await page.inputValue("#prompt"),"Unsent draft");
   assert.match(await page.innerText("#chatLog"),/stay out of automatic AI prompts/);
+  assert.equal(await page.locator("#power").count(),0);
+  const log = await page.innerText("#chatLog");
+  for (let i=0;i<2;i++) {
+    await page.click("#chatTools");
+    await page.click("#coachOptions [data-personal=buddy]");
+    const ai = settings.locator("#buddyAI");
+    const enabled = await ai.isChecked();
+    await ai.click();
+    assert.equal(await ai.isChecked(),!enabled);
+    await settings.locator(".close").click();
+    assert.equal(await page.inputValue("#prompt"),"Unsent draft");
+    assert.equal(await page.innerText("#chatLog"),log);
+  }
   await page.fill("#prompt","What are the AI limits?");
   await page.click("#chatForm button");
   assert.match(await page.innerText("#chatLog"),/40 AI attempts|host PC/);
