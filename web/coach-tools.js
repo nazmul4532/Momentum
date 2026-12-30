@@ -37,9 +37,9 @@ function coachDestinations() {
       });
     }
   }
-  if (typeof openBuddy === "function")
+  if (typeof openCatEditor === "function")
     options.set("Training buddy", {
-      path: "Today → Tap your cat",
+      path: "Today → Customize",
       description:
         "Your fitness cat is " +
         catLook(state.profile).cat +
@@ -55,7 +55,7 @@ function coachDestinations() {
           .map((c) => c.cat + " (" + c.coat + " " + c.markings + ")")
           .join(", ") +
         ".",
-      open: openBuddy,
+      open: openCatEditor,
     });
   return options;
 }

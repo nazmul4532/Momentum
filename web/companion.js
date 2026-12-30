@@ -137,10 +137,10 @@ function catArt(p, pet = false) {
 }
 function heroBuddy() {
   const p = progressFor();
-  return `<button class="buddy cat-button" data-buddy aria-label="${buddyName()} · Lv ${p.level} · Visit your training buddy">${catArt(p)}<span class="cat-tag">${buddyName()} · Lv ${p.level}</span></button>`;
+  return `<button class="buddy cat-button" data-custom-buddy aria-haspopup="dialog" aria-label="Customize buddy · ${buddyName()}">
+    ${catArt(p)}<span class="cat-tag"><span>${buddyName()}</span>Customize</span></button>`;
 }
-function journey() {
-  const p = progressFor();
+function journey(p = progressFor()) {
   return `<button data-buddy class="journey card"><span class="level-gem">${p.level}</span>
  <span class="level-track"><b>${stages[p.stage][1]}</b><span class="bar"><i style="width:${p.xp % 100}%"></i></span>
  <small>${p.xp} XP · ${100 - (p.xp % 100)} to level ${p.level + 1}</small></span><span class="trophy">★ ${p.earned}/${p.awards.length} <span>badges</span> ›</span></button>`;
@@ -212,8 +212,7 @@ function badgeShelf(p, compact = false) {
       `<article class="award ${won ? "won" : ""}">${tier === undefined ? medal(i, icon) : tierMedal(family, tier)}<div><b>${title}</b><small>${goal}</small><progress max="${total}" value="${Math.min(value, total)}" aria-label="${title}"></progress><small>${won ? "✓ Earned" : value + " / " + total}</small></div></article>`;
   const meter = streakMeter(p);
   if (compact)
-    return meter + '<div class="awards">' + sorted.slice(0,2).map(card).join("") +
-      '</div><button class="link collection" data-buddy>View all ' + sorted.length + " badges →</button>";
+    return meter + '<div class="awards">' + sorted.slice(0,2).map(card).join("") + '</div>';
   const groups = new Map();
   const classic = [];
   for (const entry of sorted) {
@@ -252,6 +251,21 @@ function buddyMessage() {
     return "You pedal. I’ll watch for squirrels.";
   return "Ready when you are. I’ve already done my morning stretch.";
 }
+function achievementPreview() {
+  const p = progressFor();
+  return `<div class="card-head achievementHead"><h2>Achievements</h2>
+    <button class="link" data-awards aria-haspopup="dialog" aria-label="View all ${p.awards.length} achievements">View all →</button></div>
+    ${journey(p)}${badgeShelf(p,true)}`;
+}
+function openAchievements() {
+  const p = progressFor(), box = el("achievementGallery");
+  box.innerHTML = `<div class="modal-head"><h2>Achievements</h2>
+    <button class="close" data-close aria-label="Close">×</button></div>
+    <p class="earnedSummary">${p.earned} of ${p.awards.length} earned · Level ${p.level} · ${p.xp} XP</p>
+    ${badgeShelf(p)}`;
+  box.showModal();
+  box.scrollTop = 0;
+}
 function openBuddy() {
   const p = progressFor(),
     dialog = el("companion");
@@ -259,7 +273,7 @@ function openBuddy() {
  <div class="den"><button aria-label="Pet ${buddyName()}" id="pet">${catArt(p)}</button><div><small>LEVEL ${p.level} · ${p.xp} XP</small><h2>${buddyName()}</h2><b>${stages[p.stage][1]}</b><p id="mew" role="status">${buddyMessage()}</p></div></div>
  <p>${p.workouts} workouts together · ${p.recovery} recovery check-ins. ${stages[p.stage + 1] ? "Next evolution at level " + stages[p.stage + 1][0] + "." : "Final evolution reached!"}</p>
  <button class="secondary" id="chooseCat">Customize buddy</button>
- <h3>Achievements · ${p.earned}/${p.awards.length}</h3>${badgeShelf(p)}
+ <button class="link collection" data-awards aria-haspopup="dialog">Achievements · ${p.earned}/${p.awards.length} →</button>
  <p>Each completed workout day earns 25 XP. Each recovery check-in earns 10 XP. Future days count when they arrive. There’s no penalty for breaks.</p>`;
   if (!dialog.open) {
     dialog.showModal();
@@ -298,5 +312,7 @@ function workoutReward() {
     .join(" · ");
 }
 document.addEventListener("click", (e) => {
-  if (e.target.closest("[data-buddy]")) openBuddy();
+  if (e.target.closest("[data-custom-buddy]")) openCatEditor();
+  else if (e.target.closest("[data-awards]")) openAchievements();
+  else if (e.target.closest("[data-buddy]")) openBuddy();
 });

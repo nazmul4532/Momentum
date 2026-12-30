@@ -226,7 +226,7 @@ function openCatEditor() {
     eyes: "Eyes",
     scarf: "Band / scarf",
   };
-  box.innerHTML = `<div class="modal-head"><h2 id="catTitle">Choose your buddy</h2><button class="close" data-close aria-label="Close">×</button></div>
+  box.innerHTML = `<div class="modal-head"><h2 id="catTitle">Customize buddy</h2><button class="close" data-close aria-label="Close">×</button></div>
  <form id="nameCat">
  <div class="catPreview"><img alt="" id="catPortrait"><label>Buddy name<input name="cat" maxlength="18" required autocomplete="off"></label></div>
  <div class="catChoices">${catPresets.map((c, i) => `<button type="button" class="secondary" data-look="${i}" aria-label="${c.cat}, ${c.coat} ${c.markings}"><img alt="" src="${catImage(c)}">${c.cat}</button>`).join("")}</div>
@@ -324,10 +324,10 @@ function openCatEditor() {
     persist();
     render();
     box.close();
-    openBuddy();
-    el("mew").textContent = (await flush())
-      ? c.cat + " is ready to train with you!"
-      : "Unsaved. Check your connection.";
+    if (el("companion").open) openBuddy();
+    if (el("personalPanel").open && el("personalPanel").dataset.page === "buddy") openPersonal("buddy");
+    const savedOK = await flush();
+    notify(savedOK ? "Buddy saved" : "Unsaved. Check your connection.");
   };
   box.showModal();
   box.scrollTop = 0;

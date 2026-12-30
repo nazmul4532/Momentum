@@ -104,7 +104,10 @@ function buddyPanel(p) {
   const options = tones.map(t =>
     `<option value="${t}" ${p.tone === t ? "selected" : ""}>${t} · ${descriptions[t]}</option>`
   ).join("");
-  return `<label>${buddyName()} · Personality<select id="companionTone">${options}</select></label>
+  return `<button type="button" class="buddyDesign" data-custom-buddy aria-haspopup="dialog">
+      <img src="${catImage(state.profile,false)}" width="48" height="48" alt="">
+      <span>Customize buddy</span><span aria-hidden="true">›</span></button>
+    <label>${buddyName()} · Personality<select id="companionTone">${options}</select></label>
     ${memorySettings(p)}${reportPreferences(p)}`;
 }
 // Only explicit choices are saved. Closing the welcome step keeps existing settings.

@@ -88,7 +88,7 @@ function renderToday() {
  <section class="card workoutNotes"><div class="card-head"><h2>Workout notes</h2></div>${workoutNoteForm(selected)}</section>
  ${activityLog(d)}
  </div><div class="stack day-overview">
- <div class="card milestones"><div class="card-head"><h2>Next milestone</h2></div>${journey()}${badgeShelf(progressFor(), true)}</div>${weekPanel()}</div></div>`;
+ <div class="card milestones">${achievementPreview()}</div>${weekPanel()}</div></div>`;
 }
 function workoutNoteForm(date, recap = false) {
   const id = recap ? "recapNote" : "note";
@@ -170,7 +170,7 @@ function renderHistory() {
   const sum = Math.floor(ks.reduce((total, k) => total + activeTime(getDay(k)), 0) / 60000),
     activeDays = ks.filter((k) => activeTime(getDay(k)) > 0).length,
     sessions = ks.filter((k) => isSession(getDay(k))).length;
-  return `<div class="stats">${stat("7-day movement", sum, "min", ratio(sum, state.profile.goal * 7), "Ending " + formatted(selected, { month: "short", day: "numeric" }))}${stat("7-day workouts", sessions, "sessions", ratio(sessions, 7), "Fully completed routines")}${stat("Active days", activeDays, "/ 7", ratio(activeDays, 7), "Any logged activity")}</div><section class="card"><div class="card-head"><div><h2>Daily minutes</h2></div></div><div class="history-bars">${ks.map((k, i) => `<div class="history-col"><b>${values[i]}</b><div class="track" title="${values[i]} minutes"><i style="height:${ratio(values[i], max)}%"></i></div><span>${formatted(k, { weekday: "short" })}</span></div>`).join("")}</div></section><div class="progress-extras">${weightCard()}<section class="card"><h2>Achievements</h2>${journey()}${badgeShelf(progressFor(), true)}</section></div><section class="card history-list"><h2>Workout history</h2><h3 class="elapsed">${timeLabel({ sessions: ks.flatMap((k) => getDay(k).sessions || []) })} tracked in 7 days, including rest</h3><div id="workoutDays">${workoutDays()}</div></section>`;
+  return `<div class="stats">${stat("7-day movement", sum, "min", ratio(sum, state.profile.goal * 7), "Ending " + formatted(selected, { month: "short", day: "numeric" }))}${stat("7-day workouts", sessions, "sessions", ratio(sessions, 7), "Fully completed routines")}${stat("Active days", activeDays, "/ 7", ratio(activeDays, 7), "Any logged activity")}</div><section class="card"><div class="card-head"><div><h2>Daily minutes</h2></div></div><div class="history-bars">${ks.map((k, i) => `<div class="history-col"><b>${values[i]}</b><div class="track" title="${values[i]} minutes"><i style="height:${ratio(values[i], max)}%"></i></div><span>${formatted(k, { weekday: "short" })}</span></div>`).join("")}</div></section><div class="progress-extras">${weightCard()}<section class="card">${achievementPreview()}</section></div><section class="card history-list"><h2>Workout history</h2><h3 class="elapsed">${timeLabel({ sessions: ks.flatMap((k) => getDay(k).sessions || []) })} tracked in 7 days, including rest</h3><div id="workoutDays">${workoutDays()}</div></section>`;
 }
 function coachPunctuation(text) {
   return text

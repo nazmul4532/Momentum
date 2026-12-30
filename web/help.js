@@ -4,8 +4,8 @@ function helpTopics() {
   const admin = cloud && gpuAvailable;
   return [
     ["privacy", "What does AI receive?", cloud
-      ? "Cloudflare receives your message, recent questions, the last AI reply, companion name and training preferences. Enabled memories and permitted goals or energy can also be included. " +
-        (admin ? "Your admin routing choice can also send this context to your PC through Cloudflare." : "If you allow backup processing, the site owner’s PC can receive and read the same context during outages. Change this in Chat tools when available.")
+      ? "The AI service receives your message, recent questions, the last AI reply, companion name and training preferences. Enabled memories and permitted goals or energy can also be included. " +
+        (admin ? "Your admin routing choice can also send this context to your PC." : "If you allow backup processing, the site owner’s PC can receive and read the same context during outages. Change this in Chat tools when available.")
       : "AI runs on the host PC. It can use recent chat, training preferences, workout context and enabled memories. Sharing goals and energy is optional."],
     ["journal", "Can my companion read my journal?",
       "Journal entries, earlier versions and weigh-ins stay out of automatic AI prompts. Anything you type or paste into chat is part of your message. Keep sensitive details out of chat."],
@@ -80,13 +80,13 @@ function guideSections(cloud) {
       ["weight","Where did the Weight tab go?",
         "In My profile → Weight tracking, turn on Show Weight tab. Log a weigh-in, change the chart range or select a point. Hiding the tab keeps your records."],
       ["badges","Will a rest day break my streak?",
-        "The streak is weekly. Complete a workout each week to keep it going. Open Progress for your history, XP, levels and badge targets. A scheduled workout alone does not count."],
+        "The streak is weekly. Complete a workout each week to keep it going. Choose Achievements → View all on Today or Progress for all badge targets. A scheduled workout alone does not count."],
       ["reminders","Why didn’t I get a reminder?",
         "Check My profile → Reminders, local time and browser notification permission on this device. Keep Momentum open and signed in. Check your device’s focus or battery settings if alerts are delayed."],
     ]],
     ["Your companion", [
       ["buddy","How do I change my cat or its personality?",
-        "Tap the cat on Today to customize its coat and name. For personality and memory, open your initial and choose your companion’s Settings."],
+        "Choose Customize on Today or Customize buddy in your buddy’s settings. For personality and memory, open your initial and choose your companion’s Settings."],
       ["ask","How do I ask for advice without changing my plan?",
         "Open your companion and choose Chat for advice or Workout for a preview. Try “I have 15 minutes, no weights and a downstairs neighbor.” Review the dates and movements before applying changes."],
       ["reports","Can I check my progress without sending my weight to AI?",
@@ -97,7 +97,7 @@ function guideSections(cloud) {
         ? "Wait for Synced, then open this site in your phone browser and use the same Google account. To install, use Chrome’s Install app or Safari’s Add to Home Screen. Avoid editing the same entry on two devices."
         : "On the host PC, enable Phone access. Keep Momentum running. Connect your phone to the private Tailscale network and use the HTTPS address shown on the PC. Sign in to the same Personal account."],
       ["account","Can my family use the same device?", cloud
-        ? "Sign out before handing it over. Each person should choose their own Google account. The Cloud admin can see verified email and manage access. For deletion, open Help center → Contact us."
+        ? "Each adult needs their own Google account. Sign out before switching users. The Cloud admin can see verified email and manage access. For deletion, open Help center → Contact us."
         : "Use separate Personal accounts. The owner manages access under Admin → Family access. Use Account & security for sign-in options. Sign out before switching people."],
       ["device","Why can’t I see the workout I logged on another device?", cloud
         ? "Check that both devices use the same Google account and that Cloud sync is on. If the original tab says Tab only, use Sync my progress before reloading. Cloud does not import Personal history automatically."
