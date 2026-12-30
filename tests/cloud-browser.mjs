@@ -107,7 +107,8 @@ try{
       await p.click('nav a[href$="tab='+tab+'"]');
       await p.waitForSelector('nav [aria-current="page"][href$="tab='+tab+'"]');
       assert.equal(await p.locator("main h2").first().innerText(),title);
-      assert.equal(await p.locator("nav a").count(),4);
+      assert.deepEqual(await p.locator("nav a").evaluateAll(links=>links.map(a=>new URL(a.href).searchParams.get("tab"))),
+        ["monitoring","alerts","ai","users"]);
       if(tab==="monitoring"){
         await p.click('.period a[href*="hours=48"]');
         await p.waitForSelector('#logs');

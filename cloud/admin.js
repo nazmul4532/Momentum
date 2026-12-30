@@ -2,9 +2,9 @@ import { escapeText } from "./pages.js";
 
 const tabs = {
   monitoring:["Monitoring","M2 12h5l3-8 4 16 3-8h5"],
-  users:["Users","M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M12 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M16 4a4 4 0 0 1 0 7 M18 15q4 1 4 6"],
+  alerts:["Alerts","M4 17h16l-2-4V9a6 6 0 0 0-12 0v4z M10 20q2 3 4 0"],
   ai:["AI &amp; GPU","M5 5h14v14H5z M9 9h6v6H9z M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"],
-  alerts:["Alerts","M4 17h16l-2-4V9a6 6 0 0 0-12 0v4z M10 20q2 3 4 0"]
+  users:["Users","M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M12 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M16 4a4 4 0 0 1 0 7 M18 15q4 1 4 6"]
 };
 export const validTab = name => Object.hasOwn(tabs,name);
 export function adminPage(tab,content) {
