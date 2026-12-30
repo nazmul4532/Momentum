@@ -21,6 +21,7 @@ Each new request event includes a log number, Dhaka time down to seconds, durati
 | Symptom | First check |
 | --- | --- |
 | HTTP 429 | BURST indicates a short rate limit. For DAILY check the daily allowance and sign-in session. |
+| HTTP 423 | Admin paused AI. New requests and GPU tests are blocked before budget allocation. Resume in Admin → AI & GPU. Existing requests may finish. |
 | HTTP 503 | PAUSED means AI is disabled or unavailable. For LOCAL or HOST check the helper in AI & GPU. MODEL means no answer was available after routing. |
 | Sign-in failed with HTTP 302 | The redirect itself succeeded. Check the adjacent Google stage. C1 indicates a missing cookie. G2 indicates client configuration and G3 indicates a rejected grant. |
 | WORKER | An unexpected request error reached the handler. Reproduce in staging with synthetic input. |

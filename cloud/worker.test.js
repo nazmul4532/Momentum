@@ -398,6 +398,18 @@ test("Legacy routing headers are restricted to the administrator",async()=>{
   assert.equal((await request("/beta/admin",owner,"op=gpuOn")).status,409);
   env.RELAY_TOKEN="synthetic";
   const send=(extra={})=>request("/beta/ask",member,"question=Example",{...headers,...extra});
+  const control = (sid,op)=>request("/beta/admin?tab=ai",sid,"op="+op);
+  const status = ()=>request("/beta/ai-status",member,"check=1",headers);
+  assert.equal((await control(member,"aiPause")).status,403);
+  assert.equal((await control(owner,"aiPause")).status,303);
+  assert.equal((await status()).headers.get("X-Momentum-AI"),"paused");
+  assert.equal((await control(member,"aiResume")).status,403);
+  assert.equal((await send()).status,423);
+  assert.equal((await control(owner,"gpuTest")).status,423);
+  assert.equal(calls,0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM budgets").get().n,0);
+  assert.equal((await control(owner,"aiResume")).status,303);
+  assert.equal((await status()).headers.get("X-Momentum-AI"),"0");
   const consent={"X-Momentum-Fallback":"allow"};
   assert.equal((await send(consent)).status,200);
   env.AI.run=async()=>{throw Error()};

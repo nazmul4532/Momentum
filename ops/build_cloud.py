@@ -30,7 +30,7 @@ html = html[:html.index('<link rel="stylesheet"')] + """
 """ + "\n".join(head).replace('href="buddy.svg"', 'href="/buddy.svg"') + """
 <script defer src="/momentum.js"></script>
 """ + html[html.index("</head>"):]
-html = html.replace('class="locked"', 'class="locked" data-member="__CODE__" data-hints="__HINTS__" data-offer="__OFFER__" data-relay="__RELAY__" data-coach="__AI__" data-admin="__ADMIN__" data-until="__UNTIL__"')
+html = html.replace('class="locked"', 'class="locked" data-member="__CODE__" data-hints="__HINTS__" data-offer="__OFFER__" data-relay="__RELAY__" data-coach="__AI__" data-ai-paused="__PAUSE__" data-admin="__ADMIN__" data-until="__UNTIL__"')
 html = html.replace("Reload PC version","Reload cloud version").replace("Local & private","Momentum Cloud").replace("Saved on PC","Loading…")
 html = html.replace('<div id="content">','<p id="cloudNotice" class="cloudNotice" hidden>Tab only · Reloading clears progress. <button class="link" id="enableCloud">Sync my progress</button></p><div id="content">')
 html = html.replace("Account &amp; security","Cloud account").replace("local AI","AI")
@@ -52,7 +52,7 @@ for module in modules:
         text = text[:text.index('<label>Ollama model')]+text[text.index('$'+'{qualityPanel()}'):]
         text = text.replace("Edit on one device at a time. Exports include saved memories in plain text. Your Journal stays separate from exports and resets.","Exports are plain text. Keep them private.")
     if module == "coach":
-        text = text.replace('    !!aiBlock() ||\n    state.profile.mode === "offline" ||','    safe || feedback ||\n    state.profile.mode === "offline" ||')
+        text = text.replace('    !!aiBlock() ||\n    state.profile.mode === "offline" ||','    safe || feedback || !!aiBlock() ||\n    state.profile.mode === "offline" ||')
     if module == "app":
         text = text.replace('$("#adminTab").hidden = typeof ownerPC === "undefined" || !ownerPC;', '$("#adminTab").hidden = document.body.dataset.admin !== "yes";')
     text = text.replace("Your private Journal stays separate. ","").replace("Select a local model to chat.","Enable AI to chat.")

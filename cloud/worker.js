@@ -58,6 +58,16 @@ const ready = (env) =>
     env.GOOGLE_CLIENT_ID &&
     env.GOOGLE_CLIENT_SECRET
   );
+async function aiPaused(env) {
+  const row = await env.DB.prepare("SELECT status FROM service_health WHERE name=?")
+    .bind("ai-control").first();
+  return row?.status === "paused";
+}
+function pausedResponse() {
+  const r = reply(423, page(true, false));
+  r.headers.set("X-Momentum-AI", "paused");
+  return explain(r, "PAUSED");
+}
 const aiOn = (env) => !!(env.AI_ENABLED === "yes" && env.AI && env.ASK_LIMIT);
 
 async function currentUser(req, env) {
@@ -115,7 +125,7 @@ async function manageAccounts(req, env, url, actor) {
       const usage=await env.DB.prepare(
         "SELECT COALESCE(SUM(used),0)+COALESCE((SELECT used FROM retired_usage WHERE day=?),0) AS total FROM budgets WHERE day=?"
       ).bind(day,day).first();
-      return reply(200,adminPage(tab,aiPanel(gpu,usage.total)));
+      return reply(200,adminPage(tab,aiPanel(gpu,usage.total,!aiOn(env) ? "unavailable" : await aiPaused(env) ? "paused" : "enabled")));
     }
     const content=await dashboard(env,now(),tab,url.searchParams).catch(()=>"<article>Service data unavailable. Try again shortly.</article>");
     return reply(200,adminPage(tab,content));
@@ -123,6 +133,11 @@ async function manageAccounts(req, env, url, actor) {
   const data = await readForm(req,tab==="support"?9600:6000);
   if (data instanceof Response) return data;
   const op = data.get("op");
+  if (tab === "ai" && ["aiPause","aiResume"].includes(op)) {
+    await env.DB.prepare("INSERT INTO service_health(name,checked,status) VALUES('ai-control',?,?) ON CONFLICT(name) DO UPDATE SET checked=excluded.checked,status=excluded.status")
+      .bind(now(), op === "aiPause" ? "paused" : "enabled").run();
+    return redirect("/beta/admin?tab=ai");
+  }
   if (tab==="support") {
     if(op==="visitor") return await answerVisitor(env,data)
       ? redirect("/beta/admin?tab=support&visitors=1")
@@ -152,6 +167,7 @@ async function manageAccounts(req, env, url, actor) {
       failed.length?"Test failed for "+failed.join(", "):"Test accepted by "+names.join(", "));
   }
   if (data.get("op") === "gpuTest" && env.GPU && env.RELAY_TOKEN) {
+    if (!aiOn(env) || await aiPaused(env)) return feedback(423,"Resume AI before testing.");
     if (!(await env.ASK_LIMIT.limit({key:actor.subject})).success) return feedback(429,"Please wait before testing again.");
     const r = await relay(env,"ask",[{role:"system",content:"Keep it brief."},
       {role:"user",content:"Give one short reason to keep a training log."}]).catch(()=>null);
@@ -291,6 +307,7 @@ async function beta(req, env, url, identify) {
       "/beta/help",
       "/beta/callback",
       "/beta/ask",
+      "/beta/ai-status",
       "/beta/logout",
       "/beta/admin",
       "/beta/store",
@@ -443,6 +460,12 @@ async function beta(req, env, url, identify) {
       .run();
     return redirect("/beta", [cookie(session, "", 0), cookie(flow, "", 0)]);
   }
+  if (path === "/beta/ai-status") {
+    if (req.headers.get("X-Momentum-Account") !== user.code) return reply(403);
+    const r = reply(200);
+    r.headers.set("X-Momentum-AI", !aiOn(env) || await aiPaused(env) ? "paused" : "0");
+    return r;
+  }
   if (path !== "/beta/ask") return reply(404);
   const asJSON = req.headers.get("Accept") === "application/json";
   if (asJSON && req.headers.get("X-Momentum-Account") !== user.code)
@@ -450,6 +473,7 @@ async function beta(req, env, url, identify) {
   const localOnly = asJSON && req.headers.get("X-Momentum-Fallback") === "only";
   if (localOnly && !admin) return reply(403);
   if (!aiOn(env)) return explain(reply(503, page(true, false)),"PAUSED");
+  if (await aiPaused(env)) return pausedResponse();
   if (!(await env.ASK_LIMIT.limit({ key: user.subject })).success)
     return explain(limited(),"BURST");
   const body = await readForm(req);
@@ -476,6 +500,7 @@ async function beta(req, env, url, identify) {
     `INSERT INTO budgets(day,subject,used)
  SELECT ?,?,1 WHERE (SELECT COALESCE(SUM(used),0) FROM budgets WHERE day=?)
  + COALESCE((SELECT used FROM retired_usage WHERE day=?),0)<250
+ AND NOT EXISTS(SELECT 1 FROM service_health WHERE name='ai-control' AND status='paused')
  AND EXISTS(SELECT 1 FROM accounts JOIN sessions USING(subject)
  WHERE subject=? AND code=? AND disabled=0 AND id=? AND expires>?)
  ON CONFLICT(day,subject) DO UPDATE SET used=used+1 WHERE used<40 RETURNING used`,
@@ -491,6 +516,7 @@ async function beta(req, env, url, identify) {
       now(),
     )
     .first();
+  if (!slot && await aiPaused(env)) return pausedResponse();
   if (!slot)
     return explain(reply(
       429,
@@ -518,7 +544,7 @@ async function beta(req, env, url, identify) {
     if (allowed && env.GPU && env.RELAY_TOKEN && asJSON) {
       try {
         const active = await currentUser(req, env);
-        if (active?.subject === user.subject) {
+        if (active?.subject === user.subject && !(await aiPaused(env))) {
           hostStart=Date.now();
           const local = await relay(env, admin?"ask":"member", messages);
           if (local.status===403) hostStart=undefined;
@@ -703,6 +729,7 @@ export function makeWorker(identify = exchange) {
               "__ADMIN__",
               member.subject === env.ADMIN_SUBJECT ? "yes" : "no",
             )
+            .replace("__PAUSE__", aiOn(env) && await aiPaused(env) ? "yes" : "no")
             .replace("__AI__", aiOn(env) ? "yes" : "no")
             .replace("__UNTIL__", String(member.expires));
           return new Response(html, { headers });

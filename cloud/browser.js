@@ -177,6 +177,8 @@ async function api(path, opts = {}) {
     body.set("details", JSON.stringify(details));
   }
   if (backupOffered && !state.profile.hostChoice) await chooseBackup();
+  if (state.profile.mode !== "ai" || aiBlock())
+    return Response.json({unavailable:true, error:aiBlock() || "AI is off."},{status:423});
   const start = performance.now();
   const r = await fetch("/beta/ask", {
     method: "POST",
@@ -194,6 +196,8 @@ async function api(path, opts = {}) {
       },
       { status: 401 },
     );
+  if (r.headers.get("X-Momentum-AI") === "paused") syncAIAvailability("paused");
+  else if (r.status >= 500) syncAIAvailability("60");
   if (gpuAvailable && r.headers.get("X-Momentum-Provider") === "local")
     notify("Answered by the host GPU");
   if (typeof recordCoachRequest === "function")
@@ -261,7 +265,20 @@ async function api(path, opts = {}) {
     { status: r.status },
   );
 }
+async function checkPausedAI() {
+  if (aiPauseUntil !== Infinity || state.profile.mode !== "ai") return;
+  try {
+    const r = await fetch("/beta/ai-status", {
+      method:"POST", body:new URLSearchParams(), redirect:"manual",
+      headers:{"X-Momentum-Account":accountCode}
+    });
+    if (r.ok && aiPauseUntil === Infinity) syncAIAvailability(r.headers.get("X-Momentum-AI"));
+  } catch { /* Keep built-in planning available until the next check. */ }
+}
 function installCloudUI() {
+  if (document.body.dataset.aiPaused === "yes") syncAIAvailability("paused");
+  window.addEventListener("focus",checkPausedAI);
+  el("coachButton").addEventListener("click",checkPausedAI);
   el("syncLabel").hidden = true;
   el("cloudNotice").hidden = synced;
   el("enableCloud").onclick = enableStorage;

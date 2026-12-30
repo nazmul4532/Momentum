@@ -21,13 +21,17 @@ export function adminPage(tab,content) {
   <main>${content}</main></body></html>`;
 }
 
-export function aiPanel(gpu,total) {
+export function aiPanel(gpu,total,access="enabled") {
   const stats=gpu?.stats||{};
   return `<div class="grid"><article><h2>AI usage today</h2>
     <strong class="total">${total} <small>of 250 requests</small></strong>
     <progress value="${total}" max="250" aria-label="Daily AI requests"></progress>
     <p>40 per account · Resets at 6 AM Dhaka</p>
     <small>Includes failed attempts and PC requests. Provider limits are separate.</small>
+    <h3>AI for all accounts · ${access}</h3>
+    ${access==="unavailable" ? "" : `<form method="post" action="/beta/admin?tab=ai">
+      <button name="op" value="${access==="paused"?"aiResume":"aiPause"}">${access==="paused"?"Resume":"Pause"} AI for everyone</button>
+    </form><small>Pausing blocks new requests, including GPU fallback. Built-in plans still work.</small>`}
     </article>
     <article><h2>GPU fallback</h2>
     ${!gpu||gpu.unavailable?'<p>GPU controls unavailable.</p>':`
@@ -42,7 +46,7 @@ export function aiPanel(gpu,total) {
       <button>Save access</button>
     </form>
     <form method="post" action="/beta/admin">
-      ${gpu.connected&&gpu.enabled?'<button class="secondary" name="op" value="gpuTest">Test local GPU only</button>':""}
+      ${access==="enabled"&&gpu.connected&&gpu.enabled?'<button class="secondary" name="op" value="gpuTest">Test local GPU only</button>':""}
     </form>`}
     </article></div>
     ${gpu&&!gpu.unavailable?`<article><div class="row"><h2>Host activity</h2><small>Today</small></div>
