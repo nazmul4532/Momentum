@@ -212,6 +212,36 @@ function adminPage() {
  <output id="inviteCode"></output></section></div>`;
 }
 
+function familyDirectory(container, rows, label, renderRow, empty) {
+  if (rows.length <= 8) {
+    container.innerHTML = rows.map(renderRow).join("") || `<p>${empty}</p>`;
+    return;
+  }
+  container.innerHTML = `<div class="familySearch">
+    <input type="search" aria-label="${label}" placeholder="${label}" autocomplete="off">
+    <div class="adminRow"><button class="link" type="button" disabled>Previous</button>
+      <small role="status"></small><button class="link" type="button">Next</button></div>
+    </div><div class="familyRows"></div>`;
+  const field = container.querySelector("input");
+  const [prev,next] = container.querySelectorAll("button");
+  let page = 0;
+  function update() {
+    const query = field.value.trim().toLowerCase();
+    const matches = rows.filter(r => [r.name,r.ref].some(v => v?.toLowerCase().includes(query)));
+    const start = page*8;
+    const visible = matches.slice(start,start+8);
+    prev.disabled = !page;
+    next.disabled = start+8 >= matches.length;
+    container.querySelector("small").textContent = matches.length
+      ? `${start+1} to ${start+visible.length} of ${matches.length}` : "No matches";
+    container.querySelector(".familyRows").innerHTML = visible.map(renderRow).join("");
+  }
+  field.oninput = () => { page=0; update(); };
+  prev.onclick = () => { page--; update(); };
+  next.onclick = () => { page++; update(); };
+  update();
+}
+
 function bindAdmin() {
   const page = document.querySelector(".adminPage");
   const warn = (err) => {
@@ -283,17 +313,12 @@ function bindAdmin() {
     page.querySelector(".error").textContent = "";
     try {
       const { members, pending } = await account("members");
-      requests.innerHTML = identity.google
-        ? pending.length
-          ? "<p>Check the reference with your family member before approving.</p>" +
-            pending
-              .map(
-                (r) =>
-                  `<div class="adminRow"><b>${esc(r.name)} · ${esc(r.ref)}</b><button class="secondary" data-approve="yes" data-ref="${esc(r.ref)}">Approve</button><button class="link" data-approve="no" data-ref="${esc(r.ref)}">Decline</button></div>`,
-              )
-              .join("")
-          : "<p>No pending Google requests.</p>"
-        : "<p>Set up Google sign-in under Account &amp; security to accept requests.</p>";
+      if (identity.google) {
+        familyDirectory(requests,pending,"Find name or reference",r =>
+          `<div class="adminRow"><b>${esc(r.name)} · ${esc(r.ref)}</b><button class="secondary" data-approve="yes" data-ref="${esc(r.ref)}">Approve</button><button class="link" data-approve="no" data-ref="${esc(r.ref)}">Decline</button></div>`,
+          "No pending Google requests.");
+        if (pending.length) requests.insertAdjacentHTML("afterbegin","<p>Verify the reference before approving.</p>");
+      } else requests.innerHTML = "<p>Set up Google sign-in under Account &amp; security to accept requests.</p>";
       requests.onclick = async (e) => {
         const { ref, approve } = e.target.dataset;
         if (!ref) return;
@@ -304,13 +329,9 @@ function bindAdmin() {
           warn(err);
         }
       };
-      list.innerHTML =
-        members
-          .map(
-            (m) =>
-              `<div class="adminRow"><b>${esc(m.name)}</b><button class="secondary" data-member="${esc(m.name)}">${m.disabled ? "Restore access" : "Disable access"}</button><button class="link" data-remove="${esc(m.name)}">Delete</button></div>`,
-          )
-          .join("") || "<p>No family members yet.</p>";
+      familyDirectory(list,members,"Find a member",m =>
+        `<div class="adminRow"><b>${esc(m.name)}</b><button class="secondary" data-member="${esc(m.name)}">${m.disabled ? "Restore access" : "Disable access"}</button><button class="link" data-remove="${esc(m.name)}">Delete</button></div>`,
+        "No family members yet.");
       list.onclick = async (e) => {
         const target = members.find((m) => m.name === e.target.dataset.remove);
         if (target) {

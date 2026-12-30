@@ -183,3 +183,8 @@
 .removeMember button[type=submit] { background: #ac2249; color: white; }
 .removeMember button:disabled { opacity: .55; }
 #familyList b { overflow-wrap: anywhere; }
+
+.familySearch {margin-top:10px}
+.familySearch input {width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:inherit;font:inherit}
+.familySearch .adminRow {justify-content:space-between}
+#joinRequests b {overflow-wrap:anywhere}
