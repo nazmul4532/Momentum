@@ -4,6 +4,14 @@
 
 [Observability plan and proposed thresholds](observability-plan.md)
 
+## Notification templates
+
+Teams and Google email use the same incident titles, thresholds, Dhaka timestamps, next steps and links to Admin. Each message groups changes by priority and lists other open rules. Google checks the current state every 15 minutes and can miss short incidents between polls. See Alert history for recorded transitions.
+
+After changing rules or templates in Cloud, run `node ops/sync-alerts.mjs` from the repository root. Copy the complete `ops/google/Code.gs` into the existing private script and save. Preserve the manifest, properties and trigger. Run `verifyTemplate` for a connectivity check without sending mail or copying files. Run `testEmail` for one message to the script owner. Do not reinstall, pair again or deploy a web app.
+
+Admin > Alerts shows the latest authenticated script poll, including manual checks. After 35 minutes it shows Overdue. Check Apps Script executions for failures. The poll verifies connectivity only. A Teams success means the webhook accepted the card. Check the destination to confirm delivery.
+
 ## Investigate a Teams alert
 
 Choose **Open monitoring** while signed in as the Cloud admin. This opens the service log from one hour before the incident check through 15 minutes after it, limited to available history. The chart still covers the selected 24 or 48 hours. Mixed alerts open all services around the latest change. For a single rule use **Alert history → View incident log**. Select **Show full log** to widen the time range. If the incident has expired the page shows recent events with a notice. Delivery history lasts 30 days.
@@ -116,7 +124,7 @@ Create a [Teams Workflows incoming webhook](https://support.microsoft.com/en-us/
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\ops\connect-monitor.ps1 -Channel Teams
 ```
 
-In Admin open **Alerts** and select **Test direct notifications**. Confirm the message in Teams. Rotate a leaked webhook in Workflows and rerun the command. The Worker supports Microsoft HTTPS endpoints under logic.azure.com and environment.api.powerplatform.com. Redirects are refused.
+In Admin open **Alerts** and select **Test Teams** (or **Test direct notifications** if direct email is enabled). Confirm the message in Teams. Rotate a leaked webhook in Workflows and rerun the command. The Worker supports Microsoft HTTPS endpoints under logic.azure.com and environment.api.powerplatform.com. Redirects are refused.
 
 Optional direct email uses RESEND_API_KEY and ALERT_EMAIL secrets. The default Resend test sender can only mail the account owner. Leave this off when using the Google trigger to avoid duplicate emails. No addresses, tokens or webhook URLs belong in Git.
 

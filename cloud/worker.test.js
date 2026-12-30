@@ -641,6 +641,18 @@ test("Drive pickup is off by default, serves only ciphertext and checks the rece
   assert.equal((await ack(version)).status,404);
   const {pickup}=await import("./pickup.js");
   const receipt=hash=>pickup(new Request("https://example.org",{method:"POST",headers:{...headers,"X-Verified-Archive":hash}}),env);
+  const poll=()=>pickup(new Request("https://example.org",{headers:{...headers,"X-Momentum-Client":"mail-v2"}}),env);
+  const t=Math.floor(Date.now()/1000);
+  db.prepare("INSERT INTO service_health VALUES('scheduler',?,'ok')").run(t);
+  db.prepare("INSERT INTO service_health VALUES('rule/errors',?,'on')").run(t);
+  db.prepare("INSERT INTO service_health VALUES('rule-snapshot',?,?)").run(t,JSON.stringify({
+    errors:{value:"3 failures in 30 min"},other:{value:"never disclose"}}));
+  const report=await (await poll()).json();
+  assert.deepEqual(report.observed,{errors:"3 failures in 30 min"});
+  assert.deepEqual(report.times,{errors:t});
+  const {dashboard}=await import("./monitor.js");
+  assert.match(await dashboard(env,t+5,"alerts"),/Last poll/);
+  assert.match(await dashboard(env,t+2200,"alerts"),/Overdue/);
   assert.equal((await receipt("wrong")).status,404);
   assert.equal((await receipt(version)).status,204);
   assert.equal(db.prepare("SELECT status FROM service_health WHERE name='drive'").get().status,"ok");
@@ -686,8 +698,28 @@ test("private Google trigger verifies a copy, rotates only tagged snapshots and 
   assert.equal(sent.length,1);
   down=true;check();check();
   assert.equal(sent.length,2);
+  assert.match(sent[1],/Still open: Service failures/);
   down=false;info.active=[];check();
-  assert.match(sent[2],/resolved/);
+  assert.match(sent[2],/resolved/i);
+  info.active=["errors","slow"];check();
+  info.active=["slow"];check();
+  assert.match(sent[4],/Resolved · Service failures/);
+  assert.match(sent[4],/Still open: Slow AI replies/);
+  info.latest=0;info.active=[];check();check();
+  assert.equal(sent.length,6);
+  assert.match(sent[5],/Monitoring overdue/);
+  assert.match(sent[5],/Still open: Slow AI replies/);
+  info.latest=Date.now()/1000;
+  context.MailApp.sendEmail=()=>{throw Error("quota")};
+  assert.throws(check,/quota/);
+  context.MailApp.sendEmail=(to,subject,text,opts)=>{
+    assert.equal(to,"test@example.org");
+    assert.match(subject,/Resolved/);
+    assert.match(opts.htmlBody,/Open monitoring/);
+    sent.push(text);
+  };
+  check();check();
+  assert.equal(sent.length,7);
 });
 
 test("admin tab isolation, direct navigation, pagination and action return targets",async()=>{
@@ -809,13 +841,13 @@ test("Teams uses one card layout for all triggers, recoveries and admin tests", 
   const t=1800000000;
   const check=async incident=>{
     let card;
-    await deliver(env,"teams","Admin test",async(_,opts)=>{
+    await deliver(env,"teams",async(_,opts)=>{
       card=JSON.parse(opts.body).attachments[0].content;
       return new Response(null,{status:202});
     },incident);
     const section=card.body[1];
     assert.equal(section.type,"Container");
-    assert.deepEqual(section.items[1].facts.map(x=>x.title),["Detected","Rule","Latest check"]);
+    assert.deepEqual(section.items[1].facts.map(x=>x.title),[section.items[0].text.startsWith("Resolved")?"Cleared":"Detected","Latest check","Rule"]);
     assert.equal(section.items[2].text,"Next step");
     const link=new URL(card.actions[0].url);
     assert.equal(link.origin,env.ORIGIN);

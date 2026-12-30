@@ -63,7 +63,7 @@ test("Drive verifies before rotation, alerts once on missed copies and recovers"
   context.check();
   assert.equal(files.length,3);
   assert.equal(verified.at(-1),version);
-  assert.match(sent[1],/resolved/);
+  assert.match(sent[1],/resolved/i);
   shared=true;
   next(5);
   context.check();

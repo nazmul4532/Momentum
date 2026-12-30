@@ -146,7 +146,7 @@ async function manageAccounts(req, env, url, actor) {
     if (!(await env.ASK_LIMIT.limit({key:"alert-test"})).success) return feedback(429,"Please wait before testing again.");
     const names = [env.TEAMS_WEBHOOK && "teams",env.ALERT_EMAIL && env.RESEND_API_KEY && "email"].filter(Boolean);
     if (!names.length) return feedback(409,"No direct channel configured.");
-    const results=await Promise.allSettled(names.map(name=>deliver(env,name,"Momentum Cloud · Admin test")));
+    const results=await Promise.allSettled(names.map(name=>deliver(env,name)));
     const failed=names.filter((_,i)=>results[i].status==="rejected");
     return feedback(failed.length?503:200,
       failed.length?"Test failed for "+failed.join(", "):"Test accepted by "+names.join(", "));

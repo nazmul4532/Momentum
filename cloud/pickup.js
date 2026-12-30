@@ -1,5 +1,5 @@
 // Private, read-only pickup of ciphertext and fixed operational summaries.
-// The sole write is a verification receipt tied to the current ciphertext hash.
+// Writes only the authenticated poll time and a verification receipt for the current archive.
 import {digest} from "./google.js";
 import {rules} from "./monitor.js";
 
@@ -37,5 +37,16 @@ export async function pickup(req,env) {
     .bind(Math.floor(Date.now()/1000)).all();
   const latest=results.find(r=>r.name==="scheduler")?.checked || 0;
   const active=Object.keys(rules).filter(k=>results.some(r=>r.name==="rule/"+k && r.status==="on"));
-  return Response.json({version:current?version:null,latest,active},{headers});
+  const observed={}, times={};
+  const snapshot=results.find(r=>r.name==="rule-snapshot" && r.checked===latest);
+  const checks=snapshot?JSON.parse(snapshot.status):{};
+  for(const k of Object.keys(rules)) {
+    const value=checks[k]?.value;
+    if(typeof value==="string" && value.length<=100) observed[k]=value;
+    const time=results.find(r=>r.name==="rule/"+k)?.checked;
+    if(Number.isSafeInteger(time)) times[k]=time;
+  }
+  if(req.headers.get("X-Momentum-Client")==="mail-v2")
+    await db.prepare("INSERT OR REPLACE INTO service_health VALUES('mail-poll',?, 'ok')").bind(Math.floor(Date.now()/1000)).run();
+  return Response.json({version:current?version:null,latest,active,observed,times},{headers});
 }

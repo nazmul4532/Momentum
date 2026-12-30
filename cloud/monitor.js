@@ -1,7 +1,8 @@
+import {guidance,filters,definitions,alertNotice_,alertMail_,teamsCard} from "./notification.js";
 import { relay } from "./relay.js";
 // Operational counters only. Never pass URLs, request bodies, IDs or exceptions to storage.
 const services = {"/denied":"Access","/beta/ask":"AI", "/beta/store":"Sync", "/beta/callback":"Sign-in"};
-import {rules, slowMs, evaluateRules, highPriority, rulePanel} from "./alert-rules.js";
+import {rules, slowMs, evaluateRules,  rulePanel} from "./alert-rules.js";
 export {rules};
 const now = () => Math.floor(Date.now()/1000);
 const bucket = t => Math.floor(t/900)*900;
@@ -77,21 +78,6 @@ const channels = env => ({
   teams: Boolean(env.TEAMS_WEBHOOK)
 });
 
-const guidance = {
-  host: ["GPU connection", "Check the helper and PC connection in AI & GPU."],
-  failover: ["GPU failures", "Check host availability and recent failed requests."],
-  security: ["Access rejections", "Review denied events in Monitoring for unusual bursts."],
-  errors: ["Service failures", "Filter the service log by Issues to locate the failing service."],
-  slow: ["Slow AI replies", "Review AI latency and host availability."],
-  busy: ["Sustained GPU use", "Check host utilization and pause fallback if needed."],
-  limits: ["Rate limiting", "Compare throttling with request volume in Monitoring."],
-  quota: ["AI budget", "Check remaining capacity in AI & GPU before the UTC reset."],
-  backup: ["Cloud backup", "Check the Windows backup task and last verified snapshot."],
-  drive: ["Drive backup", "Check the Google trigger and latest snapshot verification."]
-};
-
-const filters={host:"GPU",failover:"GPU",busy:"GPU",security:"Access",errors:"Issues",
-  limits:"Issues",slow:"AI",quota:"AI",backup:"Backup",drive:"Drive"};
 function monitorLink(changes) {
   if (!changes.length) return "/beta/admin?tab=monitoring#logs";
   const kinds=new Set(changes.map(x=>filters[x.kind]));
@@ -99,46 +85,15 @@ function monitorLink(changes) {
   return "/beta/admin?tab=monitoring&hours=48&filter="+(kinds.size===1?[...kinds][0]:"All")+"&at="+at+"#logs";
 }
 
-function teamsCard(env,incident) {
-  const {changes=[],t=now(),observed={}}=incident||{};
-  const items=changes.length ? changes.slice().sort((a,b)=>b.active-a.active||b.time-a.time) :
-    [{kind:"test",time:t,active:false}];
-  const line=(text,style={})=>({type:"TextBlock",wrap:true,text,...style});
-  const card={type:"AdaptiveCard",version:"1.2",body:[
-    line("MOMENTUM CLOUD   /   OPERATIONS",{size:"Small",weight:"Bolder",isSubtle:true})
-  ]};
-  for(const {kind,active,time} of items) {
-    const test=kind==="test";
-    const [title,action]=test ? ["Notification check","Confirm this card arrived in the intended chat."] : guidance[kind];
-    const urgent=highPriority(kind);
-    const status=test?"Test":!active?"Resolved":urgent?"High":"Warning";
-    const color=test?"Accent":!active?"Good":urgent?"Attention":"Warning";
-    const facts=[
-      {title:"Detected",value:stamp(time)+" Dhaka"},
-      {title:"Rule",value:test?"Manual admin test":rules[kind]},
-      {title:"Latest check",value:test?"No service incident":observed[kind] || (active?"Triggered":"Cleared")}
-    ];
-    card.body.push({type:"Container",separator:true,spacing:"Medium",items:[
-      line(status+" · "+title,{weight:"Bolder",size:"Medium",color}),
-      {type:"FactSet",facts},
-      line("Next step",{size:"Small",weight:"Bolder",isSubtle:true}),
-      line(test||active?action:"No action needed. Review the log if this recurs.",{spacing:"Small"})
-    ]});
-  }
-  card.body.push(line("Checked "+stamp(t)+" Dhaka · Production",{size:"Small",isSubtle:true,separator:true}));
-  card.actions=[{type:"Action.OpenUrl",title:"Open monitoring",url:env.ORIGIN+monitorLink(changes)},
-    {type:"Action.OpenUrl",title:"Alert history",url:env.ORIGIN+"/beta/admin?tab=alerts"}];
-  return {type:"message",attachments:[{contentType:"application/vnd.microsoft.card.adaptive",contentUrl:null,content:card}]};
-}
-
-export async function deliver(env,channel,message,send=fetch,incident) {
+export async function deliver(env,channel,send=fetch,incident) {
   const email = channel==="email";
   const url = new URL(email ? "https://api.resend.com/emails" : env.TEAMS_WEBHOOK);
   if (!email && (url.protocol!=="https:" || url.username || url.password || url.port ||
       !/\.(?:logic\.azure\.com|environment\.api\.powerplatform\.com)$/.test(url.hostname)))
     throw Error("Invalid Teams endpoint");
+  const notice=alertNotice_(definitions,env.ORIGIN,incident);
   const body=email ? {from:"Momentum <onboarding@resend.dev>",to:[env.ALERT_EMAIL],
-    subject:"Momentum Cloud alert",text:message} : teamsCard(env,incident);
+    ...alertMail_(notice)} : teamsCard(notice);
   const response=await send(url,{method:"POST",redirect:"error",signal:AbortSignal.timeout(6000),
     headers:{"Content-Type":"application/json",...(email?{Authorization:"Bearer "+env.RESEND_API_KEY}:{})},
     body:JSON.stringify(body)});
@@ -237,10 +192,9 @@ export async function sample(env,t=now(),send=fetch) {
       WHERE ${channel} IN ('pending','retry') AND time>=?
       AND id IN (SELECT max(id) FROM service_events GROUP BY kind) RETURNING id,kind,active,time`,end-1800);
     if (!changes.length) continue;
-    const message=changes.map(x=>(x.active?"Alert":"Resolved")+" · "+rules[x.kind]).join("\n")+
-      "\n"+stamp(t)+" Dhaka\n"+env.ORIGIN+"/beta/admin";
+    const remaining=Object.keys(checks).filter(k=>checks[k].state==="Firing" && !changes.some(c=>c.kind===k));
     let ok=false;
-    try { await deliver(env,channel,message,send,{changes,t,observed}); ok=true; } catch {}
+    try { await deliver(env,channel,send,{changes,t,observed,remaining}); ok=true; } catch {}
     await db.batch(changes.map(x=>db.prepare(`UPDATE service_events SET ${channel}=? WHERE id=?`)
       .bind(ok?"sent":end-x.time>=1800?"failed":"retry",x.id)));
   }
@@ -269,13 +223,16 @@ export async function dashboard(env,t=now(),tab="monitoring",params=new URLSearc
     <span role="status" class="pill ${monitor?(issues.length||t-monitor.checked>2100?"warn":"ok"):""}">${status}</span></div>
     <small>${checkLine}</small>`;
   if (tab==="alerts") {
+    const poll=find("mail-poll")?.checked;
+    const google=!poll?"Waiting for script":(t-poll>2100?"Overdue":"Last poll")+" · "+stamp(poll)+" Dhaka";
     return `${rulePanel({find,t,stamp,guidance,filters})}
     <article><h2>Notifications</h2>
-      <div class="entry row"><b>Email</b><span class="pill">${enabled.email?"Configured":env.PICKUP_HASH?"Google Apps Script":"Not connected"}</span></div>
+      ${env.PICKUP_HASH?`<div class="entry row"><b>Google email</b><span class="pill ${!poll||t-poll>2100?"warn":"ok"}">${google}</span></div>`:""}
+      ${enabled.email?'<div class="entry row"><b>Direct email</b><span class="pill">Configured</span></div>':""}
       <div class="entry row"><b>Microsoft Teams</b><span class="pill">${enabled.teams?"Configured":"Not connected"}</span></div>
-      ${Object.values(enabled).some(Boolean)?'<form method="post" action="/beta/admin"><button name="op" value="alertTest">Test direct notifications</button></form>':""}
+      ${Object.values(enabled).some(Boolean)?'<form method="post" action="/beta/admin"><button name="op" value="alertTest">Test '+(enabled.email?(enabled.teams?"direct notifications":"email"):"Teams")+'</button></form>':""}
       <details><summary>Connection help</summary>
-        <p>Use the private Google script for email. Check delivery in Apps Script executions.</p>
+        <p>A poll confirms the script connected. Run testEmail in the private Google script to check your inbox.</p>
         <p>For Teams, run connect-monitor.ps1 with the Teams option on your PC. Keep webhook URLs private.</p>
       </details>
     </article>
@@ -284,7 +241,7 @@ export async function dashboard(env,t=now(),tab="monitoring",params=new URLSearc
       <small>${stamp(row.time)} Dhaka</small></div>
       <p>${Object.hasOwn(rules,row.kind)?rules[row.kind]:"Service change"}</p>
       ${Object.hasOwn(filters,row.kind)&&row.time>=t-172800?'<a href="'+monitorLink([row]).replaceAll("&","&amp;")+'">View incident log</a>':""}
-      <small>Direct email ${channelText(row.email)} · Teams ${channelText(row.teams)}</small></div>`).join("")||"<p>No alerts recorded.</p>"}
+      <small>${enabled.email?"Direct email "+channelText(row.email)+" · ":""}Teams ${channelText(row.teams)}</small></div>`).join("")||"<p>No alerts recorded.</p>"}
       ${offset||history.length>12?`<div class="pager">
         ${offset?`<a href="/beta/admin?tab=alerts&amp;page=${offset-1}#incidents">Newer</a>`:""}
         <small>Page ${offset+1}</small>
