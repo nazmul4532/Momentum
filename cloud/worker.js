@@ -217,6 +217,10 @@ async function beginSignup(env, subject, hints, contact) {
   return redirect("/beta/signup",[cookie(flow,pending,900)]);
 }
 
+function agrees(form) {
+  return form.getAll("agree").length===1 && form.get("agree")==="yes";
+}
+
 async function signup(req, env) {
   const pending = readCookie(req,flow);
   const expired = () => redirect("/beta?expired=1",[cookie(flow,"",0)]);
@@ -237,10 +241,15 @@ async function signup(req, env) {
     await env.DB.prepare("DELETE FROM flows WHERE id=?").bind(id).run();
     return redirect("/beta",[cookie(flow,"",0)]);
   }
-  if (form.getAll("agree").length!==1 || form.get("agree")!=="yes")
+  if (!agrees(form))
     return display("Read and accept the terms to create your account.");
   const consumed = await env.DB.prepare("DELETE FROM flows WHERE id=? AND expires>? RETURNING id").bind(id,now()).first();
   if (!consumed) return expired();
+  return register(env,subject,hints,contact);
+}
+
+async function register(env,subject,hints,contact) {
+  const key = await dataKey(env);
   const code = random().slice(0,12), accepted = now();
   const receipt = await seal(key,code+"/terms",JSON.stringify({version:signupVersion,accepted}));
   await env.DB.batch([
@@ -278,6 +287,7 @@ async function beta(req, env, url, identify) {
       "/beta",
       "/beta/login",
       "/beta/signup",
+      "/beta/join",
       "/beta/help",
       "/beta/callback",
       "/beta/ask",
@@ -321,6 +331,8 @@ async function beta(req, env, url, identify) {
     if(form instanceof Response) return form;
     return visitorHelp(req,env,form,reply);
   }
+  if (path === "/beta/join")
+    return req.method==="GET" ? reply(200,signupPage(null,null,null,signupVersion)) : reply(405);
   if (path === "/beta/signup") return signup(req,env);
   if (path === "/beta/login" || path === "/beta/callback") {
     const key = await digest(
@@ -330,11 +342,15 @@ async function beta(req, env, url, identify) {
     if (path === "/beta/login" && req.method === "POST") {
       const form = req.body ? await readForm(req) : new URLSearchParams();
       if (form instanceof Response) return form;
+      const joining=form.has("termsVersion");
+      if (joining && (form.get("termsVersion")!==signupVersion || !agrees(form)))
+        return reply(400,signupPage(null,null,"Review and accept the current terms to sign up.",signupVersion));
       const state = random(),
         verifier = random(),
         nonce = random();
+      const flowId=await digest(state + "." + verifier + "." + nonce);
       await env.DB.prepare("INSERT INTO flows(id,expires) VALUES(?,?)")
-        .bind(await digest(state + "." + verifier + "." + nonce), now() + 300)
+        .bind(joining?signupScope+":"+flowId:flowId, now() + 300)
         .run();
       return redirect(loginUrl(env, state, nonce, await digest(verifier)), [
         cookie(flow, verifier + "." + nonce, 300),
@@ -358,10 +374,13 @@ async function beta(req, env, url, identify) {
       url.searchParams.getAll("state").length !== 1
     )
       return failed();
+    // Only the server-side, single-use OAuth flow can carry prior agreement.
+    const flowId=await digest(state + "." + verifier + "." + nonce);
+    const joinedId=signupScope+":"+flowId;
     const consumed = await env.DB.prepare(
-      "DELETE FROM flows WHERE id=? AND expires>? RETURNING id",
+      "DELETE FROM flows WHERE id IN (?,?) AND expires>? RETURNING id",
     )
-      .bind(await digest(state + "." + verifier + "." + nonce), now())
+      .bind(flowId, joinedId, now())
       .first();
     if (!consumed) return failed();
     const hints = {};
@@ -388,7 +407,8 @@ async function beta(req, env, url, identify) {
     }
     if (!valid(subject)) return failed();
     const known=await env.DB.prepare("SELECT code FROM accounts WHERE subject=?").bind(subject).first();
-    if (!known) return beginSignup(env,subject,hints,contact);
+    if (!known) return consumed.id===joinedId
+      ? register(env,subject,hints,contact) : beginSignup(env,subject,hints,contact);
     return issueSession(env,subject,hints,contact);
   }
   const user = await currentUser(req, env);

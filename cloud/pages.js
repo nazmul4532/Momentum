@@ -5,7 +5,12 @@ export const escapeText = (text) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
 export const authStyle = `*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:linear-gradient(150deg,#191c3a 10%,#544fa4 68%,#8fbcd5);font:15px/1.5 var(--ui-font, system-ui);color:#1c203f;padding:52px 18px 22px}main{background:#fff;border-radius:24px;box-shadow:0 16px 55px #14132d40;position:relative;padding:clamp(24px,6vw,38px);width:min(440px,100%)}img{position:absolute;right:20px;top:-44px;width:90px}strong{letter-spacing:.1em;text-transform:uppercase;color:#6556bc;font-size:11px}h1{font-size:30px;margin:14px 0 4px;letter-spacing:-.04em}p{margin:0 0 20px;color:#575e79}button{font:inherit;font-weight:650;width:100%;padding:14px;background:#604bd9;color:white;border:none;border-radius:13px;cursor:pointer}summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700}details[open]{margin-bottom:16px}h3{font-size:1rem;margin-bottom:5px}button:hover{background:#513cc4}a{color:inherit}small a{display:inline-block;padding:10px 3px}small{display:block;font-size:.875rem;margin-top:10px;color:#596179}p[role]{color:#b52b46}@media(prefers-color-scheme:dark){main{background:#1d2139;color:#fafaff}strong{color:#c7bbff}p,small{color:#c3c8dc}p[role]{color:#ffb3c2}}`;
-export function signupPage(registration,email,error) {
+export function signupPage(registration,email,error,version) {
+  const back = registration
+    ? `<form method="post" action="/beta/signup">
+        <input type="hidden" name="registration" value="${registration}">
+        <button class="cancel" name="action" value="cancel">← Back to sign in</button></form>`
+    : '<a class="cancel" href="/beta">← Back to sign in</a>';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1"><title>Momentum</title>
   <link rel="stylesheet" href="/font.css"><link rel="icon" href="/buddy.svg">
@@ -13,7 +18,7 @@ export function signupPage(registration,email,error) {
   body{padding:12px;grid-template-columns:minmax(0,1fr)}
   main{width:min(540px,100%);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;padding:12px clamp(16px,4vw,28px) 22px}
   header,.links{display:flex;align-items:center;justify-content:space-between;gap:6px}
-  .cancel{background:transparent;color:inherit;width:auto;padding:10px 6px;margin-left:-6px}
+  .cancel{background:transparent;color:inherit;width:auto;padding:10px 6px;margin-left:-6px;font-weight:650;text-decoration:none;border-radius:10px}
   .cancel:hover{background:#8273da20}
   img{position:static;width:44px;height:44px}
   h1{font-size:clamp(1.32rem,5vw,1.7rem);margin:6px 0 0}
@@ -29,13 +34,11 @@ export function signupPage(registration,email,error) {
   @media(max-height:510px){
     body{padding:4px}main{padding:4px 16px 10px;max-height:calc(100dvh - 8px)}
     header{position:absolute;top:4px;left:16px}img{display:none}
-    h1{margin-left:76px;font-size:1.1rem;min-height:32px}
+    h1{margin-left:147px;font-size:1.1rem;min-height:32px}
     .links a{padding:6px 0}label{margin:0}button{padding:10px}
   }
   </style></head><body><main>
-  <header><form method="post" action="/beta/signup">
-  <input type="hidden" name="registration" value="${registration}">
-  <button class="cancel" name="action" value="cancel">← Back</button></form><img src="/buddy.svg" alt=""></header>
+  <header>${back}<img src="/buddy.svg" alt=""></header>
   <h1>Create your account</h1>
   ${email?'<p class="identity">'+escapeText(email)+'</p>':""}
   <div class="links"><h2 id="termsHeading">Terms of Use</h2>
@@ -43,11 +46,11 @@ export function signupPage(registration,email,error) {
   <article tabindex="0" aria-labelledby="termsHeading">
   ${termsSections(true).map(([heading,copy])=>`<h3>${escapeText(heading)}</h3><p>${escapeText(copy)}</p>`).join("")}
   <small>Revised ${termsDate}</small></article>
-  <form method="post" action="/beta/signup" autocomplete="off">
-  <input type="hidden" name="registration" value="${registration}">
+  <form method="post" action="${registration?"/beta/signup":"/beta/login"}" autocomplete="off">
+  <input type="hidden" name="${registration?"registration":"termsVersion"}" value="${registration||version}">
   ${error?'<p role="alert">'+escapeText(error)+'</p>':""}
   <label><input type="checkbox" name="agree" value="yes" required>I’ve read and agree to the Terms of Use.</label>
-  <button type="submit">Create account</button>
+  <button type="submit">${registration?"Create account":"Sign up with Google"}</button>
   </form></main></body></html>`;
 }
 
@@ -65,12 +68,17 @@ export function page(
   main{text-align:center;padding:42px clamp(20px,6vw,36px) 12px}
   img{right:50%;transform:translateX(50%);width:96px;top:-52px}
   h1{margin:0;line-height:1.25}p{margin:6px 0 22px}
-  small a{padding:13px 6px}
+  .join{display:block;margin-top:10px;border:1px solid #8975e6;color:inherit;text-decoration:none;font-weight:650;padding:11px;border-radius:13px}
+  .join:hover{background:#8273da20}
+  small a{padding:13px 3px}
+  @media(max-width:360px){small{font-size:.78rem}}
+  @media(max-height:440px){body{padding:8px;grid-template-columns:minmax(0,1fr)}main{padding:14px 18px 0}img{display:none}p{margin:3px 0 12px}small{margin:0}}
   </style></head>
   <body><main><img src="/buddy.svg" alt=""><h1>Momentum</h1>
   <p>Workouts, habits and your journal</p>
   ${notice ? '<p role="alert">' + escapeText(notice) + "</p>" : ""}
   <form method="post" action="/beta/login"><button class="primary">Continue with Google</button></form>
+  <a class="join" href="/beta/join">Sign up</a>
   <small><a href="/terms">Terms of Use</a> · <a href="/privacy">Privacy policy</a> · <a href="/beta/help">Help</a></small></main></body></html>`;
   const form = enabled
     ? `<h1>Ask a question</h1><p>Get a short explanation or a workout idea.</p>

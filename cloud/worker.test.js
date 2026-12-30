@@ -1086,3 +1086,23 @@ test("signed-out Help keeps replies separate and expires unverified requests",as
   await worker.scheduled({},env);
   assert.equal(db.prepare("SELECT count(*) n FROM visitor_help").get().n,0);
 });
+
+test("Sign up binds the displayed terms to one Google login and reuses existing accounts",async()=>{
+  const {db,request}=harness();
+  assert.match(await (await request("/beta")).text(),/href="\/beta\/join">Sign up</);
+  const html=await (await request("/beta/join")).text();
+  assert.match(html,/href="\/beta">← Back to sign in/);
+  const version=html.match(/name="termsVersion" value="([^"]+)"/)[1];
+  assert.equal((await request("/beta/login","","termsVersion="+version)).status,400);
+  assert.equal((await request("/beta/login","","termsVersion=old&agree=yes")).status,400);
+  for(let n=0;n<2;n++){
+    const start=await request("/beta/login","","termsVersion="+version+"&agree=yes");
+    const cookie=start.headers.get("set-cookie").split(";")[0];
+    const state=new URL(start.headers.get("location")).searchParams.get("state");
+    const finish=()=>request("/beta/callback?code=visitor&state="+state,cookie);
+    assert.equal((await finish()).headers.get("location"),"/");
+    assert.match((await finish()).headers.get("location"),/retry/);
+    assert.equal(db.prepare("SELECT count(*) n FROM accounts").get().n,1);
+    assert.equal(db.prepare("SELECT count(*) n FROM records WHERE slot='terms'").get().n,1);
+  }
+});

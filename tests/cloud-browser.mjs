@@ -46,6 +46,26 @@ try{
       res=await worker.fetch(new Request(origin+"/beta/admin?tab=support",{headers:{cookie}}),env);
     await route.fulfill({status:res.status,headers:Object.fromEntries(res.headers),body:Buffer.from(await res.arrayBuffer())});
   });
+  const ownerCookie=cookie;
+  cookie="";
+  for(const [width,height] of [[320,568],[390,740],[740,360],[1280,800]]){
+    await p.setViewportSize({width,height});
+    await p.goto(origin+"/beta");
+    await p.locator("a.join").click();
+    await p.waitForSelector("[name=agree]");
+    assert.equal(await p.locator("[name=agree]").isChecked(),false);
+    assert(await p.evaluate(()=>{
+      const back=document.querySelector(".cancel").getBoundingClientRect();
+      const title=document.querySelector("h1").getBoundingClientRect();
+      const submit=document.querySelector("button[type=submit]").getBoundingClientRect();
+      return (back.right<=title.left || back.bottom<=title.top) && back.top>=0 &&
+        submit.bottom<=innerHeight+1 && document.documentElement.scrollWidth<=innerWidth+1;
+    }), "Join controls fit at "+width);
+    await p.locator(".cancel").click();
+    await p.waitForSelector("a.join");
+    assert.equal(p.url(),origin+"/beta");
+  }
+  cookie=ownerCookie;
   const flow=await start();
   const pending=await worker.fetch(new Request(origin+flow.path+"signup-test",{headers:{cookie:flow.cookie}}),env);
   const pendingCookie=pending.headers.get("set-cookie").split(";")[0];
