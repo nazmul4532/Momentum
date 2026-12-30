@@ -21,7 +21,7 @@
   max-width: 100%;
   min-width: 0;
 }
-#companion {
+#achievementGallery {
   width: min(760px, 95vw);
 }
 #companion h3 {
@@ -125,7 +125,7 @@
   .top {
     margin-bottom: 10px;
   }
-  #companion .awards {
+  #achievementGallery .awards {
     grid-template-columns: 1fr;
   }
 }

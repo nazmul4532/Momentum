@@ -4,6 +4,9 @@ export async function checkJournal(page) {
   await page.click("#userButton");
   await page.click("#buddyPreferences");
   const settings=page.locator("#personalPanel");
+  await settings.locator("[data-custom-buddy]").click();
+  await page.waitForSelector("#catStudio[open] #nameCat");
+  await page.click("#catStudio .close");
   assert(await settings.locator("#companionTone").isVisible());
   assert(await settings.locator("#useNotes").isVisible());
   assert.deepEqual(await settings.locator("#companionTone option").evaluateAll(items=>items.map(o=>o.value)),

@@ -9,6 +9,28 @@ export async function checkRoutine(page) {
   for (const [width,height] of [[320,660],[390,820],[791,900],[1024,860],[1280,800],[1680,960]]) {
     await page.setViewportSize({width,height});
     await page.waitForTimeout(280);
+    if ([320,390,1280].includes(width)) {
+      const customize=page.locator(".hero [data-custom-buddy]");
+      assert(await customize.isVisible());
+      assert(await customize.evaluate(b=>b.getBoundingClientRect().bottom <= document.querySelector(".hero").getBoundingClientRect().bottom+1));
+      if (process.env.ROUTINE_SCREEN) await page.locator(".hero").screenshot({path:process.env.ROUTINE_SCREEN+width+"hero.png"});
+      await customize.click();
+      await page.waitForSelector("#catStudio[open] #nameCat");
+      if (width===390) {
+        await page.locator("#nameCat .catActions button[type=submit]").click();
+        await page.waitForSelector("#catStudio[open]",{state:"detached"});
+        assert.equal(await page.locator("#companion[open]").count(),0);
+      } else await page.click("#catStudio .close");
+      await page.click(".milestones [data-awards]");
+      const gallery=page.locator("#achievementGallery[open]");
+      assert.equal(await gallery.locator(".badgeSeries").count(),12);
+      assert(await gallery.evaluate(box=>{
+        box.scrollTop=box.scrollHeight;
+        return box.scrollWidth<=box.clientWidth+1 && box.querySelector(".close").getBoundingClientRect().top>=0;
+      }));
+      await gallery.locator(".close").click();
+      await page.evaluate(()=>window.scrollTo(0,0));
+    }
     const help=await page.locator("#aboutShortcut").boundingBox();
     assert(help && help.x>=0 && help.x+help.width<=width);
     if(width<=900){

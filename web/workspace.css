@@ -1316,3 +1316,26 @@ button, .nav {line-height:1.25}
 .tourWeek b { display:block; color:#5946c6; }
 .tourPaper { max-width:250px; padding:10px; text-align:left; background:white; border-radius:10px; font:15px/1.35 Georgia,serif; }
 @media(max-height:500px) { .tourArt {height:120px} }
+
+/* Show shortcuts where the buddy and rewards are already displayed. */
+.hero .cat-tag {display:flex;align-items:center;justify-content:center;gap:5px;font-weight:650;
+  background:#191d39f5;color:#fff;box-shadow:0 0 0 1px #fff5;font-size:12px;line-height:24px}
+.hero .cat-tag span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.hero .cat-tag span:after {content:" ·"}
+@media(min-width:901px){
+  .hero .cat-tag {position:relative;left:50%;transform:translateX(-50%);width:max-content;max-width:174px;padding-inline:10px}
+}
+@media(max-width:700px){
+  .hero .buddy.cat-button {top:8px;right:12px}
+}
+.hero .buddy:is(:hover,:focus-visible) .cat-tag {background:#5040bc}
+.buddyDesign {display:flex;align-items:center;gap:12px;padding:6px 14px 6px 8px;width:100%;border-radius:16px;
+  background:var(--pale);border:1px solid var(--line);color:var(--ink);font-weight:650;cursor:pointer;text-align:left}
+.buddyDesign span:last-child {margin-left:auto;font-size:22px}
+#content .achievementHead {gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:5px}
+.achievementHead button {min-height:44px;padding:0 2px}
+#achievementGallery .earnedSummary {color:var(--muted);margin:12px 0}
+@media(max-width:900px){
+  .hero .cat-tag span {display:none}
+  .hero .cat-tag {font-size:11px;line-height:21px;padding:0 2px}
+}
